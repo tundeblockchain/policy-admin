@@ -13,6 +13,8 @@ Use PascalCase for table and column names. Preserve the exact suffixes below. Do
 
 Apply the same naming pattern to mutable business tables. A new insert has no previous row to archive. Use one write procedure per table for inserts and updates. The shared audit helper is an exception to that naming pattern. Avoid soft-delete flags and archive or audit triggers.
 
+Every PAS table must expose non-null `ChangedBy` (text) and `DateModified` (timestamptz). The .NET service supplies the authenticated username, never a client-selected name or database login. Automated work uses a named service identity. Use PostgreSQL transaction time, distinct from a business effective date. On update or delete, preserve the original row's metadata in the archive. The replacement event and its field audit identify the user who performed the new operation. Liquibase bookkeeping stays outside this convention.
+
 ## Responsibilities
 
 .NET services own all business decisions, including authorisation, eligibility, premium calculations, approvals and effective dates. Services coordinate related calls in one transaction and supply the event and actor context. Keep procedures limited to persistence, integrity, archiving and auditing.

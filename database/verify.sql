@@ -1,6 +1,19 @@
 \set ON_ERROR_STOP on
 BEGIN;
 SET LOCAL plpgsql.check_asserts = on;
+DO $$
+BEGIN
+  ASSERT (SELECT count(*) FROM information_schema.columns
+    WHERE table_schema='pas' AND column_name IN ('ChangedBy','DateModified')
+    AND is_nullable='NO') = 8;
+  ASSERT EXISTS (SELECT FROM pas."Profile" p JOIN pas."Event" e USING ("EventID")
+    WHERE p."UID"='pas-staff' AND p."ChangedBy"='demo' AND p."DateModified"=e."ProcessedAt");
+  BEGIN
+    CALL pas."Profile_u"('blank','  ','insert','blank',NULL,'Invalid','{}','{}',NULL);
+    RAISE EXCEPTION 'Blank username accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $$;
 CALL pas."Profile_u"('disabled','tester','insert','inactive',NULL,'Disabled','{}','{}',NULL,false);
 CALL pas."Profile_u"('empty','tester','insert','empty',NULL,'Empty','{}','{}',NULL);
 SET LOCAL ROLE pas_api;
@@ -49,7 +62,9 @@ BEGIN
     RAISE EXCEPTION 'Missing profile became an insert';
   EXCEPTION WHEN no_data_found THEN NULL;
   END;
-  CALL pas."Profile_u"('t3','tester','update','test',rev,'Changed','{}','{}',NULL);
+  CALL pas."Profile_u"('t3','editor','update','test',rev,'Changed','{}','{}',NULL);
+  ASSERT EXISTS (SELECT FROM pas."Profile" p JOIN pas."Event" e USING ("EventID")
+    WHERE p."UID"='test' AND p."ChangedBy"='editor' AND p."DateModified"=e."DateModified");
   ASSERT EXISTS (SELECT FROM pas."Audit" a JOIN pas."Event" e USING ("EventID")
     WHERE e."RequestID"='t3' AND a."Field"='DisplayName'
       AND a."Before"='"Initial"' AND a."After"='"Changed"');
@@ -70,6 +85,11 @@ BEGIN
   END;
   ASSERT NOT EXISTS (SELECT FROM pas."Profile" WHERE "UID"='test');
   ASSERT (SELECT count(*) FROM pas."Profile_A" WHERE "UID"='test')=2;
+  ASSERT EXISTS (SELECT FROM pas."Profile_A" WHERE "UID"='test' AND "ChangedBy"='editor');
+  ASSERT NOT EXISTS (SELECT FROM pas."Profile_A" a JOIN pas."Event" e USING ("EventID")
+    WHERE a."ChangedBy"<>e."Actor" OR a."DateModified"<>e."ProcessedAt");
+  ASSERT NOT EXISTS (SELECT FROM pas."Audit" a JOIN pas."Event" e USING ("EventID")
+    WHERE a."ChangedBy"<>e."Actor" OR a."DateModified"<>e."ProcessedAt");
   ASSERT NOT EXISTS (SELECT FROM pas."Event" WHERE "RequestID" IN ('missing','stale'));
   ASSERT EXISTS (SELECT FROM pas."Audit" a JOIN pas."Event" e USING ("EventID")
     WHERE e."RequestID"='t4' AND a."Field"='DisplayName'

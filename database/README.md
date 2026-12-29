@@ -19,7 +19,9 @@ The last command uses a POSIX shell. In PowerShell use the following command ins
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect two changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect three changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+
+Changeset 003 backfills ChangedBy and DateModified from each row's originating event, including archived rows. Event exposes generated aliases for Actor and ProcessedAt. Pass a nonblank username in the actor parameter. The demo seed uses the service username demo. Adding columns and backfilling takes table locks. Rehearse on a copy before applying to populated databases.
 
 ## Service contract
 
