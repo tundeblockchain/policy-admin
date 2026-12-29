@@ -6,7 +6,7 @@ Sprint 1 succeeds when two synthetic users can sign in and see only their own da
 
 Use a fresh local or CI stack per run. Start disposable PostgreSQL, apply Liquibase, seed synthetic identities and run Firebase Auth in emulator mode only for local and test profiles. Use an isolated browser context per journey and a distinct database or schema per parallel writer. Destroy test resources after each run. Recreate fixtures and repeat the suite to detect leaked state.
 
-Agree the sign-in provider and fixture grants with the API and UI owners before implementation. Use the [service contract](../architecture/services.md) broker example, an internal user with different permissions, a mapped user without grants, an unmapped identity and a disabled identity. Keep fixture grants out of production. Product defaults and within-brokerage visibility are still open.
+Use the [local email/password identities](local.md) and [service contract](../architecture/services.md). Add isolated fixtures for a mapped user without grants and a disabled identity in the test suite. Keep fixture grants out of production. Product defaults and within-brokerage visibility are still open.
 
 ## Sprint 1 acceptance checks
 

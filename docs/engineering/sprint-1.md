@@ -19,7 +19,7 @@ Start writing tests and preparing CI as soon as the project skeletons exist. Com
 
 ## Before implementation
 
-Agree the Firebase emulator sign-in method and synthetic fixture grants. Use the [service contract](../architecture/services.md) for response shapes, the [database plan](../architecture/database.md) for persistence and the [frontend design](../architecture/frontend.md) for routes and error states. Fixtures exercise the boundary without establishing permanent business permissions.
+Use [email/password demo identities](local.md) for internal, brokerage-scoped and denied access. Use the [service contract](../architecture/services.md) for response shapes, the [database plan](../architecture/database.md) for persistence and the [frontend design](../architecture/frontend.md) for routes and error states. Fixtures exercise the boundary without establishing permanent business permissions.
 
 ## Demo and exit criteria
 

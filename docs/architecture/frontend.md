@@ -17,7 +17,8 @@ Future navigation groups cover customers, new business, underwriting, policies, 
 
 ## Theme and components
 
-- Define shared Material UI theme tokens for navy text (#172B4D), blue primary actions (#174EA6), white surfaces and a light grey background (#F4F6FA). Use a system font, 16 px body, 24 px page headings, an 8 px spacing scale and 44 px minimum touch targets.
+- Keep the approved Policy Admin Cobalt layout and spacing. Use configurable branding, a dark navy sidebar (#0C1C38), cobalt actions (#2157D5), navy text (#142849), white surfaces and a light workspace (#F4F7FC). Use Inter with system fallbacks, 16 px body, 24 px page headings, an 8 px spacing scale and 44 px minimum touch targets.
+- Keep the sign-in form in one column beside the branded illustration on desktop. Collapse the illustration to a compact brand header on mobile. Preserve the approved Customer and Policy 360° layout for later milestones with a record heading, summary strip, tabs and two-column details.
 - Show status as text with an optional icon. Keep keyboard focus visible and pair each invalid field with its error. Announce loading and failure states without moving focus on background refresh.
 - Reuse a page heading, navigation item, status label, form field and loading, empty and retry panels. Give controls accessible names and typed props. Format GBP using en-GB and show unambiguous dates such as 15 June 2030.
 
@@ -42,4 +43,4 @@ Wait for Firebase session restoration before rendering protected content. Use th
 3. In Vitest, cover rapid repeated sign-in, focus on validation failure, empty permissions, 401 retry limits, 403, offline recovery and a delayed staff response arriving after switching to the broker.
 4. Check keyboard-only operation at 360 px and 1280 px widths. Confirm no horizontal page scrolling, drawer focus recovery and readable status text at 200% zoom.
 
-Before implementation, agree the Firebase sign-in provider and synthetic identities with the backend and test owners. Product decisions about within-brokerage visibility and default permission grants remain open.
+Use email and password with the local Firebase emulator and the [demo identities](../engineering/local.md). Product decisions about within-brokerage visibility and default permission grants remain open.
