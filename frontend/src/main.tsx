@@ -5,7 +5,9 @@ import '@fontsource-variable/inter/index.css'
 import { App } from './App'
 
 // PAS-18 will supply the Firebase-backed session. Never trust local storage or URL flags.
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')
+if (!root) throw new Error('Missing root element')
+createRoot(root).render(
   <StrictMode>
     <BrowserRouter>
       <App session={{ status: 'signedOut' }} />
