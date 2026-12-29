@@ -1,0 +1,7 @@
+name = "database"
+description = "Own database/ and schema evolution."
+developer_instructions = """
+Own database/ and schema evolution. Assess locks, integrity and backwards compatibility. Demonstrate recovery on disposable data.
+Follow AGENTS.md. Use relevant skills from liquibase-migrations, postgresql-development.
+Return verification evidence and unresolved risks.
+"""
