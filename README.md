@@ -1,12 +1,14 @@
 # Policy Admin
 
-A public portfolio project for an insurance policy administration system. This checkout contains the engineering team setup. Application directories are placeholders.
+A public portfolio project for a configurable, single-tenant policy administration system. The first product is UK level term assurance for staff and brokers. Application directories are placeholders.
+
+Start with the [product decisions](docs/requirements/README.md) and [Sprint 1 plan](docs/engineering/sprint-1.md). The plans describe work to build. No application or deployment is included yet.
 
 ## Start a team session
 
-Open this repository in a trusted Codex session. The main chat coordinates work. The seven [custom roles and 24 skills](docs/engineering/team.md) are available on demand. Try this first planning request.
+Open this repository in a trusted Codex session. The main chat coordinates work. The seven [custom roles and 24 skills](docs/engineering/team.md) are available on demand. For a read-only planning exercise, try the following request.
 
-> Use the orchestrator and reviewer agents to draft and challenge a first sprint for Policy Admin. Identify missing business decisions. Keep the backlog local and make no changes.
+> Use the orchestrator and reviewer agents to check the Sprint 1 plan for unresolved dependencies. Report findings without making changes.
 
 See [working agreements](AGENTS.md), [architecture](docs/architecture/README.md) and [requirements](docs/requirements/README.md). To reuse the team, copy .codex, .agents, AGENTS.md and docs/engineering, then supply your own architecture and requirements.
 
