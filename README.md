@@ -2,7 +2,7 @@
 
 A public portfolio project for a configurable, single-tenant policy administration system. The first product is UK level term assurance for staff and brokers. Application directories are placeholders.
 
-Start with the [product decisions](docs/requirements/README.md) and [Sprint 1 plan](docs/engineering/sprint-1.md). The plans describe work to build. No application or deployment is included yet.
+Start with the [product decisions](docs/requirements/README.md) and [Sprint 1 plan](docs/engineering/sprint-1.md). The [local setup](docs/engineering/local.md) starts PostgreSQL and Firebase Auth for development. Application screens and API endpoints are planned separately.
 
 ## Start a team session
 

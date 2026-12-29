@@ -1,0 +1,12 @@
+{
+  "name": "policy-admin-local-auth",
+  "private": true,
+  "scripts": {
+    "start": "node fixtures.mjs start",
+    "smoke": "node fixtures.mjs smoke"
+  },
+  "dependencies": {
+    "firebase-admin": "14.7.0",
+    "firebase-tools": "16.0.1"
+  }
+}
