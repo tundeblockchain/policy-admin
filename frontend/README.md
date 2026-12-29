@@ -9,6 +9,6 @@ npm --prefix . test
 npm --prefix . run dev
 ```
 
-PAS-17 provides the Cobalt login, protected workspace and access states. The preview starts signed out with credential entry disabled. PAS-18 will supply the authenticated session to App. This avoids collecting credentials or exposing a local authentication bypass. The API remains responsible for authorisation.
+Start the [local services](../docs/engineering/local.md), apply the database fixtures and run the API on 127.0.0.1 port 5080. In the local Vite development server, sign in with staff@example.test or broker@example.test using the local demo password. Use unmapped@example.test to check access denial. Never enter real credentials.
 
-The [frontend design](../docs/architecture/frontend.md) and [API contract](../docs/architecture/services.md) describe intended integration. Vitest supplies synthetic sessions directly to the component. Browser integration, emulator authentication and API permission tests follow with PAS-18 through PAS-20.
+The Firebase Auth emulator runs on 127.0.0.1 port 9099. The client uses browser session persistence and the Vite server proxies GET /api/me to the [API](../docs/architecture/services.md). Only the API decides permissions. Hosted builds and non-loopback hosts leave sign-in unavailable pending deployment configuration. Use npm run check for formatting, lint, tests and a production build.

@@ -4,13 +4,13 @@ import { BrowserRouter } from 'react-router'
 import '@fontsource-variable/inter/index.css'
 import { App } from './App'
 
-// PAS-18 will supply the Firebase-backed session. Never trust local storage or URL flags.
+// Development emulator access must never be enabled in a hosted build.
+const local = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+const LocalApp = local ? (await import('./LocalApp')).LocalApp : null
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing root element')
 createRoot(root).render(
   <StrictMode>
-    <BrowserRouter>
-      <App session={{ status: 'signedOut' }} />
-    </BrowserRouter>
+    <BrowserRouter>{LocalApp ? <LocalApp /> : <App session={{ status: 'signedOut' }} />}</BrowserRouter>
   </StrictMode>,
 )
