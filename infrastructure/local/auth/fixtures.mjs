@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -45,6 +46,12 @@ if (process.argv[2] === 'smoke') {
 } else if (process.argv[2] === 'check') {
   await verifyOrSeed(false);
 } else if (process.argv[2] === 'start') {
+  // Never seed an emulator already listening on the local demo port.
+  await new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', reject);
+    probe.listen(9099, '127.0.0.1', () => probe.close(resolve));
+  });
   const cli = spawn(process.execPath, [
     './node_modules/firebase-tools/lib/bin/firebase.js',
     'emulators:start', '--only', 'auth', '--project', projectId,
