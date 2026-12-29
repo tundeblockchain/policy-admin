@@ -21,6 +21,6 @@ For implementation, branch from the agreed base, use the PR template and ask an 
 
 ## Progressive autonomy
 
-1. **Current** — Agents prepare changes and review evidence. The owner controls merges and deployments. These instructions are local. No remote protections have been configured here.
+1. **Current** — Agents prepare changes and review evidence. The owner controls merges and deployments. See [repository checks](checks.md).
 2. **Enforced checks** — Configure GitHub rules to require PRs, passing applicable build, test and security checks, independent review and stale approval dismissal. Protect deployment environments separately. Verify with a deliberately failing test PR before relying on enforcement.
 3. **Limited automatic merges** — Only after a separate owner decision, allow low-risk changes through enforced checks on the exact head. Exclude auth, sensitive data, migrations, infrastructure, workflows and governance. Block missing checks, unresolved findings and conflicting reviews. Log outcomes and disable automatic merging on a gate failure. Retain human deployment approval.
