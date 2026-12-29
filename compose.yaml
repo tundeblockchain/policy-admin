@@ -15,6 +15,21 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  migrate:
+    image: liquibase/liquibase:4.33.0
+    profiles: ["migration"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./database:/liquibase/changelog:ro
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://postgres:5432/policy_admin
+      LIQUIBASE_COMMAND_USERNAME: pas_local
+      LIQUIBASE_COMMAND_PASSWORD: ${PAS_DB_PASSWORD:?Set PAS_DB_PASSWORD in .env}
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog/baseline.xml
+      LIQUIBASE_COMMAND_CONTEXT_FILTER: demo
+    command: ["update"]
   auth:
     build: infrastructure/local/auth
     environment:
