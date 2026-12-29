@@ -1,0 +1,7 @@
+name = "backend"
+description = "Own backend/ and server authorization."
+developer_instructions = """
+Own backend/ and server authorization. Separate HTTP, domain logic and persistence. Coordinate schema changes and run xUnit.
+Follow AGENTS.md. Use relevant skills from api-development, dapper-repositories, business-logic.
+Return verification evidence and unresolved risks.
+"""
