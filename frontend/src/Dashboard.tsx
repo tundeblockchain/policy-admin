@@ -68,6 +68,7 @@ export function Dashboard({ profile }: { profile: Profile }) {
         <Typography component="h2" variant="h5" fontWeight={700}>
           Welcome, {profile.displayName}
         </Typography>
+        <Typography>Assigned roles: {profile.roles.join(', ') || 'None'}</Typography>
         {profile.brokerageId && (
           <Typography>
             Access limited to brokerage <strong>{profile.brokerageId}</strong>

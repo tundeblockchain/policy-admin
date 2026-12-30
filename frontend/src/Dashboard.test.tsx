@@ -23,6 +23,7 @@ function page(session: Session) {
 it('removes staff capabilities and private details on expiry', async () => {
   const view = render(page(staff))
   expect(screen.getByText('Internal workspace')).toBeVisible()
+  expect(screen.getByText('Assigned roles: Staff')).toBeVisible()
   expect(screen.getByText('View internal information')).toBeVisible()
   expect(screen.getByText('Welcome, Sam Taylor')).toBeVisible()
   view.rerender(page({ status: 'signedOut' }))
@@ -41,6 +42,7 @@ it('keeps brokerage access scoped despite a crafted URL or conflicting permissio
   }
   const view = render(page(broker))
   expect(screen.getByText('Broker workspace')).toBeVisible()
+  expect(screen.getByText('Assigned roles: Broker')).toBeVisible()
   expect(screen.getByText('demo-brokerage-a')).toBeVisible()
   expect(screen.getByText('View dashboard')).toBeVisible()
   expect(screen.queryByText('View internal information')).toBeNull()
