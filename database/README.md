@@ -19,16 +19,16 @@ The last command uses a POSIX shell. In PowerShell use the following command ins
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect three applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect four applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
 
 ## Migration paths
 
 Use `baseline.xml` at the stable Liquibase path `changelog/baseline.xml`. It has two mutually exclusive paths. Liquibase may report a skipped changeset during update due to its preconditions. Check the IDs in databasechangelog to see what was applied.
 
-- **New databases** use `Schema/` for the six tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record two changesets without demo or three with demo. No legacy SQL runs.
-- **Existing Sprint 1 databases** at 003 and **PAS-24 databases** at 006 use the same update command. Existing 003 installations first complete the eligible historical steps 004 through 006. Then 007-native-upgrade runs. That transaction rewrites audit columns and installs the same procedures and grants as a new installation. The demo history now has seven entries. A non-demo database already at 005 has five. Keep `legacy.xml` and `History/` immutable to preserve the previous checksums. Use the original demo setting. Do not set the reserved legacy context for normal installs or upgrades.
+- **New databases** use `Schema/` for the six core tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record two changesets without demo or four with demo including the approval queue. No legacy SQL runs.
+- **Existing Sprint 1 databases** at 003 and **PAS-24 databases** at 006 use the same update command. Existing 003 installations first complete the eligible historical steps 004 through 006. Then 007-native-upgrade runs. That transaction rewrites audit columns and installs the same procedures and grants as a new installation. The demo history now has eight entries including the approval queue. A non-demo database already at 005 has five. Keep `legacy.xml` and `History/` immutable to preserve the previous checksums. Use the original demo setting. Do not set the reserved legacy context for normal installs or upgrades.
 - Back up the database and stop concurrent writes before upgrading. The audit rewrite takes an exclusive lock and requires free disk space. Deploy the matching .NET callers together with the database. The output signatures are incompatible with the previous API.
-- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=3` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
+- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 (before approvals) restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=4` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
 - Append future changesets after the two paths converge. Preserve the original file contents and paths once applied. Record the date, work item and reason in the Amendments block of each new procedure revision.
 
 Audit values are text. Array fields use PostgreSQL array syntax, flags use true or false, and absent values are SQL NULL. The service supplies an authenticated username for each write. Archived rows retain their original metadata.
@@ -54,3 +54,9 @@ Audit values are text. Array fields use PostgreSQL array syntax, flags use true 
 Run `dotnet test tests/PolicyAdmin.AcceptanceTests.csproj --filter FullyQualifiedName~DatabaseTests` from the repository root with .NET 10 and Docker. Testcontainers starts temporary PostgreSQL and Liquibase containers with random credentials. The checks cover repeat migration, role restrictions, atomic rollback, delete replay, rollback to an empty baseline, reapplication, simultaneous writers and a dump restored to a second database. All current, archived, event and audit rows are compared. See the [acceptance suite](../tests/README.md).
 
 Run destructive rollback tests only on disposable clusters. The baseline creates a new schema and cluster role and requires both names to be unused. The reverse changesets remove the demo rows, schema and role. A modified event history blocks demo removal. Use a tested restore or forward repair for data-bearing installations.
+
+## Demo approval queue
+
+The explicit demo context adds the Approval and Approval_A tables, two procedures and grants on the existing Staff and System Administrator templates. The migration archives the original grants and keeps unrelated edits. Repeating update leaves these grants untouched. On a disposable database, rolling back the approval changeset restores the prior grants. The rollback refuses to discard queued history or later changes to the affected roles.
+
+The queue shares the administration transaction lock for permission checks. A decision uses the current request revision, creates one event and archives the pending record in the same transaction. Audit entries link the maker, checker and status change to the event. The queue performs no financial postings.

@@ -12,10 +12,12 @@ internal static class AccessPolicy
     [
         "dashboard.view", "internal.view", UsersFetch, UsersEdit, "users.approve",
         RolesFetch, RolesEdit, "roles.approve", "customers.fetch", "customers.edit",
-        "customers.approve", "brokerage.viewAll", "medical.fetch", "policies.issue"
+        "customers.approve", "brokerage.viewAll", "medical.fetch", "policies.issue",
+        DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve
     ];
 
     private static readonly string[] AdminGrants = [UsersFetch, UsersEdit, RolesFetch, RolesEdit];
+    private static readonly string[] SensitiveGrants = [.. AdminGrants, DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve];
     private static readonly string[] BrokerRoles = ["Broker", "Broker Administrator", "Broker Read-Only"];
 
     internal static bool IsBroker(string role) =>
@@ -61,7 +63,7 @@ internal static class AccessPolicy
     }
 
     private static bool Privileged(ManagedRole role) =>
-        role.Name == Administrator || role.Permissions.Intersect(AdminGrants).Any();
+        role.Name == Administrator || role.Permissions.Intersect(SensitiveGrants).Any();
 
     private static AccessOutcome CheckRole(ManagedRole[] roles, RoleChange change, bool admin)
     {
@@ -78,7 +80,7 @@ internal static class AccessPolicy
         if (existing?.Revision != revision)
             return AccessOutcome.Conflict;
 
-        if (!admin && ((existing is not null && Privileged(existing)) || grants.Intersect(AdminGrants).Any()))
+        if (!admin && ((existing is not null && Privileged(existing)) || grants.Intersect(SensitiveGrants).Any()))
             return AccessOutcome.Forbidden;
         if (IsBroker(name) && grants.Any(g => !IsBrokerGrant(g, name == "Broker Read-Only")))
             return AccessOutcome.Invalid;

@@ -1,0 +1,78 @@
+export const transactions = {
+  UnderwritingDecision: 'Underwriting decision',
+  UnderwritingOverride: 'Underwriting override',
+  ClaimDecision: 'Claim decision',
+  ClaimPayment: 'Claim payment',
+  ProductPublication: 'Product publication',
+  RateChange: 'Rate change',
+  LargeRefund: 'Large refund',
+  BackdatedPolicyChange: 'Backdated policy change',
+}
+export type Transaction = keyof typeof transactions
+export type Proposal = { transaction: Transaction; description: string; amount: number | null }
+export type Approval = Proposal & {
+  id: string
+  status: 'Pending' | 'Approved'
+  maker: string
+  checker: string | null
+  canApprove: boolean
+}
+
+export function isTransaction(value: unknown): value is Transaction {
+  return typeof value === 'string' && Object.hasOwn(transactions, value)
+}
+export function needsAmount(transaction: Transaction) {
+  return [
+    'UnderwritingDecision',
+    'UnderwritingOverride',
+    'ClaimDecision',
+    'ClaimPayment',
+    'LargeRefund',
+  ].includes(transaction)
+}
+
+export function validAmount(input: string) {
+  if (!/^\d+(\.\d{1,2})?$/.test(input)) return false
+  const [whole, fraction = ''] = input.split('.')
+  const amount = Number(input)
+  const exact = whole.replace(/^0+(?=\d)/, '') + '.' + fraction.padEnd(2, '0')
+  // JSON may shorten a large decimal even when toFixed(2) matches the input.
+  const [units, pence = ''] = JSON.stringify(amount).split('.')
+  const serialized = units + '.' + pence.padEnd(2, '0')
+  return (
+    amount > 0 &&
+    Number.isSafeInteger(Math.round(amount * 100)) &&
+    amount.toFixed(2) === exact &&
+    serialized === exact
+  )
+}
+
+export function validDescription(input: string) {
+  return !!input.trim() && input.length <= 500 && !Array.from(input).some((char) => /\p{Cc}/u.test(char))
+}
+function text(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
+}
+export function isApproval(row: unknown): row is Approval {
+  if (!row || typeof row !== 'object') return false
+  return (
+    'id' in row &&
+    text(row.id) &&
+    'transaction' in row &&
+    isTransaction(row.transaction) &&
+    'description' in row &&
+    text(row.description) &&
+    'maker' in row &&
+    text(row.maker) &&
+    'amount' in row &&
+    (row.amount === null
+      ? !needsAmount(row.transaction)
+      : typeof row.amount === 'number' && validAmount(String(row.amount))) &&
+    'status' in row &&
+    'checker' in row &&
+    'canApprove' in row &&
+    typeof row.canApprove === 'boolean' &&
+    ((row.status === 'Pending' && row.checker === null) ||
+      (row.status === 'Approved' && (row.checker === null || text(row.checker)) && !row.canApprove))
+  )
+}

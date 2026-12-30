@@ -1,6 +1,8 @@
+import { WorkspaceHeader } from '../components/WorkspaceHeader'
+import { Approvals } from '../screens/Approvals'
 import { useState } from 'react'
-import { Box, Button, Drawer, IconButton, Typography } from '@mui/material'
-import { LayoutDashboard, Menu, UserRound, Users, Shield } from 'lucide-react'
+import { Box, Button, Drawer, Typography } from '@mui/material'
+import { ClipboardCheck, LayoutDashboard, UserRound, Users, Shield } from 'lucide-react'
 import { Administration } from '../screens/Administration'
 import { Link, useMatch } from 'react-router'
 import type { Session } from '../state/session'
@@ -12,6 +14,9 @@ import { Dashboard, EmptyAccess } from '../screens/Dashboard'
 
 export function Workspace({ session }: { session: Extract<Session, { status: 'ready' }> }) {
   const [open, setOpen] = useState(false)
+  const queue = !!useMatch('/approvals')
+  const approvals =
+    session.brokerageId === null && session.permissions.includes('approvals.fetch') && session.approvals
   const account = !!useMatch('/account')
   const dashboard = session.permissions.includes('dashboard.view')
   const internal = session.brokerageId === null && !!session.admin
@@ -25,15 +30,20 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
         ? 'Users'
         : 'Roles'
       : 'Access denied'
-    : account
-      ? 'My account'
-      : dashboard
-        ? 'Dashboard'
-        : 'Workspace access'
+    : queue
+      ? approvals
+        ? 'Approvals'
+        : 'Access denied'
+      : account
+        ? 'My account'
+        : dashboard
+          ? 'Dashboard'
+          : 'Workspace access'
   const links = [
     ['/dashboard', 'Dashboard', LayoutDashboard],
     ['/admin/users', 'Users', Users],
     ['/admin/roles', 'Roles', Shield],
+    ['/approvals', 'Approvals', ClipboardCheck],
     ['/account', 'My account', UserRound],
   ] as const
   const nav = (
@@ -46,6 +56,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
         <Wordmark />
       </Box>
       {links.map(([path, text, Icon]) => {
+        if (path === '/approvals' && !approvals) return null
         if (path === '/dashboard' && !dashboard) return null
         if ((path === '/admin/users' && !users) || (path === '/admin/roles' && !roles)) return null
         const selected = title === text
@@ -81,43 +92,11 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
         {nav}
       </Drawer>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box
-          component="header"
-          sx={{
-            bgcolor: 'white',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            p: 1.5,
-            gap: 1,
-            borderBottom: 1,
-            borderColor: 'divider',
-          }}
-        >
-          <IconButton
-            aria-label="Open navigation"
-            onClick={() => setOpen(true)}
-            sx={{ display: { md: 'none' } }}
-          >
-            <Menu />
-          </IconButton>
-          <Typography
-            component={Link}
-            to="/account"
-            sx={{
-              flex: 1,
-              minWidth: 96,
-              minHeight: 44,
-              display: 'flex',
-              alignItems: 'center',
-              color: 'inherit',
-              textDecoration: 'none',
-            }}
-          >
-            {session.displayName}
-          </Typography>
-          <Button onClick={session.signOut}>Sign out</Button>
-        </Box>
+        <WorkspaceHeader
+          displayName={session.displayName}
+          signOut={session.signOut}
+          open={() => setOpen(true)}
+        />
         <Box component="main" id="content" tabIndex={-1} sx={{ p: { xs: 2, md: 4 } }}>
           <Typography key={title} variant="h1" ref={focusHeading} tabIndex={-1}>
             {title}
@@ -130,6 +109,12 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
                 client={session.admin}
                 editable={roles && session.permissions.includes(area + '.edit')}
               />
+            ) : (
+              <p>Contact your administrator to request access.</p>
+            )
+          ) : queue ? (
+            approvals ? (
+              <Approvals client={approvals} permissions={session.permissions} />
             ) : (
               <p>Contact your administrator to request access.</p>
             )

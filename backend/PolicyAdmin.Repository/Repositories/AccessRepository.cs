@@ -17,7 +17,7 @@ internal sealed class AccessRepository(Lazy<NpgsqlDataSource> source) : IAccessR
         return snapshot;
     }
 
-    private static async Task<AccessSnapshot> Snapshot(NpgsqlConnection connection,
+    internal static async Task<AccessSnapshot> Snapshot(NpgsqlConnection connection,
         NpgsqlTransaction transaction, CancellationToken cancellation)
     {
         await connection.ExecuteAsync(Procedures.FetchAccess(transaction, cancellation));

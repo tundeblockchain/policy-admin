@@ -12,6 +12,7 @@ public static class ServiceRegistration
     {
         services.AddRepositories();
         services.AddScoped<IAuthorityPolicy, AuthorityPolicy>();
+        services.AddScoped<IApprovalService, ApprovalService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IReadinessService, ReadinessService>();
         services.AddScoped<IAdministrationService, AdministrationService>();
