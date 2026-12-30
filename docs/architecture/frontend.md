@@ -1,4 +1,22 @@
-# Frontend design and Sprint 1 acceptance
+# Frontend design
+
+## Source folders
+
+Keep main.tsx as the browser entry point. Put each responsibility under frontend/src and keep tests beside their implementation.
+
+| Folder | Responsibility |
+| --- | --- |
+| app | Application startup, providers, routing and session transitions |
+| layouts | Shared page structure and navigation |
+| screens | Page content and workflow coordination, including loading and error states |
+| components | Reusable UI and focused controls such as the role editor and wordmark |
+| api | HTTP clients, response validation and transport types |
+| state | Session contracts and stores independent of React screens |
+| styles | Branding and Material UI theme configuration |
+| utils | Small shared helpers such as heading focus |
+| test | Shared test setup |
+
+Keep files under 150 lines. Extract focused components before a screen grows too large. Pass clients into screens and keep HTTP calls in api. State and API modules must not import views.
 
 Build the staff and broker application in React, TypeScript, Vite and Material UI. Sprint 1 demonstrates sign-in, a permission-aware dashboard, a read-only account view and sign-out. Later milestones add the [business workflows](../requirements/README.md). Keep unfinished routes out of navigation.
 

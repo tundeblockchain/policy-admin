@@ -11,6 +11,8 @@ Read the frontend's local instructions and lint configuration before editing. Ch
 
 Keep transport and validation outside the view. Guard repeated submissions and preserve user input on failure. Verify focus, responsive layout and recovery paths with the project's quality checks.
 
+Follow the repository folder conventions. Separate page orchestration, shared layout, focused components, state and transport. Keep state and API modules independent of views.
+
 ## Verification and handoff
 
 Test keyboard operation, disabled behavior and events with role-based assertions.

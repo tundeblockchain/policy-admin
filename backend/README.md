@@ -10,6 +10,12 @@ dotnet test tests/PolicyAdmin.AcceptanceTests.csproj --filter FullyQualifiedName
 
 The last command requires Docker with Linux containers. Testcontainers starts PostgreSQL and Liquibase on an isolated network with temporary credentials. The test checks missing migrations, missing grants, readiness after granting access, database outage and recovery without restarting the API. See the [full acceptance suite](../tests/README.md).
 
+## Project boundaries
+
+- `PolicyAdmin.Api` hosts ASP.NET Core controllers, Firebase validation and HTTP response mapping.
+- `PolicyAdmin.Service` implements service interfaces and business policies. It rechecks sensitive changes against the snapshot locked by the repository.
+- `PolicyAdmin.Repository` contains database setup, typed models, repository interfaces and Dapper implementations. It owns connection and transaction lifetimes.
+
 ## Local startup
 
 The API loads `PolicyAdmin.Api/appsettings.json` automatically. Its `ConnectionStrings:PolicyAdmin` value is intentionally empty. Override it with `ConnectionStrings__PolicyAdmin` at runtime. Without a configured database, liveness returns 200 and readiness returns 503. Keep only configuration names in `ConnectionStringNames.cs`.

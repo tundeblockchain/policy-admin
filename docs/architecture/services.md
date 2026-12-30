@@ -1,8 +1,12 @@
-# Sprint 1 service design
+# Service design
 
-The first demonstration is a signed-in user reaching a dashboard with access determined by PostgreSQL. Use synthetic internal and broker accounts. A third, unassigned identity demonstrates denial. Role administration, real customer data and policy transactions belong to later milestones.
+- PolicyAdmin.Api hosts controllers, authentication and HTTP response formatting. ASP.NET serialises response models to JSON here.
+- PolicyAdmin.Service owns business decisions, permissions and orchestration.
+- PolicyAdmin.Repository contains persistence models, Dapper calls and database connection setup. Map named columns directly to models.
 
-## Contracts to implement
+Keep each interface in a separate file under Interfaces in its owning project. Place conditional returns on the next indented line. Keep C# files under 150 lines.
+
+## Identity and health contracts
 
 | Route | Success | Failure |
 | --- | --- | --- |

@@ -3,9 +3,9 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using PolicyAdmin.Api.Administration;
-using PolicyAdmin.Api.Auth;
 using PolicyAdmin.Api.Tests.Auth;
+using PolicyAdmin.Repository.Interfaces;
+using PolicyAdmin.Repository.Models;
 using Xunit;
 
 namespace PolicyAdmin.Api.Tests.Administration;

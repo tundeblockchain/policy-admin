@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.Features;
+using PolicyAdmin.Api.Controllers;
+using PolicyAdmin.Repository.Models;
+using PolicyAdmin.Service;
+using PolicyAdmin.Service.Interfaces;
 
 namespace PolicyAdmin.Api.Auth;
 
@@ -13,8 +16,8 @@ public static class ProfileAccess
             .AddJwtBearer(identity.Configure);
         builder.Services.AddAuthorizationBuilder().SetFallbackPolicy(
             new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
-        builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
-        builder.Services.AddScoped<ProfileService>();
+        builder.Services.AddControllers().AddApplicationPart(typeof(ProfileController).Assembly);
+        builder.Services.AddPolicyAdminServices();
         builder.Services.AddProblemDetails(options =>
             options.CustomizeProblemDetails = context =>
                 context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
@@ -39,12 +42,7 @@ public static class ProfileAccess
         app.UseAuthentication();
         app.UseAuthorization();
         app.Use(ResolveProfile);
-        app.MapGet("/api/me", (HttpContext context) => context.Features.GetRequiredFeature<AccessProfile>())
-            .RequireAuthorization()
-            .Produces<AccessProfile>()
-            .ProducesProblem(401)
-            .ProducesProblem(403)
-            .ProducesProblem(503);
+        app.MapControllers();
     }
 
     private static async Task ResolveProfile(HttpContext context, RequestDelegate next)
@@ -63,7 +61,7 @@ public static class ProfileAccess
             return;
         }
 
-        var service = context.RequestServices.GetRequiredService<ProfileService>();
+        var service = context.RequestServices.GetRequiredService<IProfileService>();
         var (profile, unavailable) = await service.ResolveAsync(subject, context.RequestAborted);
         if (profile is null)
         {
@@ -74,6 +72,7 @@ public static class ProfileAccess
         }
 
         context.Features.Set(profile);
+        context.Features.Set(new AccessActor(subject, profile));
         await next(context);
     }
 }
