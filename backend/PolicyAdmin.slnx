@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PolicyAdmin.Api/PolicyAdmin.Api.csproj" />
+  <Project Path="PolicyAdmin.Api.Tests/PolicyAdmin.Api.Tests.csproj" />
+</Solution>

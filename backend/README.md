@@ -1,0 +1,35 @@
+# PAS-16 application health
+
+The ASP.NET Core API targets .NET 10. Run the following from the repository root with a compatible SDK, .NET 10 runtime and NuGet access.
+
+```sh
+dotnet build backend/PolicyAdmin.slnx -warnaserror
+dotnet test backend/PolicyAdmin.slnx --no-build
+python backend/verify.py
+```
+
+The last command needs Python 3.11+ and Docker Compose v2.39+ on PATH. It runs the Debug build against a unique Compose project with a private database volume, loopback ports and random credentials. It checks missing migrations, missing grants, readiness after granting access, database outage and recovery, then removes the test project and volume.
+
+## Local startup
+
+The API loads `PolicyAdmin.Api/appsettings.json` automatically. Its `ConnectionStrings:PolicyAdmin` value is intentionally empty. Override it with `ConnectionStrings__PolicyAdmin` at runtime. Without a configured database, liveness returns 200 and readiness returns 503. Keep only configuration names in `ConnectionStringNames.cs`.
+
+Start the [local environment](../docs/engineering/local.md) and apply the [database migrations](../database/README.md). Provision a dedicated login once in the local database. Open an interactive shell using `docker compose exec postgres psql -U pas_local -d policy_admin` and run the following. Choose a unique local password at the prompt.
+
+```sql
+CREATE ROLE pas_local_api LOGIN IN ROLE pas_api;
+\password pas_local_api
+\q
+```
+
+Supply the connection string to the API process via `ConnectionStrings__PolicyAdmin` using local secret storage. Its format is `Host=127.0.0.1;Port=5432;Database=policy_admin;Username=pas_local_api;Password=<local-secret>`. Never commit credentials or use the bootstrap account for API requests.
+
+```sh
+dotnet run --project backend/PolicyAdmin.Api --no-launch-profile -- --urls http://127.0.0.1:5080
+```
+
+- `GET /health/live` returns 200 while the process responds, even when PostgreSQL is offline.
+- `GET /health/ready` uses a three-second cancellation budget and a parameterised call to the baseline Profile_f procedure. A null identifier cannot match a profile. The check requires the procedure and execute grant without depending on demo data. It returns 200 on success and 503 with a generic problem and trace ID on outage. It does not validate unrelated changesets.
+- `GET /openapi/v1.json` describes both probes in Development only.
+
+For a failed check, verify the database, API login, migrations and grant locally. Restore connectivity and retry readiness without restarting the API. Stop the API with Ctrl+C. No migrations are run by the API.
