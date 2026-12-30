@@ -1,13 +1,14 @@
 import { WorkspaceHeader } from '../components/WorkspaceHeader'
+import { Approvals } from '../screens/Approvals'
 import { Customers } from '../screens/Customers'
 import { useState } from 'react'
 import { Box, Button, Drawer, Typography } from '@mui/material'
-import { LayoutDashboard, ContactRound, UserRound, Users, Shield } from 'lucide-react'
+import { LayoutDashboard, ContactRound, ClipboardCheck, UserRound, Users, Shield } from 'lucide-react'
 import { Administration } from '../screens/Administration'
 import { Link, useMatch } from 'react-router'
 import type { Session } from '../state/session'
 import { Wordmark } from '../components/Wordmark'
-import { brand } from '../styles/theme'
+import { navigation } from '../styles/theme'
 import { focusHeading } from '../utils/focusHeading'
 import { Account } from '../screens/Account'
 import { Dashboard, EmptyAccess } from '../screens/Dashboard'
@@ -16,6 +17,9 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
   const [open, setOpen] = useState(false)
   const directory = !!useMatch('/customers/:reference?')
   const customers = session.permissions.includes('customers.fetch') && session.customers
+  const queue = !!useMatch('/approvals')
+  const approvals =
+    session.brokerageId === null && session.permissions.includes('approvals.fetch') && session.approvals
   const account = !!useMatch('/account')
   const dashboard = session.permissions.includes('dashboard.view')
   const internal = session.brokerageId === null && !!session.admin
@@ -33,29 +37,31 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
       ? customers
         ? 'Customers'
         : 'Access denied'
-      : account
-        ? 'My account'
-        : dashboard
-          ? 'Dashboard'
-          : 'Workspace access'
+      : queue
+        ? approvals
+          ? 'Approvals'
+          : 'Access denied'
+        : account
+          ? 'My account'
+          : dashboard
+            ? 'Dashboard'
+            : 'Workspace access'
   const links = [
     ['/dashboard', 'Dashboard', LayoutDashboard],
     ['/customers', 'Customers', ContactRound],
     ['/admin/users', 'Users', Users],
     ['/admin/roles', 'Roles', Shield],
+    ['/approvals', 'Approvals', ClipboardCheck],
     ['/account', 'My account', UserRound],
   ] as const
   const nav = (
-    <Box
-      component="nav"
-      aria-label="Workspace"
-      sx={{ p: 2, color: 'white', bgcolor: brand.sidebar, minHeight: '100%', width: 'min(240px, 100vw)' }}
-    >
+    <Box component="nav" aria-label="Workspace" sx={navigation}>
       <Box sx={{ px: 1, mb: 4 }}>
         <Wordmark />
       </Box>
       {links.map(([path, text, Icon]) => {
         if (path === '/customers' && !customers) return null
+        if (path === '/approvals' && !approvals) return null
         if (path === '/dashboard' && !dashboard) return null
         if ((path === '/admin/users' && !users) || (path === '/admin/roles' && !roles)) return null
         const selected = title === text
@@ -117,6 +123,12 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
                 client={customers}
                 editable={session.brokerageId === null && session.permissions.includes('customers.edit')}
               />
+            ) : (
+              <p>Contact your administrator to request access.</p>
+            )
+          ) : queue ? (
+            approvals ? (
+              <Approvals client={approvals} permissions={session.permissions} />
             ) : (
               <p>Contact your administrator to request access.</p>
             )

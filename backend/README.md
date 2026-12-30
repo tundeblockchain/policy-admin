@@ -60,3 +60,13 @@ Use verified bearer identities with the [API setup](../docs/architecture/service
 Only internal identities are eligible. The API rechecks write grants after taking the transaction lock and records the mapped username. Successful mutations return 204. Reload the profile and directory. Stale revisions, duplicate names and loss of the last active administrator return 409. Invalid assignments return 400. Unauthorised identities cannot edit by direct request. Restore service after a 503 and reload before retrying an uncertain write.
 
 An administrator must retain grant and role management access. Delegated editors cannot alter administrative assignments or templates. A custom role has internal scope for the demonstration. Assignment of custom roles to external users needs an explicit scope model before rollout. Existing broker templates stay brokerage-bound. A read-only broker cannot gain write access through an overlapping role. Permission labels do not override domain authority limits or independent approval checks.
+
+## Synthetic approval queue
+
+Start the API with the local Firebase emulator and migrate with the demo context. The queue is limited to the configured synthetic people. Under DemoApprovals in appsettings.json, People contains separate illustrative underwriting and claims authority in pounds per identity, while RequiresApproval selects the transactions routed to an independent checker. The code always requires an independent human for ClaimPayment. Missing configuration fails closed. Change the illustrative limits before starting the demo to try another authority level.
+
+1. Sign in as admin@example.test and submit a synthetic request through POST /api/approvals. Supply transaction, description and amount. The amount represents an already assessed exposure. No aggregation of benefits or lives is assumed.
+2. Sign in as staff@example.test and fetch GET /api/approvals. The demo checker can review an underwriting decision at £500,000 or a claim payment at £100,000. Higher values stay pending for a checker with sufficient authority. A direct attempt above the limit returns HTTP 409.
+3. POST /api/approvals/{id}/approve as staff. The checker must be different from the maker even when the maker also holds approval permissions. Only the first valid approval succeeds. The action records an approval without executing a payment or changing a domain record.
+
+Use fictional information throughout. Production routing, applicant exposure calculations and domain transactions remain separate work.

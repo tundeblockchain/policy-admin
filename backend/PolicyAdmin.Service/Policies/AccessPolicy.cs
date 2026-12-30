@@ -12,12 +12,14 @@ internal static class AccessPolicy
     [
         "dashboard.view", "internal.view", UsersFetch, UsersEdit, "users.approve",
         RolesFetch, RolesEdit, "roles.approve", "customers.fetch", "customers.edit",
-        "customers.approve", "brokerage.viewAll", "medical.fetch", "policies.issue"
+        "customers.approve", "brokerage.viewAll", "medical.fetch", "policies.issue",
+        DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve
     ];
 
     private static readonly string[] AdminGrants = [UsersFetch, UsersEdit, RolesFetch, RolesEdit];
     private static readonly string[] SensitiveGrants =
-        [.. AdminGrants, "customers.fetch", "customers.edit", "customers.approve", "brokerage.viewAll"];
+        [.. AdminGrants, DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve,
+            "customers.fetch", "customers.edit", "customers.approve", "brokerage.viewAll"];
     private static readonly string[] BrokerRoles = ["Broker", "Broker Administrator", "Broker Read-Only"];
 
     internal static bool IsBroker(string role) =>

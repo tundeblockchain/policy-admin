@@ -4,6 +4,7 @@ using PolicyAdmin.Api.Controllers;
 using PolicyAdmin.Repository.Models;
 using PolicyAdmin.Service;
 using PolicyAdmin.Service.Interfaces;
+using PolicyAdmin.Service.Policies;
 
 namespace PolicyAdmin.Api.Auth;
 
@@ -23,6 +24,10 @@ public static class ProfileAccess
                 options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter<AddressSource>());
             });
         builder.Services.AddPolicyAdminServices();
+        var approvals = new DemoApprovals();
+        if (identity.Emulated)
+            builder.Configuration.GetSection("DemoApprovals").Bind(approvals);
+        builder.Services.AddSingleton(approvals);
         builder.Services.AddProblemDetails(options =>
             options.CustomizeProblemDetails = context =>
                 context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier);
