@@ -5,7 +5,7 @@ DO $$
 BEGIN
   ASSERT (SELECT count(*) FROM information_schema.columns
     WHERE table_schema='pas' AND column_name IN ('ChangedBy','DateModified')
-    AND is_nullable='NO') = 8;
+    AND is_nullable='NO') = 12;
   ASSERT EXISTS (SELECT FROM pas."Profile" p JOIN pas."Event" e USING ("EventID")
     WHERE p."UID"='pas-staff' AND p."ChangedBy"='demo' AND p."DateModified"=e."ProcessedAt");
   BEGIN
@@ -23,7 +23,10 @@ BEGIN
   CALL pas."Profile_f"('pas-staff',profile);
   ASSERT profile = '{"displayName":"Sam Taylor","roles":["Staff"],"permissions":["dashboard.view","internal.view"],"brokerageId":null}'::jsonb;
   CALL pas."Profile_f"('pas-broker',profile);
-  ASSERT profile = '{"displayName":"Alex Morgan","roles":["Broker"],"permissions":["dashboard.view"],"brokerageId":"demo-brokerage-a"}'::jsonb;
+  ASSERT profile = '{"displayName":"Alex Morgan","roles":["Broker"],"permissions":["customers.edit","customers.fetch","dashboard.view"],"brokerageId":"demo-brokerage-a"}'::jsonb;
+  CALL pas."Profile_f"('pas-broker-b',profile);
+  ASSERT profile->'permissions'='["customers.fetch","dashboard.view"]';
+  ASSERT profile->>'brokerageId'='demo-brokerage-b';
   CALL pas."Profile_f"('pas-unmapped',profile);
   ASSERT profile IS NULL;
   CALL pas."Profile_f"('inactive',profile);
@@ -41,7 +44,53 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END $$;
+DO $$
+DECLARE catalog jsonb; profile jsonb; staff_revision bigint; role_revision bigint;
+BEGIN
+  CALL pas."Access_f"(catalog);
+  ASSERT catalog->'users' @> '[{"uid":"pas-admin","username":"admin@example.test","roles":["System Administrator"]}]';
+  ASSERT catalog->'users' @> '[{"uid":"pas-broker-b","brokerageId":"demo-brokerage-b","roles":["Broker Read-Only"]}]';
+  SELECT (item->>'revision')::bigint INTO STRICT staff_revision
+  FROM jsonb_array_elements(catalog->'users') item WHERE item->>'uid'='pas-staff';
+  CALL pas."Role_u"('create-role','admin@example.test','insert','Reader',NULL,
+    ARRAY['dashboard.view','records.fetch']);
+  CALL pas."UserRoles_u"('assign-role','admin@example.test','pas-staff',staff_revision,ARRAY['Staff','Reader'],true);
+  CALL pas."Profile_f"('pas-staff',profile);
+  ASSERT profile->'permissions'='["dashboard.view","internal.view","records.fetch"]';
+  CALL pas."Access_f"(catalog);
+  SELECT (item->>'revision')::bigint INTO STRICT role_revision
+  FROM jsonb_array_elements(catalog->'roles') item WHERE item->>'name'='Reader';
+  CALL pas."Role_u"('revoke','admin@example.test','update','Reader',role_revision,'{}');
+  CALL pas."Profile_f"('pas-staff',profile);
+  ASSERT profile->'permissions'='["dashboard.view","internal.view"]';
+  CALL pas."Access_f"(catalog);
+  SELECT (item->>'revision')::bigint INTO STRICT staff_revision
+  FROM jsonb_array_elements(catalog->'users') item WHERE item->>'uid'='pas-staff';
+  CALL pas."UserRoles_u"('remove-all','admin@example.test','pas-staff',staff_revision,'{}',true);
+  CALL pas."Profile_f"('pas-staff',profile);
+  ASSERT profile->'permissions'='[]';
+  BEGIN
+    CALL pas."Role_u"('stale-role','admin@example.test','update','Reader',role_revision,'{}');
+    RAISE EXCEPTION 'Stale role update succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'Stale revision' THEN RAISE; END IF;
+  END;
+  BEGIN
+    CALL pas."UserRoles_u"('bad-role','admin@example.test','pas-staff',staff_revision,ARRAY['Missing'],true);
+    RAISE EXCEPTION 'Missing role accepted';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+END $$;
 RESET ROLE;
+DO $$
+BEGIN
+  ASSERT EXISTS (SELECT FROM pas."Role_A" a JOIN pas."Event" e ON a."ReplacedBy"=e."EventID"
+    WHERE e."RequestID"='revoke' AND a."Name"='Reader' AND a."ChangedBy"='admin@example.test');
+  ASSERT EXISTS (SELECT FROM pas."Audit" a JOIN pas."Event" e USING ("EventID")
+    WHERE e."RequestID"='revoke' AND a."Field"='Permissions' AND a."After"='[]');
+  ASSERT EXISTS (SELECT FROM pas."Profile_A" WHERE "UID"='pas-staff' AND "Username"='staff@example.test');
+  ASSERT NOT EXISTS (SELECT FROM pas."Event" WHERE "RequestID" IN ('bad-role','stale-role'));
+END $$;
 DO $$
 DECLARE rev bigint;
 BEGIN

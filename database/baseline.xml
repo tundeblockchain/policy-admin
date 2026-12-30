@@ -20,4 +20,25 @@
       <sqlFile path="metadata-rollback.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <changeSet id="004-role-storage" author="pas" dbms="postgresql">
+    <sqlFile path="role-storage.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="profile-writes.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="role-storage-rollback.sql" relativeToChangelogFile="true" splitStatements="false"/>
+      <sqlFile path="profile-writes-rollback.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
+  <changeSet id="005-role-access" author="pas" dbms="postgresql">
+    <sqlFile path="roles.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="access.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="access-rollback.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
+  <changeSet id="006-demo-roles" author="pas" contextFilter="@demo" dbms="postgresql">
+    <sqlFile path="role-demo.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="role-demo-rollback.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
 </databaseChangeLog>
