@@ -8,11 +8,11 @@ internal interface IReadinessRepository
     Task<bool> CheckAsync(CancellationToken cancellationToken);
 }
 
-internal sealed class ReadinessRepository(NpgsqlDataSource dataSource) : IReadinessRepository
+internal sealed class ReadinessRepository(Lazy<NpgsqlDataSource> dataSource) : IReadinessRepository
 {
     public async Task<bool> CheckAsync(CancellationToken cancellationToken)
     {
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var connection = await dataSource.Value.OpenConnectionAsync(cancellationToken);
         // A null UID cannot match a user. The procedure must still execute and return one null OUT value.
         var probe = new CommandDefinition(
             """CALL pas."Profile_f"(@Uid, NULL)""",
