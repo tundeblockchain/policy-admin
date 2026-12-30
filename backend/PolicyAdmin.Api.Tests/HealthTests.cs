@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using PolicyAdmin.Repository.Interfaces;
+using PolicyAdmin.Service.Services;
 using Xunit;
 
 namespace PolicyAdmin.Api.Tests;

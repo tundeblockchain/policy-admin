@@ -1,11 +1,27 @@
 using Moq;
-using PolicyAdmin.Api.Auth;
+using PolicyAdmin.Repository.Interfaces;
+using PolicyAdmin.Repository.Models;
+using PolicyAdmin.Service.Services;
 using Xunit;
 
 namespace PolicyAdmin.Api.Tests.Auth;
 
 public sealed class ProfileServiceTests
 {
+    [Fact]
+    public async Task BrokerReadOnlyRestrictsOverlappingGrants()
+    {
+        var repository = new Mock<IProfileRepository>(MockBehavior.Strict);
+        repository.Setup(repo => repo.FindAsync("broker", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AccessProfile("Broker", ["Broker", "Broker Read-Only"],
+                ["customers.fetch", "customers.edit", "users.fetch", "roles.edit", "policies.issue"], "A"));
+
+        var result = await new ProfileService(repository.Object).ResolveAsync("broker", CancellationToken.None);
+
+        Assert.NotNull(result.Profile);
+        Assert.Equal(["customers.fetch"], result.Profile.Permissions);
+    }
+
     [Theory]
     [InlineData(" ", "Staff", "dashboard.view")]
     [InlineData("Sam Example", " ", "dashboard.view")]

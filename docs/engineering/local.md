@@ -10,7 +10,7 @@ docker compose up --build --wait
 docker compose ps
 ```
 
-Both services should be healthy. The database probe checks PostgreSQL availability. The Auth probe checks all three identities. Run the following commands to check a database connection, verify the demo users and repeat startup.
+Both services should be healthy. The database probe checks PostgreSQL availability. The Auth probe checks all five identities. Run the following commands to check a database connection, verify the demo users and repeat startup.
 
 ```sh
 docker compose exec -T postgres psql -U pas_local -d policy_admin -c "select 1"
@@ -41,10 +41,14 @@ Wait for "Synthetic Auth identities ready". To run the sign-in smoke test in ano
 
 Use Firebase project demo-policy-admin and the email/password provider on 127.0.0.1 port 9099. Read PAS_DEMO_PASSWORD locally for interactive sign-in. Never embed it in the frontend. No live Firebase project or service account is needed.
 
-| Email | Emulator UID | Expected API fixture after PAS-15 and PAS-18 |
+| Email | Emulator UID | Expected API fixture after demo migrations |
 | --- | --- | --- |
 | staff@example.test | pas-staff | Internal staff, dashboard.view and internal.view, null brokerage |
 | broker@example.test | pas-broker | Broker, dashboard.view, demo-brokerage-a only |
+| admin@example.test | pas-admin | System Administrator, Users and Roles screens |
+| broker-b@example.test | pas-broker-b | Broker Read-Only, demo-brokerage-b only |
 | unmapped@example.test | pas-unmapped | No database mapping, authenticated profile request returns 403 |
+
+Rebuild the local Auth image after fixture changes. Use an unmodified demo database for the role seed migration. Never reset a populated database to apply demo fixtures.
 
 These are fictional demo grants. The API must resolve scope from PostgreSQL after verifying identity. The pas_local bootstrap user is for local database setup only. PAS-15 adds Liquibase, application roles and mappings. PAS-7 does not start the API or UI.

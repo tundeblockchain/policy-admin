@@ -43,7 +43,8 @@ public class DatabaseTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         while (!await db.QuerySingleAsync<bool>("SELECT cardinality(pg_blocking_pids(@pid)) > 0", new { pid }))
         {
-            if (pending.IsCompleted) await pending;
+            if (pending.IsCompleted)
+                await pending;
             await Task.Delay(100, deadline.Token);
         }
         await transaction.CommitAsync();
@@ -62,9 +63,9 @@ public class DatabaseTests
         await stack.Run("createdb", "-U", "pas_local", "restored");
         await stack.Run("pg_restore", "-U", "pas_local", "--exit-on-error", "-d", "restored", "/tmp/profile.dump");
         await using var restored = await stack.Open("restored");
-        foreach (var table in new[] { "Profile", "Profile_A", "Event", "Audit" })
+        foreach (var table in new[] { "Profile", "Profile_A", "Role", "Role_A", "Event", "Audit" })
         {
-            var query = $"SELECT to_jsonb(t)::text FROM pas.\"{table}\" t ORDER BY 1";
+            var query = $"SELECT t::text FROM pas.\"{table}\" t ORDER BY 1";
             Assert.Equal(await db.QueryAsync<string>(query), await restored.QueryAsync<string>(query));
         }
     }

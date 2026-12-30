@@ -10,6 +10,12 @@ dotnet test tests/PolicyAdmin.AcceptanceTests.csproj --filter FullyQualifiedName
 
 The last command requires Docker with Linux containers. Testcontainers starts PostgreSQL and Liquibase on an isolated network with temporary credentials. The test checks missing migrations, missing grants, readiness after granting access, database outage and recovery without restarting the API. See the [full acceptance suite](../tests/README.md).
 
+## Project boundaries
+
+- `PolicyAdmin.Api` hosts ASP.NET Core controllers, Firebase validation and HTTP response mapping.
+- `PolicyAdmin.Service` implements service interfaces and business policies. It rechecks sensitive changes against the snapshot locked by the repository.
+- `PolicyAdmin.Repository` contains database setup, typed models, repository interfaces and Dapper implementations. It owns connection and transaction lifetimes.
+
 ## Local startup
 
 The API loads `PolicyAdmin.Api/appsettings.json` automatically. Its `ConnectionStrings:PolicyAdmin` value is intentionally empty. Override it with `ConnectionStrings__PolicyAdmin` at runtime. Without a configured database, liveness returns 200 and readiness returns 503. Keep only configuration names in `ConnectionStringNames.cs`.
@@ -38,3 +44,19 @@ dotnet run --project backend/PolicyAdmin.Api --no-launch-profile -- --urls http:
 Outside the demo, omit the emulator variable and configure `Firebase__ProjectId` for signed tokens. Without a project, protected requests fail closed. The default client uses a same-origin proxy. Set indexed `Frontend__Origins__0` entries only for explicitly trusted cross-origin clients.
 
 For a failed check, verify the database, API login, migrations and grant locally. Restore connectivity and retry readiness without restarting the API. Stop the API with Ctrl+C. No migrations are run by the API.
+
+## Internal role administration
+
+Use verified bearer identities with the [API setup](../docs/architecture/services.md). The demo administrator is `admin@example.test`. Outside the disposable demo, provisioning the first active administrator with a username is an operator decision. No HTTP endpoint creates a Firebase identity.
+
+| Method and path | Grant | Payload or response |
+| --- | --- | --- |
+| GET /api/admin/users | users.fetch | Array of mapped profiles with identity, username, display name, roles, scope, active status and revision |
+| GET /api/admin/roles | roles.fetch | Roles with revisions, and a catalog of selectable permissions |
+| POST /api/admin/roles | roles.edit | Name and permissions |
+| PUT /api/admin/roles | roles.edit | Immutable name, replacement permissions and current revision |
+| PUT /api/admin/users | users.edit | UID, replacement roles, active flag and current revision |
+
+Only internal identities are eligible. The API rechecks write grants after taking the transaction lock and records the mapped username. Successful mutations return 204. Reload the profile and directory. Stale revisions, duplicate names and loss of the last active administrator return 409. Invalid assignments return 400. Unauthorised identities cannot edit by direct request. Restore service after a 503 and reload before retrying an uncertain write.
+
+An administrator must retain grant and role management access. Delegated editors cannot alter administrative assignments or templates. A custom role has internal scope for the demonstration. Assignment of custom roles to external users needs an explicit scope model before rollout. Existing broker templates stay brokerage-bound. A read-only broker cannot gain write access through an overlapping role. Permission labels do not override domain authority limits or independent approval checks.

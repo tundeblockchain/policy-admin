@@ -6,7 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Moq;
-using PolicyAdmin.Api.Auth;
+using PolicyAdmin.Repository.Interfaces;
+using PolicyAdmin.Repository.Models;
 
 namespace PolicyAdmin.Api.Tests.Auth;
 

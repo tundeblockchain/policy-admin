@@ -11,6 +11,8 @@ if (process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099' || !password ||
 }
 const auth = getAuth(initializeApp({ projectId }));
 const fixtures = [
+  ['pas-admin', 'admin@example.test', 'Jamie Quinn'],
+  ['pas-broker-b', 'broker-b@example.test', 'Robin Ellis'],
   ['pas-staff', 'staff@example.test', 'Sam Taylor'],
   ['pas-broker', 'broker@example.test', 'Alex Morgan'],
   ['pas-unmapped', 'unmapped@example.test', 'Casey Reed'],

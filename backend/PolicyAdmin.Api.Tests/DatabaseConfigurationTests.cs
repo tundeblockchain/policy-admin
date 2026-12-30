@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using PolicyAdmin.Repository;
 using Xunit;
 
 namespace PolicyAdmin.Api.Tests;
