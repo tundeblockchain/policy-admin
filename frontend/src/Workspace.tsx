@@ -19,7 +19,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
     <Box
       component="nav"
       aria-label="Workspace"
-      sx={{ p: 2, color: 'white', bgcolor: brand.sidebar, height: '100%', width: 240 }}
+      sx={{ p: 2, color: 'white', bgcolor: brand.sidebar, minHeight: '100%', width: 'min(240px, 100vw)' }}
     >
       <Box sx={{ px: 1, mb: 4 }}>
         <Wordmark />
@@ -37,7 +37,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
             onClick={() => setOpen(false)}
             aria-current={selected ? 'page' : undefined}
             variant={selected ? 'contained' : 'text'}
-            sx={{ color: 'white', justifyContent: 'start', pl: 3, mb: 1 }}
+            sx={{ color: 'white', justifyContent: 'start', pl: 'clamp(8px, 100vw - 212px, 24px)', mb: 1 }}
           >
             {text}
           </Button>
@@ -64,6 +64,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
           sx={{
             bgcolor: 'white',
             display: 'flex',
+            flexWrap: 'wrap',
             alignItems: 'center',
             p: 1.5,
             gap: 1,
@@ -81,7 +82,15 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
           <Typography
             component={Link}
             to="/account"
-            sx={{ flex: 1, minWidth: 0, color: 'inherit', textDecoration: 'none' }}
+            sx={{
+              flex: 1,
+              minWidth: 96,
+              minHeight: 44,
+              display: 'flex',
+              alignItems: 'center',
+              color: 'inherit',
+              textDecoration: 'none',
+            }}
           >
             {session.displayName}
           </Typography>
