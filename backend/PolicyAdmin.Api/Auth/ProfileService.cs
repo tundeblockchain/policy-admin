@@ -14,7 +14,15 @@ internal sealed class ProfileService(IProfileRepository repository)
         try
         {
             var profile = await repository.FindAsync(subject, timeout.Token);
-            return (IsConsistent(profile) ? profile : null, false);
+            if (profile is null || !IsConsistent(profile)) return (null, false);
+            if (profile.BrokerageId is null) return (profile, false);
+
+            // A read-only assignment remains a restriction when combined with other broker roles.
+            var readOnly = profile.Roles.Any(role =>
+                role.Trim().Equals("Broker Read-Only", StringComparison.OrdinalIgnoreCase));
+            var permissions = profile.Permissions.Where(permission =>
+                Administration.AccessPolicy.IsBrokerGrant(permission, readOnly)).ToArray();
+            return (profile with { Permissions = permissions }, false);
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
@@ -34,10 +42,6 @@ internal sealed class ProfileService(IProfileRepository repository)
             profile.Permissions.Any(string.IsNullOrWhiteSpace))
             return false;
 
-        string[] brokerRoles = ["Broker", "Broker Administrator", "Broker Read-Only"];
-        var broker = profile.Roles.Any(role => brokerRoles.Contains(role.Trim(), StringComparer.OrdinalIgnoreCase));
-        return broker
-            ? !string.IsNullOrWhiteSpace(profile.BrokerageId)
-            : profile.BrokerageId is null;
+        return Administration.AccessPolicy.ConsistentScope(profile.Roles, profile.BrokerageId);
     }
 }

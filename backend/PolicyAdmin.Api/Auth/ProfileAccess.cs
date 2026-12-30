@@ -23,7 +23,7 @@ public static class ProfileAccess
         if (origins.Contains("*"))
             throw new InvalidOperationException("Configure explicit frontend origins.");
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-            policy.WithOrigins(origins).WithMethods("GET").WithHeaders("Authorization")));
+            policy.WithOrigins(origins).WithMethods("GET", "POST", "PUT").WithHeaders("Authorization", "Content-Type")));
     }
 
     public static void MapProfileAccess(this WebApplication app)

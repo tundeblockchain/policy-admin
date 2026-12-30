@@ -38,3 +38,19 @@ dotnet run --project backend/PolicyAdmin.Api --no-launch-profile -- --urls http:
 Outside the demo, omit the emulator variable and configure `Firebase__ProjectId` for signed tokens. Without a project, protected requests fail closed. The default client uses a same-origin proxy. Set indexed `Frontend__Origins__0` entries only for explicitly trusted cross-origin clients.
 
 For a failed check, verify the database, API login, migrations and grant locally. Restore connectivity and retry readiness without restarting the API. Stop the API with Ctrl+C. No migrations are run by the API.
+
+## Internal role administration
+
+Use verified bearer identities with the [API setup](../docs/architecture/services.md). The demo administrator is `admin@example.test`. Outside the disposable demo, provisioning the first active administrator with a username is an operator decision. No HTTP endpoint creates a Firebase identity.
+
+| Method and path | Grant | Payload or response |
+| --- | --- | --- |
+| GET /api/admin/users | users.fetch | Array of mapped profiles with identity, username, display name, roles, scope, active status and revision |
+| GET /api/admin/roles | roles.fetch | Roles with revisions, and a catalog of selectable permissions |
+| POST /api/admin/roles | roles.edit | Name and permissions |
+| PUT /api/admin/roles | roles.edit | Immutable name, replacement permissions and current revision |
+| PUT /api/admin/users | users.edit | UID, replacement roles, active flag and current revision |
+
+Only internal identities are eligible. The API rechecks write grants after taking the transaction lock and records the mapped username. Successful mutations return 204. Reload the profile and directory. Stale revisions, duplicate names and loss of the last active administrator return 409. Invalid assignments return 400. Unauthorised identities cannot edit by direct request. Restore service after a 503 and reload before retrying an uncertain write.
+
+An administrator must retain grant and role management access. Delegated editors cannot alter administrative assignments or templates. A custom role has internal scope for the demonstration. Assignment of custom roles to external users needs an explicit scope model before rollout. Existing broker templates stay brokerage-bound. A read-only broker cannot gain write access through an overlapping role. Permission labels do not override domain authority limits or independent approval checks.
