@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Moq;
 using PolicyAdmin.Api.Auth;
 using Xunit;
 
@@ -37,7 +38,7 @@ public sealed class ProfileTests
         };
 
         await AssertError(client, HttpStatusCode.Unauthorized);
-        Assert.Empty(host.Lookups);
+        host.Profiles.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -47,9 +48,10 @@ public sealed class ProfileTests
     {
         using var host = new ProfileHost();
         using var client = host.CreateClient();
+        host.Profiles.Setup(repo => repo.FindAsync(uid, It.IsAny<CancellationToken>())).ReturnsAsync((AccessProfile?)null);
         client.DefaultRequestHeaders.Authorization = ProfileHost.Token(uid);
         await AssertError(client, HttpStatusCode.Forbidden);
-        Assert.Equal(uid, Assert.Single(host.Lookups));
+        host.Profiles.Verify(repo => repo.FindAsync(uid, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -60,7 +62,9 @@ public sealed class ProfileTests
     [InlineData("Staff", "another-brokerage")]
     public async Task InconsistentBrokerageIsForbidden(string role, string? brokerage)
     {
-        using var host = new ProfileHost { Profile = new("Example", [role], [], brokerage) };
+        using var host = new ProfileHost();
+        host.Profiles.Setup(repo => repo.FindAsync("pas-staff", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AccessProfile("Example", [role], [], brokerage));
         using var client = host.CreateClient();
         client.DefaultRequestHeaders.Authorization = ProfileHost.Token();
         await AssertError(client, HttpStatusCode.Forbidden);
@@ -72,10 +76,12 @@ public sealed class ProfileTests
     [InlineData("Broker Read-Only")]
     public async Task ProfileUsesVerifiedSubjectAndRefreshesAccessEveryRequest(string role)
     {
-        using var host = new ProfileHost
-        {
-            Profile = new("Alex Example", [role], ["dashboard.view"], "demo-brokerage-a")
-        };
+        using var host = new ProfileHost();
+        var broker = new AccessProfile("Alex Example", [role], ["dashboard.view"], "demo-brokerage-a");
+        host.Profiles.SetupSequence(repo => repo.FindAsync("pas-broker", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(broker)
+            .ThrowsAsync(new TimeoutException("private information"))
+            .ReturnsAsync(broker with { Permissions = [] });
         using var client = host.CreateClient();
         client.DefaultRequestHeaders.Authorization = ProfileHost.Token("pas-broker");
         var response = await client.GetAsync("/api/me?uid=pas-staff&roles=Staff&brokerageId=override");
@@ -87,15 +93,11 @@ public sealed class ProfileTests
         Assert.Equal("dashboard.view", Assert.Single(profile.Permissions));
         Assert.Equal("demo-brokerage-a", profile.BrokerageId);
 
-        host.Outage = true;
         await AssertError(client, HttpStatusCode.ServiceUnavailable);
-        host.Outage = false;
-        host.Profile = host.Profile with { Permissions = [] };
         var refreshed = await client.GetFromJsonAsync<AccessProfile>("/api/me");
         Assert.NotNull(refreshed);
         Assert.Empty(refreshed.Permissions);
-        Assert.Equal(3, host.Lookups.Count);
-        Assert.All(host.Lookups, uid => Assert.Equal("pas-broker", uid));
+        host.Profiles.Verify(repo => repo.FindAsync("pas-broker", It.IsAny<CancellationToken>()), Times.Exactly(3));
     }
 
     [Fact]
@@ -122,7 +124,7 @@ public sealed class ProfileTests
         using var client = hosted.CreateClient();
         client.DefaultRequestHeaders.Authorization = ProfileHost.Token();
         await AssertError(client, HttpStatusCode.Unauthorized);
-        Assert.Empty(host.Lookups);
+        host.Profiles.VerifyNoOtherCalls();
     }
 
     private static async Task AssertError(HttpClient client, HttpStatusCode expected)

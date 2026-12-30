@@ -5,31 +5,22 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using Moq;
 using PolicyAdmin.Api.Auth;
 
 namespace PolicyAdmin.Api.Tests.Auth;
 
-internal sealed class ProfileHost : WebApplicationFactory<Program>, IProfileRepository
+internal sealed class ProfileHost : WebApplicationFactory<Program>
 {
     public const string Demo = "demo-policy-admin";
-    public List<string> Lookups { get; } = [];
-    public AccessProfile? Profile { get; set; }
-    public bool Outage { get; set; }
+    public Mock<IProfileRepository> Profiles { get; } = new(MockBehavior.Strict);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Test");
         builder.UseSetting("FIREBASE_AUTH_EMULATOR_HOST", "127.0.0.1:9099");
         builder.UseSetting("Firebase:ProjectId", Demo);
-        builder.ConfigureTestServices(services => services.AddSingleton<IProfileRepository>(this));
-    }
-
-    public Task<AccessProfile?> FindAsync(string subject, CancellationToken cancellation)
-    {
-        Lookups.Add(subject);
-        if (Outage)
-            throw new TimeoutException("private information");
-        return Task.FromResult(Profile);
+        builder.ConfigureTestServices(services => services.AddSingleton(Profiles.Object));
     }
 
     public static AuthenticationHeaderValue Token(

@@ -1,0 +1,55 @@
+import { createRequire } from 'node:module'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { chromium } from '@playwright/test'
+import { accountSwitch, denied, recovery } from './journeys.mjs'
+
+const api = process.env.PAS_TEST_API
+const emulator = process.env.PAS_TEST_AUTH
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(api) || !/^\d+$/.test(emulator) || !process.env.PAS_TEST_PASSWORD) {
+  throw new Error('Run dotnet test tests/Acceptance.slnx to provision a local stack')
+}
+
+const frontend = new URL('../frontend/', import.meta.url)
+const resolve = createRequire(new URL('package.json', frontend)).resolve
+const { createServer } = await import(pathToFileURL(resolve('vite')).href)
+const server = await createServer({
+  root: fileURLToPath(frontend),
+  envFile: false,
+  logLevel: 'silent',
+  server: { host: '127.0.0.1', port: 0, hmr: false, proxy: { '/api/me': api } },
+})
+let browser
+let stage = 'Start Vite and Playwright'
+try {
+  await server.listen()
+  const baseURL = 'http://127.0.0.1:' + server.httpServer.address().port
+  browser = await chromium.launch(process.env.PAS_TEST_EDGE === '1' ? { channel: 'msedge' } : {})
+  for (const journey of [denied, accountSwitch, recovery]) {
+    stage = journey.name
+    const context = await browser.newContext({ baseURL, serviceWorkers: 'block' })
+    try {
+      await context.route('**/*', (route) => {
+        const url = new URL(route.request().url())
+        if (url.origin === baseURL) return route.continue()
+        if (url.origin !== 'http://127.0.0.1:9099') return route.abort()
+        url.port = emulator
+        return route.continue({ url: url.href })
+      })
+      const page = await context.newPage()
+      page.setDefaultTimeout(20000)
+      await journey(page, (step) => {
+        stage = journey.name + ' / ' + step
+      })
+      console.log('Passed', journey.name)
+    } finally {
+      await context.close()
+    }
+  }
+} catch (error) {
+  // Playwright call logs can contain form input, headers or page content.
+  console.error('Journey failed at', stage, error.name)
+  process.exitCode = 1
+} finally {
+  await browser?.close()
+  await server.close()
+}

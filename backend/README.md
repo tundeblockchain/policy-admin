@@ -5,10 +5,10 @@ The ASP.NET Core API targets .NET 10. Run the following from the repository root
 ```sh
 dotnet build backend/PolicyAdmin.slnx -warnaserror
 dotnet test backend/PolicyAdmin.slnx --no-build
-python backend/verify.py
+dotnet test tests/PolicyAdmin.AcceptanceTests.csproj --filter FullyQualifiedName~ReadinessTests
 ```
 
-The last command needs Python 3.11+ and Docker Compose v2.39+ on PATH. It runs the Debug build against a unique Compose project with a private database volume, loopback ports and random credentials. It checks missing migrations, missing grants, readiness after granting access, database outage and recovery, then removes the test project and volume.
+The last command requires Docker with Linux containers. Testcontainers starts PostgreSQL and Liquibase on an isolated network with temporary credentials. The test checks missing migrations, missing grants, readiness after granting access, database outage and recovery without restarting the API. See the [full acceptance suite](../tests/README.md).
 
 ## Local startup
 
