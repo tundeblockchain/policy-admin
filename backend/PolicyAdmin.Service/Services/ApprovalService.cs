@@ -1,6 +1,5 @@
 using System.Data;
 using System.Data.Common;
-using System.Globalization;
 using PolicyAdmin.Repository.Interfaces;
 using PolicyAdmin.Repository.Models;
 using PolicyAdmin.Service.Interfaces;
@@ -11,6 +10,9 @@ namespace PolicyAdmin.Service.Services;
 internal sealed class ApprovalService(IApprovalRepository repository, IAuthorityPolicy policy, DemoApprovals demo)
     : IApprovalService
 {
+    private const int MaxDescriptionLength = 500;
+    public decimal MaximumAmount => demo.MaximumAmount;
+
     public Task<AccessResult<ApprovalItem[]>> ListAsync(AccessActor actor, CancellationToken token) =>
         Execute<AccessResult<ApprovalItem[]>>(actor, DemoApprovals.Fetch, outcome => new(outcome), async ct =>
         {
@@ -29,9 +31,9 @@ internal sealed class ApprovalService(IApprovalRepository repository, IAuthority
         {
             if (!Enum.TryParse<ApprovalTransaction>(input.Transaction, out var action) ||
                 !Enum.IsDefined(action) || action.ToString() != input.Transaction ||
-                string.IsNullOrWhiteSpace(input.Description) || input.Description.Length > 500 ||
+                string.IsNullOrWhiteSpace(input.Description) || input.Description.Length > MaxDescriptionLength ||
                 input.Description.Any(char.IsControl) ||
-                (input.Amount is decimal amount && (!ValidAmount(amount))) ||
+                (input.Amount is decimal amount && (amount <= 0 || amount > MaximumAmount || !GbpPrecision.IsRepresentable(amount))) ||
                 (input.Amount is null && action is ApprovalTransaction.UnderwritingDecision or
                     ApprovalTransaction.UnderwritingOverride or ApprovalTransaction.ClaimPayment or
                     ApprovalTransaction.ClaimDecision or ApprovalTransaction.LargeRefund))
@@ -78,17 +80,15 @@ internal sealed class ApprovalService(IApprovalRepository repository, IAuthority
                 "Approved", row.Revision, checker.Subject, username));
         }, ct), token);
 
-    private static bool ValidAmount(decimal amount) =>
-        amount > 0 && amount <= 90071992547409.91m && decimal.Round(amount, 2) == amount &&
-        ((double)amount).ToString("F2", CultureInfo.InvariantCulture) ==
-        amount.ToString("F2", CultureInfo.InvariantCulture) &&
-        // The shortest browser number representation must also preserve the submitted pennies.
-        decimal.Parse(((double)amount).ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture) == amount;
+    private AuthorityOutcome Check(ApprovalRow row, AuthorityActor checker)
+    {
+        if (row.Amount > MaximumAmount)
+            return AuthorityOutcome.Escalate;
 
-    private AuthorityOutcome Check(ApprovalRow row, AuthorityActor checker) =>
-        Enum.TryParse<ApprovalTransaction>(row.Transaction, out var action) && action.ToString() == row.Transaction
+        return Enum.TryParse<ApprovalTransaction>(row.Transaction, out var action) && action.ToString() == row.Transaction
             ? policy.Review(new(action, row.MakerUid, row.Amount), checker)
             : AuthorityOutcome.Denied;
+    }
 
     private async Task<T> Execute<T>(AccessActor actor, string permission, Func<AccessOutcome, T> failure,
         Func<CancellationToken, Task<T>> operation, CancellationToken token)

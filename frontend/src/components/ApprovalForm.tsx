@@ -10,9 +10,10 @@ import {
   type Transaction,
 } from '../api/approvals'
 
-type Props = { busy: boolean; submit: (proposal: Proposal) => void }
+const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
+type Props = { maximum?: number; busy: boolean; submit: (proposal: Proposal) => void }
 
-export function ApprovalForm({ busy, submit }: Props) {
+export function ApprovalForm({ maximum, busy, submit }: Props) {
   const [transaction, setTransaction] = useState<Transaction>('UnderwritingDecision')
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
@@ -21,9 +22,11 @@ export function ApprovalForm({ busy, submit }: Props) {
   const amountInput = useRef<HTMLInputElement>(null)
   const required = needsAmount(transaction)
   const invalidDescription = !validDescription(description)
-  const invalidAmount = required && !validAmount(amount.trim())
+  const aboveMaximum = maximum !== undefined && Number(amount) > maximum
+  const invalidAmount = required && (!validAmount(amount.trim()) || aboveMaximum)
+  const hint = maximum === undefined ? 'Loading limit…' : 'Maximum ' + money.format(maximum)
   function send() {
-    if (busy) return
+    if (busy || maximum === undefined) return
     setAttempted(true)
     if (invalidDescription) return descriptionInput.current?.focus()
     if (invalidAmount) return amountInput.current?.focus()
@@ -85,8 +88,10 @@ export function ApprovalForm({ busy, submit }: Props) {
             error={attempted && invalidAmount}
             helperText={
               attempted && invalidAmount
-                ? 'Enter a positive GBP amount with up to two decimal places.'
-                : 'Enter the assessed amount.'
+                ? aboveMaximum
+                  ? hint
+                  : 'Enter a positive GBP amount with up to two decimal places.'
+                : hint
             }
           />
         )}

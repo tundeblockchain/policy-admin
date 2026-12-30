@@ -20,7 +20,7 @@ function setup(permissions: string[], rows: Approval[] = [], brokerageId: string
   const user = userEvent.setup()
   const approvals = {
     recheck: vi.fn(),
-    list: vi.fn().mockResolvedValue(rows),
+    list: vi.fn().mockResolvedValue({ rows, maximum: 500 }),
     submit: vi.fn().mockResolvedValue(undefined),
     approve: vi.fn().mockResolvedValue(undefined),
   }
@@ -79,12 +79,18 @@ it('focuses invalid fields, preserves the proposal on failure and reloads after 
   expect(amount).toHaveFocus()
   expect(approvals.submit).not.toHaveBeenCalled()
   await user.clear(amount)
+  await user.type(amount, '500.01')
+  await user.click(submit)
+  expect(amount).toHaveFocus()
+  expect(screen.getByText('Maximum £500.00')).toBeVisible()
+  expect(approvals.submit).not.toHaveBeenCalled()
+  await user.clear(amount)
   await user.type(amount, '500')
   approvals.submit.mockRejectedValueOnce(new ApprovalFailure(400))
   await user.click(submit)
   expect(await screen.findByRole('alert')).toHaveTextContent(/Check the transaction/)
   expect(description).toHaveValue('Sample claim')
-  approvals.list.mockResolvedValueOnce([row])
+  approvals.list.mockResolvedValueOnce({ rows: [row], maximum: 500 })
   await user.click(submit)
   expect(await screen.findByText('Request submitted.')).toBeVisible()
   expect(await screen.findByText('Sample claim')).toBeVisible()
@@ -99,9 +105,10 @@ it('requires explicit confirmation and blocks reapproval after success', async (
   const { user, approvals } = setup(['approvals.fetch', 'approvals.approve'], [row])
   await user.click(await screen.findByRole('button', { name: 'Approve Sample claim' }))
   expect(approvals.approve).not.toHaveBeenCalled()
-  approvals.list.mockResolvedValueOnce([
-    { ...row, status: 'Approved', checker: 'Reviewer', canApprove: false },
-  ])
+  approvals.list.mockResolvedValueOnce({
+    maximum: 500,
+    rows: [{ ...row, status: 'Approved', checker: 'Reviewer', canApprove: false }],
+  })
   await user.click(screen.getByRole('button', { name: 'Confirm approval' }))
   await waitFor(() => expect(approvals.approve).toHaveBeenCalledExactlyOnceWith('sample'))
   expect(await screen.findByText('Request approved.')).toBeVisible()

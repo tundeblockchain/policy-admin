@@ -12,7 +12,7 @@ internal sealed class Api : IDisposable
     public string Url { get; } = $"http://127.0.0.1:{Database.FreePort()}";
     private readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(7) };
 
-    public Api(string connection, bool demo = false)
+    public Api(string connection, bool demo = false, string? approvalMaximum = null, string? origin = null)
     {
         var start = new ProcessStartInfo("dotnet")
         {
@@ -28,6 +28,10 @@ internal sealed class Api : IDisposable
         env.Remove("FIREBASE_AUTH_EMULATOR_HOST");
         if (demo)
         {
+            if (origin is not null)
+                env["Frontend__Origins__0"] = origin;
+            if (approvalMaximum is not null)
+                env["DemoApprovals__MaximumAmount"] = approvalMaximum;
             env["Firebase__ProjectId"] = "demo-policy-admin";
             env["FIREBASE_AUTH_EMULATOR_HOST"] = "127.0.0.1:9099";
         }

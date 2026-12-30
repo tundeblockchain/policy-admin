@@ -13,6 +13,8 @@ Keep transport and validation outside the view. Guard repeated submissions and p
 
 Follow the repository folder conventions. Separate page orchestration, shared layout, focused components, state and transport. Keep state and API modules independent of views.
 
+Avoid magic numbers. Use theme tokens for shared design values. Obtain configurable business limits from the server and keep precision validation separate. Never duplicate a server default in a form.
+
 ## Verification and handoff
 
 Test keyboard operation, disabled behavior and events with role-based assertions.

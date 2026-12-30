@@ -1,5 +1,7 @@
-import { isApproval, type Approval, type Proposal } from './approvals'
+import { validAmount, isApproval, type Approval, type Proposal } from './approvals'
 import type { Identity } from './profile'
+
+export type Queue = { rows: Approval[]; maximum: number }
 
 export class ApprovalFailure extends Error {
   constructor(readonly status: number) {
@@ -44,17 +46,21 @@ export function approvalClient(
 
   return {
     recheck,
-    async list(signal: AbortSignal): Promise<Approval[]> {
-      const rows: unknown = await (await request(signal)).json()
+    async list(signal: AbortSignal): Promise<Queue> {
+      const response = await request(signal)
+      const limit = response.headers.get('Approval-Maximum-GBP')
+      const rows: unknown = await response.json()
       session.throwIfAborted()
       signal.throwIfAborted()
       if (
+        !limit ||
+        !validAmount(limit) ||
         !Array.isArray(rows) ||
         !rows.every(isApproval) ||
         new Set(rows.map((r) => r.id)).size !== rows.length
       )
         throw new ApprovalFailure(502)
-      return rows
+      return { rows, maximum: Number(limit) }
     },
     async submit(proposal: Proposal) {
       await request(session, proposal)

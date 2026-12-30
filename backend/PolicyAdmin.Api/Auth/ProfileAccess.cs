@@ -25,8 +25,11 @@ public static class ProfileAccess
             });
         builder.Services.AddPolicyAdminServices();
         var approvals = new DemoApprovals();
-        if (identity.Emulated)
+        if (identity.Emulated && builder.Configuration.GetSection("DemoApprovals").Exists())
+        {
             builder.Configuration.GetSection("DemoApprovals").Bind(approvals);
+            approvals.Validate();
+        }
         builder.Services.AddSingleton(approvals);
         builder.Services.AddProblemDetails(options =>
             options.CustomizeProblemDetails = context =>
@@ -36,7 +39,8 @@ public static class ProfileAccess
         if (origins.Contains("*"))
             throw new InvalidOperationException("Configure explicit frontend origins.");
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-            policy.WithOrigins(origins).WithMethods("GET", "POST", "PUT").WithHeaders("Authorization", "Content-Type")));
+            policy.WithOrigins(origins).WithMethods("GET", "POST", "PUT").WithHeaders("Authorization", "Content-Type")
+                .WithExposedHeaders(ApprovalsController.MaximumHeader)));
     }
 
     public static void MapProfileAccess(this WebApplication app)

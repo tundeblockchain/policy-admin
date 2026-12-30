@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Alert, Button, Stack, Typography } from '@mui/material'
-import { ApprovalFailure, type ApprovalClient } from '../api/approvalClient'
-import type { Approval, Proposal } from '../api/approvals'
+import { ApprovalFailure, type Queue, type ApprovalClient } from '../api/approvalClient'
+import type { Proposal } from '../api/approvals'
 import { ApprovalForm } from '../components/ApprovalForm'
 import { ApprovalQueue } from '../components/ApprovalQueue'
 
@@ -16,7 +16,8 @@ function errorMessage(error: unknown) {
 }
 
 export function Approvals({ client, permissions }: Props) {
-  const [rows, setRows] = useState<Approval[]>()
+  const [queue, setQueue] = useState<Queue>()
+  const rows = queue?.rows
   const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -26,14 +27,14 @@ export function Approvals({ client, permissions }: Props) {
   const writing = useRef(false)
   const [denied, setDenied] = useState(false)
   function deny() {
-    setRows(undefined)
+    setQueue(undefined)
     setDenied(true)
   }
   const load = useCallback(() => {
     const request = new AbortController()
     void client.list(request.signal).then(
       (data) => {
-        if (!request.signal.aborted) setRows(data)
+        if (!request.signal.aborted) setQueue(data)
       },
       (reason) => {
         if (request.signal.aborted) return
@@ -44,7 +45,7 @@ export function Approvals({ client, permissions }: Props) {
     return () => request.abort()
   }, [client])
   function refresh(message = '') {
-    setRows(undefined)
+    setQueue(undefined)
     setLoadError('')
     setError('')
     setSuccess(message)
@@ -102,7 +103,12 @@ export function Approvals({ client, permissions }: Props) {
       <Stack direction={{ xs: 'column', lg: 'row' }} alignItems={{ lg: 'flex-start' }} spacing={3}>
         {permissions.includes('approvals.submit') && (
           <Stack sx={{ flex: 2, minWidth: 0 }}>
-            <ApprovalForm key={submitted} busy={busy || !rows} submit={(proposal) => void save(proposal)} />
+            <ApprovalForm
+              maximum={queue?.maximum}
+              key={submitted}
+              busy={busy || !rows}
+              submit={(proposal) => void save(proposal)}
+            />
           </Stack>
         )}
         <Stack key={revision} ref={load} sx={{ flex: 3, minWidth: 0 }}>
