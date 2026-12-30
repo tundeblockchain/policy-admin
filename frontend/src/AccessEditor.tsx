@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import {
   Dialog,
+  useMediaQuery,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -27,6 +28,7 @@ function message(error: unknown) {
 }
 
 export function AccessEditor({ target, data, client, close }: Props) {
+  const compact = useMediaQuery('(max-width: 320px)')
   const user = 'uid' in target
   const create = target.revision === undefined
   const [name, setName] = useState(user ? target.displayName : target.name)
@@ -63,9 +65,15 @@ export function AccessEditor({ target, data, client, close }: Props) {
     }
   }
   return (
-    <Dialog fullWidth open onClose={pending ? undefined : close} aria-labelledby="editor-title">
+    <Dialog
+      fullWidth
+      fullScreen={compact}
+      open
+      onClose={pending ? undefined : close}
+      aria-labelledby="editor-title"
+    >
       <DialogTitle id="editor-title">{create ? 'Create role' : 'Edit ' + name}</DialogTitle>
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ px: compact ? 1.5 : 3 }}>
         {create && (
           <TextField
             label="Role name"
@@ -120,7 +128,7 @@ export function AccessEditor({ target, data, client, close }: Props) {
         </FormGroup>
         {error && <Alert severity="error">{error}</Alert>}
       </DialogContent>
-      <DialogActions>
+      <DialogActions disableSpacing sx={{ gap: 1, flexWrap: 'wrap' }}>
         <Button disabled={pending} onClick={close}>
           Cancel
         </Button>
