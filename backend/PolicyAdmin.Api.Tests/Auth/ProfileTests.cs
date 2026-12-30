@@ -54,6 +54,8 @@ public sealed class ProfileTests
 
     [Theory]
     [InlineData("Broker", null)]
+    [InlineData("Broker Administrator", null)]
+    [InlineData("Broker Read-Only", null)]
     [InlineData("Broker", " ")]
     [InlineData("Staff", "another-brokerage")]
     public async Task InconsistentBrokerageIsForbidden(string role, string? brokerage)
@@ -64,12 +66,15 @@ public sealed class ProfileTests
         await AssertError(client, HttpStatusCode.Forbidden);
     }
 
-    [Fact]
-    public async Task ProfileUsesVerifiedSubjectAndRefreshesAccessEveryRequest()
+    [Theory]
+    [InlineData("Broker")]
+    [InlineData("Broker Administrator")]
+    [InlineData("Broker Read-Only")]
+    public async Task ProfileUsesVerifiedSubjectAndRefreshesAccessEveryRequest(string role)
     {
         using var host = new ProfileHost
         {
-            Profile = new("Alex Example", ["Broker"], ["dashboard.view"], "demo-brokerage-a")
+            Profile = new("Alex Example", [role], ["dashboard.view"], "demo-brokerage-a")
         };
         using var client = host.CreateClient();
         client.DefaultRequestHeaders.Authorization = ProfileHost.Token("pas-broker");
@@ -78,7 +83,7 @@ public sealed class ProfileTests
         var profile = await response.Content.ReadFromJsonAsync<AccessProfile>();
         Assert.NotNull(profile);
         Assert.Equal("Alex Example", profile.DisplayName);
-        Assert.Equal("Broker", Assert.Single(profile.Roles));
+        Assert.Equal(role, Assert.Single(profile.Roles));
         Assert.Equal("dashboard.view", Assert.Single(profile.Permissions));
         Assert.Equal("demo-brokerage-a", profile.BrokerageId);
 

@@ -34,7 +34,8 @@ internal sealed class ProfileService(IProfileRepository repository)
             profile.Permissions.Any(string.IsNullOrWhiteSpace))
             return false;
 
-        var broker = profile.Roles.Contains("Broker", StringComparer.OrdinalIgnoreCase);
+        string[] brokerRoles = ["Broker", "Broker Administrator", "Broker Read-Only"];
+        var broker = profile.Roles.Any(role => brokerRoles.Contains(role.Trim(), StringComparer.OrdinalIgnoreCase));
         return broker
             ? !string.IsNullOrWhiteSpace(profile.BrokerageId)
             : profile.BrokerageId is null;
