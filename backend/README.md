@@ -1,4 +1,4 @@
-# PAS-16 application health
+# Application health and profile access
 
 The ASP.NET Core API targets .NET 10. Run the following from the repository root with a compatible SDK, .NET 10 runtime and NuGet access.
 
@@ -22,12 +22,17 @@ CREATE ROLE pas_local_api LOGIN IN ROLE pas_api;
 
 Supply the connection string to the API process via `ConnectionStrings__PolicyAdmin` using local secret storage. Its format is `Host=127.0.0.1;Port=5432;Database=policy_admin;Username=pas_local_api;Password=<local-secret>`. Never commit credentials or use the bootstrap account for API requests.
 
+For the [local sign-in demo](../frontend/README.md), set `ASPNETCORE_ENVIRONMENT=Development` and `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` in the API process only. Keep the listener on loopback. The emulator accepts unsigned demo tokens. Never forward traffic to it from a public interface.
+
 ```sh
 dotnet run --project backend/PolicyAdmin.Api --no-launch-profile -- --urls http://127.0.0.1:5080
 ```
 
 - `GET /health/live` returns 200 while the process responds, even when PostgreSQL is offline.
 - `GET /health/ready` uses a three-second cancellation budget and a parameterised call to the baseline Profile_f procedure. A null identifier cannot match a profile. The check requires the procedure and execute grant without depending on demo data. It returns 200 on success and 503 with a generic problem and trace ID on outage. It does not validate unrelated changesets.
-- `GET /openapi/v1.json` describes both probes in Development only.
+- `GET /api/me` returns the active database profile for the verified bearer subject. Missing or invalid credentials return 401, denied access returns 403 and an unavailable database returns 503.
+- `GET /openapi/v1.json` requires an authorised profile in Development.
+
+Outside the demo, omit the emulator variable and configure `Firebase__ProjectId` for signed tokens. Without a project, protected requests fail closed. The default client uses a same-origin proxy. Set indexed `Frontend__Origins__0` entries only for explicitly trusted cross-origin clients.
 
 For a failed check, verify the database, API login, migrations and grant locally. Restore connectivity and retry readiness without restarting the API. Stop the API with Ctrl+C. No migrations are run by the API.

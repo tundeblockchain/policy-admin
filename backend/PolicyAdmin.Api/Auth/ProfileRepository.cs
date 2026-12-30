@@ -11,7 +11,7 @@ public interface IProfileRepository
     Task<AccessProfile?> FindAsync(string subject, CancellationToken cancellation);
 }
 
-internal sealed class ProfileRepository(NpgsqlDataSource source) : IProfileRepository
+internal sealed class ProfileRepository(Lazy<NpgsqlDataSource> source) : IProfileRepository
 {
     private sealed record ProfileRow(string? Profile);
 
@@ -20,7 +20,7 @@ internal sealed class ProfileRepository(NpgsqlDataSource source) : IProfileRepos
         var command = new CommandDefinition(
             """CALL pas."Profile_f"(@Uid, NULL)""",
             new { Uid = subject }, commandTimeout: 3, cancellationToken: cancellation);
-        await using var connection = await source.OpenConnectionAsync(cancellation);
+        await using var connection = await source.Value.OpenConnectionAsync(cancellation);
         var row = await connection.QuerySingleAsync<ProfileRow>(command);
         return row.Profile is null ? null : JsonSerializer.Deserialize<AccessProfile>(row.Profile, JsonSerializerOptions.Web);
     }
