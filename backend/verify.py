@@ -65,7 +65,7 @@ def verify():
     base = f"http://127.0.0.1:{free_port()}"
     env = dict(os.environ, ConnectionStrings__PolicyAdmin=connection, ASPNETCORE_ENVIRONMENT="Production")
     dll = ROOT / "backend/PolicyAdmin.Api/bin/Debug/net10.0/PolicyAdmin.Api.dll"
-    api = subprocess.Popen(["dotnet", dll, "--urls", base], cwd=ROOT, env=env, stdout=subprocess.DEVNULL)
+    api = subprocess.Popen(["dotnet", dll, "--urls", base], cwd=dll.parent, env=env, stdout=subprocess.DEVNULL)
     try:
         live, ready = base + "/health/live", base + "/health/ready"
         expect(api, live, 200, 60)

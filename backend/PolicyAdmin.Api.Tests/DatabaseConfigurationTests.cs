@@ -9,6 +9,17 @@ namespace PolicyAdmin.Api.Tests;
 
 public sealed class DatabaseConfigurationTests
 {
+    [Fact]
+    public void PackagedSettingsLeaveTheConnectionStringEmpty()
+    {
+        var settings = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json")
+            .Build();
+
+        Assert.Equal(string.Empty, settings.GetConnectionString(ConnectionStringNames.PolicyAdmin));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(" ")]
@@ -21,7 +32,7 @@ public sealed class DatabaseConfigurationTests
             builder.ConfigureAppConfiguration((_, config) =>
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:PolicyAdmin"] = connection
+                    [ConnectionStringNames.PolicyAdminKey] = connection
                 })));
         using var client = app.CreateClient();
 

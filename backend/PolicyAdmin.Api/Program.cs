@@ -6,7 +6,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(services =>
 {
-    var value = services.GetRequiredService<IConfiguration>().GetConnectionString("PolicyAdmin");
+    var value = services.GetRequiredService<IConfiguration>()
+        .GetConnectionString(ConnectionStringNames.PolicyAdmin);
     try
     {
         var settings = new NpgsqlConnectionStringBuilder(value ?? string.Empty)
