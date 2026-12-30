@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box, Button, Drawer, IconButton, Typography } from '@mui/material'
-import { LayoutDashboard, Menu, UserRound } from 'lucide-react'
+import { LayoutDashboard, Menu, UserRound, Users, Shield } from 'lucide-react'
+import { Administration } from './Administration'
 import { Link, useMatch } from 'react-router'
 import type { Session } from './App'
 import { brand, Wordmark } from './theme'
@@ -11,8 +12,26 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
   const [open, setOpen] = useState(false)
   const account = !!useMatch('/account')
   const dashboard = session.permissions.includes('dashboard.view')
+  const internal = session.brokerageId === null && !!session.admin
+  const users = internal && session.permissions.includes('users.fetch')
+  const roles = internal && session.permissions.includes('roles.fetch')
+  const area = useMatch('/admin/:area')?.params.area?.toLowerCase()
+  const allowed = area === 'users' ? users : roles
+  const title = area
+    ? allowed
+      ? area === 'users'
+        ? 'Users'
+        : 'Roles'
+      : 'Access denied'
+    : account
+      ? 'My account'
+      : dashboard
+        ? 'Dashboard'
+        : 'Workspace access'
   const links = [
     ['/dashboard', 'Dashboard', LayoutDashboard],
+    ['/admin/users', 'Users', Users],
+    ['/admin/roles', 'Roles', Shield],
     ['/account', 'My account', UserRound],
   ] as const
   const nav = (
@@ -26,7 +45,8 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
       </Box>
       {links.map(([path, text, Icon]) => {
         if (path === '/dashboard' && !dashboard) return null
-        const selected = account === (path === '/account')
+        if ((path === '/admin/users' && !users) || (path === '/admin/roles' && !roles)) return null
+        const selected = title === text
         return (
           <Button
             key={path}
@@ -97,10 +117,21 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
           <Button onClick={session.signOut}>Sign out</Button>
         </Box>
         <Box component="main" id="content" tabIndex={-1} sx={{ p: { xs: 2, md: 4 } }}>
-          <Typography key={String(account)} variant="h1" ref={focusHeading} tabIndex={-1}>
-            {account ? 'My account' : dashboard ? 'Dashboard' : 'Workspace access'}
+          <Typography key={title} variant="h1" ref={focusHeading} tabIndex={-1}>
+            {title}
           </Typography>
-          {account ? (
+          {area ? (
+            allowed && session.admin ? (
+              <Administration
+                key={area}
+                area={area === 'users' ? 'users' : 'roles'}
+                client={session.admin}
+                editable={roles && session.permissions.includes(area + '.edit')}
+              />
+            ) : (
+              <p>Contact your administrator to request access.</p>
+            )
+          ) : account ? (
             <Account profile={session} dashboard={dashboard} />
           ) : dashboard ? (
             <Dashboard profile={session} />

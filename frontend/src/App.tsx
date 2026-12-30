@@ -1,4 +1,5 @@
 import { Workspace } from './Workspace'
+import type { AdminClient } from './adminClient'
 import { focusHeading } from './focusHeading'
 import { Box, Button, CssBaseline, ThemeProvider, Typography } from '@mui/material'
 import { Navigate, Route, Routes } from 'react-router'
@@ -11,7 +12,7 @@ export type Session =
   | { status: 'loading' }
   | { status: 'denied'; signOut: () => void }
   | { status: 'error'; retry: () => void; signOut?: () => void }
-  | ({ status: 'ready'; signOut: () => void } & Profile)
+  | ({ status: 'ready'; signOut: () => void; admin?: AdminClient } & Profile)
 
 export function App({ session }: { session: Session }) {
   const ready = session.status === 'ready'
@@ -43,7 +44,7 @@ export function App({ session }: { session: Session }) {
     ) : (
       <Routes>
         {ready ? (
-          ['/dashboard', '/account'].map((path) => (
+          ['/dashboard', '/account', '/admin/roles', '/admin/users'].map((path) => (
             <Route key={path} path={path} element={<Workspace session={session} />} />
           ))
         ) : (
