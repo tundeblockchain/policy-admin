@@ -14,6 +14,8 @@ public sealed class AdministrationTests
 {
     private static readonly AccessProfile Viewer = new("Viewer", ["Staff"], ["roles.fetch"], null);
 
+    private static readonly ManagedUser Caller = new("caller", "viewer@example.test", "Viewer", ["Staff"], null, true, 1);
+
     private readonly Mock<IAccessRepository> repository = new(MockBehavior.Strict);
 
     private HttpClient Client(ProfileHost host, AccessProfile profile)
@@ -31,7 +33,7 @@ public sealed class AdministrationTests
         using var host = new ProfileHost();
         using var client = Client(host, Viewer);
         repository.Setup(repo => repo.ReadAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new AccessSnapshot([], [new("Staff", [], 1)]));
+            .ReturnsAsync(new AccessSnapshot([Caller], [new("Staff", Viewer.Permissions, 1)]));
 
         var response = await client.GetAsync("/api/admin/roles");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -42,6 +44,37 @@ public sealed class AdministrationTests
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
         repository.Verify(repo => repo.ReadAsync(It.IsAny<CancellationToken>()), Times.Once);
         repository.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData("users", "missing")]
+    [InlineData("roles", "missing")]
+    [InlineData("users", "blank")]
+    [InlineData("roles", "blank")]
+    [InlineData("users", "disabled")]
+    [InlineData("roles", "disabled")]
+    [InlineData("users", "revoked")]
+    [InlineData("roles", "revoked")]
+    public async Task ReadRequiresCurrentMappedActorAndGrant(string area, string condition)
+    {
+        using var host = new ProfileHost();
+        string[] permissions = ["users.fetch", "roles.fetch"];
+        using var client = Client(host, Viewer with { Permissions = permissions });
+        var actor = condition switch
+        {
+            "missing" => Caller with { Uid = "different" },
+            "blank" => Caller with { Username = " " },
+            "disabled" => Caller with { Active = false },
+            _ => Caller
+        };
+        var role = new ManagedRole("Staff", condition == "revoked" ? [] : permissions, 1);
+        repository.Setup(repo => repo.ReadAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AccessSnapshot([actor], [role]));
+
+        using var response = await client.GetAsync($"/api/admin/{area}");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.DoesNotContain("Viewer", await response.Content.ReadAsStringAsync());
+        repository.Verify(repo => repo.ReadAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

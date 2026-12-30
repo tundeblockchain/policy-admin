@@ -30,16 +30,22 @@ internal static class AccessPolicy
     private static bool IsAdministrator(ManagedUser user) => user.Active && user.BrokerageId is null &&
         !string.IsNullOrWhiteSpace(user.Username) && user.Roles.Contains(Administrator) && ConsistentScope(user.Roles, user.BrokerageId);
 
-    private static bool CanManage(ManagedUser user, ManagedRole[] roles, string permission) =>
-        user.Active && user.BrokerageId is null && !user.Roles.Any(IsBroker) &&
-        roles.Any(role => user.Roles.Contains(role.Name) && role.Permissions.Contains(permission));
+    internal static ManagedUser? AuthorizedActor(AccessSnapshot state, string uid, string permission)
+    {
+        var user = state.Users.SingleOrDefault(candidate => candidate.Uid == uid);
+        if (user is not { Active: true, BrokerageId: null } ||
+            string.IsNullOrWhiteSpace(user.Username) || user.Roles.Any(IsBroker))
+            return null;
+
+        return state.Roles.Any(role => user.Roles.Contains(role.Name) && role.Permissions.Contains(permission))
+            ? user : null;
+    }
 
     internal static Decision Authorize(AccessSnapshot state, string uid, AccessChange change)
     {
-        var actor = state.Users.SingleOrDefault(user => user.Uid == uid);
         var permission = change is Assignment ? UsersEdit : RolesEdit;
-        if (actor is null || string.IsNullOrWhiteSpace(actor.Username) || !CanManage(actor, state.Roles, permission))
-            return new(AccessOutcome.Forbidden);
+        var actor = AuthorizedActor(state, uid, permission);
+        if (actor is null) return new(AccessOutcome.Forbidden);
 
         var admin = IsAdministrator(actor);
         var outcome = change switch

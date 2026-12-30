@@ -11,11 +11,10 @@ internal static class AdministrationRoutes
     {
         var group = app.MapGroup("/api/admin").RequireAuthorization().WithTags("Administration");
         group.MapGet("/users", (HttpContext context, IAccessRepository repository) =>
-            Execute(context, AccessPolicy.UsersFetch, async token =>
-                Results.Ok((await repository.ReadAsync(token)).Users)));
+            Read(context, repository, AccessPolicy.UsersFetch, state => Results.Ok(state.Users)));
         group.MapGet("/roles", (HttpContext context, IAccessRepository repository) =>
-            Execute(context, AccessPolicy.RolesFetch, async token =>
-                Results.Ok(new { (await repository.ReadAsync(token)).Roles, AccessPolicy.Permissions })));
+            Read(context, repository, AccessPolicy.RolesFetch,
+                state => Results.Ok(new { state.Roles, AccessPolicy.Permissions })));
 
         group.MapPost("/roles", (HttpContext context, IAccessRepository repository, RoleChange role) =>
             Change(context, repository, role, role.Revision is null));
@@ -24,6 +23,17 @@ internal static class AdministrationRoutes
         group.MapPut("/users", (HttpContext context, IAccessRepository repository, Assignment user) =>
             Change(context, repository, user, user.Revision > 0));
     }
+
+    private static Task<IResult> Read(HttpContext context, IAccessRepository repository,
+        string permission, Func<AccessSnapshot, IResult> project) =>
+        Execute(context, permission, async token =>
+        {
+            var subject = context.User.FindFirst("sub")?.Value;
+            if (string.IsNullOrWhiteSpace(subject)) return Results.Unauthorized();
+            var state = await repository.ReadAsync(token);
+            return AccessPolicy.AuthorizedActor(state, subject, permission) is null
+                ? Results.Forbid() : project(state);
+        });
 
     private static Task<IResult> Change(HttpContext context, IAccessRepository repository,
         AccessChange change, bool validRevision)
