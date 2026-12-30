@@ -4,6 +4,8 @@ For backend or database work, read [service layers](docs/architecture/services.m
 
 For frontend work, follow the [source folder guide](docs/architecture/frontend.md). Keep screens, components, layouts, state and HTTP clients separate. Keep source files under 150 lines.
 
+Avoid magic numbers across C#, TypeScript and SQL. Put adjustable business limits in validated configuration and expose them to clients through the API. Name technical constants, include units and explain non-obvious derivations. Keep numeric precision checks separate from business decisions. Review changed code for unexplained literals and test both sides of each boundary.
+
 The primary chat acts as orchestrator. Read docs/architecture and docs/requirements for product context. Keep project rules out of reusable skills. See [team procedures](docs/engineering/team.md).
 
 1. Restate the outcome as acceptance examples. Record unresolved product decisions instead of inventing rules.

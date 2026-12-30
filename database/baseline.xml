@@ -66,4 +66,5 @@
       <sqlFile path="Fixtures/rollback.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <include file="approvals.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
