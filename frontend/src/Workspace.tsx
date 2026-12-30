@@ -1,13 +1,16 @@
 import { useState } from 'react'
-import { Box, Button, Drawer, IconButton, Paper, Typography } from '@mui/material'
+import { Box, Button, Drawer, IconButton, Typography } from '@mui/material'
 import { LayoutDashboard, Menu, UserRound } from 'lucide-react'
 import { Link, useMatch } from 'react-router'
 import type { Session } from './App'
 import { brand, Wordmark } from './theme'
 import { focusHeading } from './focusHeading'
+import { Account, Dashboard, EmptyAccess } from './Dashboard'
+
 export function Workspace({ session }: { session: Extract<Session, { status: 'ready' }> }) {
   const [open, setOpen] = useState(false)
   const account = !!useMatch('/account')
+  const dashboard = session.permissions.includes('dashboard.view')
   const links = [
     ['/dashboard', 'Dashboard', LayoutDashboard],
     ['/account', 'My account', UserRound],
@@ -22,6 +25,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
         <Wordmark />
       </Box>
       {links.map(([path, text, Icon]) => {
+        if (path === '/dashboard' && !dashboard) return null
         const selected = account === (path === '/account')
         return (
           <Button
@@ -85,34 +89,15 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
         </Box>
         <Box component="main" id="content" tabIndex={-1} sx={{ p: { xs: 2, md: 4 } }}>
           <Typography key={String(account)} variant="h1" ref={focusHeading} tabIndex={-1}>
-            {account ? 'My account' : 'Dashboard'}
+            {account ? 'My account' : dashboard ? 'Dashboard' : 'Workspace access'}
           </Typography>
-          <Box
-            sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, minmax(0, 1fr))' }, gap: 2, my: 3 }}
-          >
-            <Paper variant="outlined" sx={{ p: 3 }}>
-              <Typography variant="h2" gutterBottom>
-                {session.displayName}
-              </Typography>
-              <Typography>{session.roles.join(', ') || 'No assigned roles'}</Typography>
-              <Typography color="text.secondary">{session.brokerageId ?? 'No brokerage assigned'}</Typography>
-            </Paper>
-            <Paper variant="outlined" sx={{ p: 3 }}>
-              <Typography variant="h2">Your permissions</Typography>
-              {session.permissions.length ? (
-                <ul>
-                  {session.permissions.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p>No permissions assigned. Contact your administrator.</p>
-              )}
-            </Paper>
-          </Box>
-          <Button component={Link} to={account ? '/dashboard' : '/account'} variant="contained">
-            {account ? 'Back to dashboard' : 'View account'}
-          </Button>
+          {account ? (
+            <Account profile={session} dashboard={dashboard} />
+          ) : dashboard ? (
+            <Dashboard profile={session} />
+          ) : (
+            <EmptyAccess />
+          )}
         </Box>
       </Box>
     </Box>
