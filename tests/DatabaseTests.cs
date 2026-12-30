@@ -15,12 +15,12 @@ public class DatabaseTests
         await using var db = await stack.Open();
         const string history = "SELECT id || dateexecuted::text FROM databasechangelog ORDER BY orderexecuted";
         var applied = (await db.QueryAsync<string>(history)).ToArray();
-        Assert.Equal(6, applied.Length);
+        Assert.Equal(3, applied.Length);
         await stack.Migrate("update");
         Assert.Equal(applied, await db.QueryAsync<string>(history));
 
         await stack.Run("psql", "-Xq", "-U", "pas_local", "-d", "policy_admin", "-f", "/tmp/verify.sql");
-        await stack.Migrate("rollback-count", "--count=6");
+        await stack.Migrate("rollback-count", "--count=3");
         Assert.True(await db.QuerySingleAsync<bool>("SELECT to_regnamespace('pas') IS NULL"));
         await stack.Migrate("update");
         await Race(stack, db);
@@ -43,7 +43,8 @@ public class DatabaseTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         while (!await db.QuerySingleAsync<bool>("SELECT cardinality(pg_blocking_pids(@pid)) > 0", new { pid }))
         {
-            if (pending.IsCompleted) await pending;
+            if (pending.IsCompleted)
+                await pending;
             await Task.Delay(100, deadline.Token);
         }
         await transaction.CommitAsync();
@@ -64,7 +65,7 @@ public class DatabaseTests
         await using var restored = await stack.Open("restored");
         foreach (var table in new[] { "Profile", "Profile_A", "Role", "Role_A", "Event", "Audit" })
         {
-            var query = $"SELECT to_jsonb(t)::text FROM pas.\"{table}\" t ORDER BY 1";
+            var query = $"SELECT t::text FROM pas.\"{table}\" t ORDER BY 1";
             Assert.Equal(await db.QueryAsync<string>(query), await restored.QueryAsync<string>(query));
         }
     }

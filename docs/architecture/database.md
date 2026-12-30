@@ -68,3 +68,9 @@ For example, a cancellation entered on 10 July with effect from 30 June must lea
 | Upgrade and recovery | A repeat migration is a no-op. After restoring a disposable backup, keys, event links and audit counts match the original fixture. |
 
 For subsequent releases, test upgrades from the previous schema as well as empty installs. Add new columns to current and archive tables together. Measure lock time and review query plans on synthetic data before adding history indexes. Keep existing callers compatible during deployment. Use a forward repair or a tested restore for data-bearing migrations.
+
+## Procedure contracts
+
+Put tables and grants in Schema and procedure definitions in StoredProcedures. Include a description, parameter meanings and an amendments section in each procedure. Keep JSON out of SQL and database results. Only historical migrations and conversion of existing audit records deal with the retired format.
+
+PostgreSQL CALL invokes a procedure. Use named parameters and CommandType.StoredProcedure in the repository so Npgsql generates CALL. Profile_f returns one row of typed output columns. A null display name indicates no active match. Access_f opens two cursors for the repository to fetch within one transaction. Dapper maps users and roles separately.

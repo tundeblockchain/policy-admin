@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createSessionStore, type AuthClient } from './sessionStore'
-import type { Identity, Profile, readProfile } from './profile'
+import type { Identity, Profile, readProfile } from '../api/profile'
 
 const user = { getIdToken: vi.fn() }
 const staff = { displayName: 'Sam', roles: ['Staff'], permissions: ['internal.view'], brokerageId: null }

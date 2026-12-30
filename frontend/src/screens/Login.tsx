@@ -1,11 +1,11 @@
-import { LoginBrand } from './LoginBrand'
-import { focusHeading } from './focusHeading'
+import { LoginBrand } from '../components/LoginBrand'
+import { focusHeading } from '../utils/focusHeading'
 import { useRef, useState, type FormEvent } from 'react'
 import { Alert, Box, Button, InputAdornment, TextField, Typography } from '@mui/material'
 import { ArrowRight, LockKeyhole, Mail } from 'lucide-react'
-import { brand } from './theme'
+import { brand } from '../styles/theme'
 
-export type SignIn = (email: string, password: string) => Promise<void>
+import type { SignIn } from '../state/session'
 
 export function Login({ signIn }: { signIn?: SignIn }) {
   const [errors, setErrors] = useState({ email: '', password: '', request: '' })

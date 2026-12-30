@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Data;
 using Dapper;
 using Npgsql;
 using PolicyAdmin.Repository.Interfaces;
@@ -11,16 +11,24 @@ internal sealed class AccessRepository(Lazy<NpgsqlDataSource> source) : IAccessR
     public async Task<AccessSnapshot> ReadAsync(CancellationToken cancellation)
     {
         await using var connection = await source.Value.OpenConnectionAsync(cancellation);
-        return await Snapshot(connection, null, cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellation);
+        var snapshot = await Snapshot(connection, transaction, cancellation);
+        await transaction.CommitAsync(cancellation);
+        return snapshot;
     }
 
     private static async Task<AccessSnapshot> Snapshot(NpgsqlConnection connection,
-        NpgsqlTransaction? transaction, CancellationToken cancellation)
+        NpgsqlTransaction transaction, CancellationToken cancellation)
     {
-        var json = await connection.QuerySingleAsync<string>(new CommandDefinition(
-            """CALL pas."Access_f"(NULL)""", transaction: transaction, cancellationToken: cancellation));
-        return JsonSerializer.Deserialize<AccessSnapshot>(json, JsonSerializerOptions.Web)
-            ?? throw new JsonException("Missing access snapshot.");
+        await connection.ExecuteAsync(Procedures.FetchAccess(transaction, cancellation));
+
+        // Cursor names are fixed by Access_f. The transaction owns both cursors.
+        const string rows = "FETCH ALL FROM access_users; FETCH ALL FROM access_roles;";
+        using var results = await connection.QueryMultipleAsync(
+            new CommandDefinition(rows, transaction: transaction, cancellationToken: cancellation));
+        var users = await results.ReadAsync<ManagedUser>();
+        var roles = await results.ReadAsync<ManagedRole>();
+        return new AccessSnapshot(users.ToArray(), roles.ToArray());
     }
 
     public async Task<AccessOutcome> ChangeAsync(AccessChange change, Func<AccessSnapshot, Decision> authorize,
@@ -37,17 +45,10 @@ internal sealed class AccessRepository(Lazy<NpgsqlDataSource> source) : IAccessR
             return decision.Outcome;
 
         var actor = decision.Actor ?? throw new InvalidOperationException("Missing authenticated actor");
-        var request = Guid.NewGuid().ToString("N");
         var command = change switch
         {
-            RoleChange role => new CommandDefinition(
-                """CALL pas."Role_u"(@request,@actor,@intent,@Name,@Revision,@Permissions)""",
-                new { request, actor, intent = role.Revision is null ? "insert" : "update",
-                    role.Name, role.Revision, role.Permissions }, transaction, cancellationToken: cancellation),
-            Assignment user => new CommandDefinition(
-                """CALL pas."UserRoles_u"(@request,@actor,@Uid,@Revision,@Roles,@Active)""",
-                new { request, actor, user.Uid, user.Revision, user.Roles, user.Active },
-                transaction, cancellationToken: cancellation),
+            RoleChange role => Procedures.SaveRole(role, actor, transaction, cancellation),
+            Assignment user => Procedures.AssignRoles(user, actor, transaction, cancellation),
             _ => throw new ArgumentOutOfRangeException(nameof(change))
         };
         try

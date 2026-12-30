@@ -9,7 +9,7 @@ import {
   signOut,
 } from 'firebase/auth'
 import { App } from './App'
-import { createSessionStore } from './sessionStore'
+import { createSessionStore } from '../state/sessionStore'
 
 const firebase = initializeApp({ projectId: 'demo-policy-admin', apiKey: 'demo' })
 const auth = initializeAuth(firebase, { persistence: browserSessionPersistence })

@@ -1,18 +1,10 @@
-import { Workspace } from './Workspace'
-import type { AdminClient } from './adminClient'
-import { focusHeading } from './focusHeading'
+import { Workspace } from '../layouts/Workspace'
+import type { Session } from '../state/session'
+import { focusHeading } from '../utils/focusHeading'
 import { Box, Button, CssBaseline, ThemeProvider, Typography } from '@mui/material'
 import { Navigate, Route, Routes } from 'react-router'
-import { Login, type SignIn } from './Login'
-import { theme } from './theme'
-import type { Profile } from './profile'
-
-export type Session =
-  | { status: 'signedOut'; signIn?: SignIn }
-  | { status: 'loading' }
-  | { status: 'denied'; signOut: () => void }
-  | { status: 'error'; retry: () => void; signOut?: () => void }
-  | ({ status: 'ready'; signOut: () => void; admin?: AdminClient } & Profile)
+import { Login } from '../screens/Login'
+import { theme } from '../styles/theme'
 
 export function App({ session }: { session: Session }) {
   const ready = session.status === 'ready'

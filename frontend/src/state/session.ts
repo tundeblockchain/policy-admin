@@ -1,0 +1,10 @@
+import type { AdminClient } from '../api/adminClient'
+import type { Profile } from '../api/profile'
+
+export type SignIn = (email: string, password: string) => Promise<void>
+export type Session =
+  | { status: 'signedOut'; signIn?: SignIn }
+  | { status: 'loading' }
+  | { status: 'denied'; signOut: () => void }
+  | { status: 'error'; retry: () => void; signOut?: () => void }
+  | ({ status: 'ready'; signOut: () => void; admin?: AdminClient } & Profile)

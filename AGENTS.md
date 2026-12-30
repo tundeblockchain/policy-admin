@@ -1,5 +1,9 @@
 # Engineering agreement
 
+For backend or database work, read [service layers](docs/architecture/services.md) and [SQL conventions](docs/architecture/database.md). Keep HTTP in PolicyAdmin.Api controllers, business rules in PolicyAdmin.Service and persistence models and Dapper calls in PolicyAdmin.Repository. Put each interface in its own file under Interfaces/. In C#, place a conditional return on the next indented line. Check these boundaries during review.
+
+For frontend work, follow the [source folder guide](docs/architecture/frontend.md). Keep screens, components, layouts, state and HTTP clients separate. Keep source files under 150 lines.
+
 The primary chat acts as orchestrator. Read docs/architecture and docs/requirements for product context. Keep project rules out of reusable skills. See [team procedures](docs/engineering/team.md).
 
 1. Restate the outcome as acceptance examples. Record unresolved product decisions instead of inventing rules.

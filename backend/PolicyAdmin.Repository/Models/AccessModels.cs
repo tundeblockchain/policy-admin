@@ -1,9 +1,15 @@
 namespace PolicyAdmin.Repository.Models;
 
 public sealed record ManagedUser(string Uid, string Username, string DisplayName, string[] Roles,
-    string? BrokerageId, bool Active, long Revision);
+    string? BrokerageId, bool Active, long Revision)
+{
+    private ManagedUser() : this(null!, null!, null!, [], null, false, 0) { }
+}
 
-public sealed record ManagedRole(string Name, string[] Permissions, long Revision);
+public sealed record ManagedRole(string Name, string[] Permissions, long Revision)
+{
+    private ManagedRole() : this(null!, [], 0) { }
+}
 public sealed record AccessSnapshot(ManagedUser[] Users, ManagedRole[] Roles);
 
 public abstract record AccessChange;

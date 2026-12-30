@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it, vi } from 'vitest'
-import { App, type Session } from './App'
+import type { Session } from '../state/session'
+import { App } from '../app/App'
 
 const staff = {
   status: 'ready',

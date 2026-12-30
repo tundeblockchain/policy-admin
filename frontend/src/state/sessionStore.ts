@@ -1,7 +1,6 @@
-import type { Session } from './App'
-import { adminClient } from './adminClient'
-import type { SignIn } from './Login'
-import { readProfile, type Identity } from './profile'
+import type { Session, SignIn } from './session'
+import { adminClient } from '../api/adminClient'
+import { readProfile, type Identity } from '../api/profile'
 
 export type AuthClient = {
   signIn: SignIn

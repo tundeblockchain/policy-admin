@@ -16,6 +16,7 @@ public sealed class AdministrationTests
         await stack.Migrate("update");
         var login = await stack.CreateLogin();
         await stack.Grant();
+        await RepositoryChecks.VerifyProfiles(login);
         using var api = new Api(login, true);
         await api.Expect("/health/ready", HttpStatusCode.OK, true);
         using var admin = api.DemoClient("pas-admin");
@@ -57,7 +58,7 @@ public sealed class AdministrationTests
             JOIN pas."Audit" a ON a."EventID" = e."EventID"
             WHERE r."Name" = 'Reader' AND e."Operation" = 'role.update'
               AND a."UID" = 'role:Reader' AND a."Field" = 'Permissions'
-              AND a."Before" = '["users.fetch"]'::jsonb AND a."After" = '[]'::jsonb
+              AND a."Before" = '{users.fetch}' AND a."After" = '{}'
               AND a."ChangedBy" = e."Actor" AND r."ChangedBy" = e."Actor"
             """;
         Assert.Equal("admin@example.test", await db.QuerySingleAsync<string>(audit));

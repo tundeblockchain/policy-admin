@@ -7,8 +7,8 @@ import {
   type Directory,
   type Role,
   type User,
-} from './adminClient'
-import { AccessEditor } from './AccessEditor'
+} from '../api/adminClient'
+import { AccessEditor } from '../components/AccessEditor'
 
 type Props = { area: Area; client: AdminClient; editable: boolean }
 export function Administration({ area, client, editable }: Props) {

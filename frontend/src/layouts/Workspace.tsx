@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Box, Button, Drawer, IconButton, Typography } from '@mui/material'
 import { LayoutDashboard, Menu, UserRound, Users, Shield } from 'lucide-react'
-import { Administration } from './Administration'
+import { Administration } from '../screens/Administration'
 import { Link, useMatch } from 'react-router'
-import type { Session } from './App'
-import { brand, Wordmark } from './theme'
-import { focusHeading } from './focusHeading'
-import { Account, Dashboard, EmptyAccess } from './Dashboard'
+import type { Session } from '../state/session'
+import { Wordmark } from '../components/Wordmark'
+import { brand } from '../styles/theme'
+import { focusHeading } from '../utils/focusHeading'
+import { Account } from '../screens/Account'
+import { Dashboard, EmptyAccess } from '../screens/Dashboard'
 
 export function Workspace({ session }: { session: Extract<Session, { status: 'ready' }> }) {
   const [open, setOpen] = useState(false)

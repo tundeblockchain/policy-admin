@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material'
-import { brand, Wordmark } from './theme'
+import { Wordmark } from './Wordmark'
+import { brand } from '../styles/theme'
 export function LoginBrand() {
   return (
     <Box

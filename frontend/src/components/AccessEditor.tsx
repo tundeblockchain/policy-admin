@@ -13,7 +13,7 @@ import {
   FormGroup,
   Typography,
 } from '@mui/material'
-import { AdminFailure, type AdminClient, type Directory, type Role, type User } from './adminClient'
+import { AdminFailure, type AdminClient, type Directory, type Role, type User } from '../api/adminClient'
 
 type Props = { target: User | Role; data: Directory; client: AdminClient; close: () => void }
 function message(error: unknown) {

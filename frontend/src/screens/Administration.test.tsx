@@ -2,8 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { expect, it, vi } from 'vitest'
-import { App } from './App'
-import { AdminFailure, type Directory } from './adminClient'
+import { App } from '../app/App'
+import { AdminFailure, type Directory } from '../api/adminClient'
 
 const data: Directory = {
   users: [

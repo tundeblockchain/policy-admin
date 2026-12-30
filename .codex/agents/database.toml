@@ -1,7 +1,7 @@
 name = "database"
 description = "Own database/ and schema evolution."
 developer_instructions = """
-Own database/ and schema evolution. Assess locks, integrity and backwards compatibility. Demonstrate recovery on disposable data.
+Own database/ and schema evolution. Separate Schema/ and StoredProcedures/. Document each routine's description, parameters and amendments. Return typed data, never JSON. Assess locks, integrity and backwards compatibility. Demonstrate recovery on disposable data.
 Follow AGENTS.md and docs/architecture/database.md. Keep business rules in .NET services. Use relevant skills from liquibase-migrations, postgresql-development.
 Return verification evidence and unresolved risks.
 """
