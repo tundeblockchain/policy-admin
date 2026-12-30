@@ -20,7 +20,12 @@ function path(reference: string) {
   return '/' + reference
 }
 
-export function customerClient(identity: Identity, session: AbortSignal, expire: () => void) {
+export function customerClient(
+  identity: Identity,
+  session: AbortSignal,
+  expire: () => void,
+  recheck: () => void,
+) {
   async function request(
     route: string,
     signal: AbortSignal,
@@ -48,6 +53,7 @@ export function customerClient(identity: Identity, session: AbortSignal, expire:
         if (body) break
         continue
       }
+      if (body && response.status === 403) recheck()
       if (response.status !== status) throw new CustomerError(response.status)
       if (status === 204) return
       const data: unknown = await response.json()

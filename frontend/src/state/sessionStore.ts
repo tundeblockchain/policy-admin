@@ -58,7 +58,7 @@ export function createSessionStore(client: AuthClient, read = readProfile) {
           signOut,
           admin,
           approvals,
-          customers: customerClient(identity, request.signal, signOut),
+          customers: customerClient(identity, request.signal, signOut, () => load(identity)),
         })
       },
       () => {

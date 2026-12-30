@@ -12,7 +12,9 @@ function setup() {
   const identity = { getIdToken: vi.fn().mockResolvedValue('synthetic') }
   const active = new AbortController()
   const expire = vi.fn()
-  return { fetch, identity, active, expire, client: customerClient(identity, active.signal, expire) }
+  const recheck = vi.fn()
+  const client = customerClient(identity, active.signal, expire, recheck)
+  return { fetch, identity, active, expire, recheck, client }
 }
 
 it('encodes searches, refreshes once and validates returned references', async () => {
@@ -54,4 +56,13 @@ it('never replays an unauthorised address change', async () => {
   await expect(client.move('CUS-000123', move)).rejects.toMatchObject({ status: 401 })
   expect(fetch).toHaveBeenCalledOnce()
   expect(expire).toHaveBeenCalledOnce()
+})
+
+it('refreshes permissions on a forbidden write without replaying the change', async () => {
+  const { client, fetch, recheck, expire } = setup()
+  fetch.mockResolvedValue(new Response(null, { status: 403 }))
+  await expect(client.move('CUS-000123', readMove(new FormData()))).rejects.toMatchObject({ status: 403 })
+  expect(fetch).toHaveBeenCalledOnce()
+  expect(recheck).toHaveBeenCalledOnce()
+  expect(expire).not.toHaveBeenCalled()
 })
