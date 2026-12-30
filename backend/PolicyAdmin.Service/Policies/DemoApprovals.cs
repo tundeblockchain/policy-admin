@@ -5,6 +5,14 @@ namespace PolicyAdmin.Service.Policies;
 // Illustrative limits apply only to named synthetic human identities in the emulator.
 public sealed class DemoApprovals
 {
+    public decimal MaximumAmount { get; set; }
+
+    public void Validate()
+    {
+        if (MaximumAmount <= 0 || !GbpPrecision.IsRepresentable(MaximumAmount))
+            throw new InvalidOperationException("DemoApprovals:MaximumAmount must be a positive, precise GBP amount.");
+    }
+
     public Dictionary<string, Limits> People { get; set; } = [];
     public Dictionary<ApprovalTransaction, bool> RequiresApproval { get; set; } = [];
 

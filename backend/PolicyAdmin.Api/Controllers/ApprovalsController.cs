@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
@@ -12,13 +13,18 @@ namespace PolicyAdmin.Api.Controllers;
 [Route("api/approvals")]
 public sealed class ApprovalsController(IApprovalService service) : ControllerBase
 {
+    internal const string MaximumHeader = "Approval-Maximum-GBP";
     private AccessActor Actor => HttpContext.Features.GetRequiredFeature<AccessActor>();
 
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken token)
     {
         var result = await service.ListAsync(Actor, token);
-        return result.Outcome == AccessOutcome.Allowed ? Ok(result.Data) : Respond(result.Outcome);
+        if (result.Outcome != AccessOutcome.Allowed)
+            return Respond(result.Outcome);
+
+        Response.Headers[MaximumHeader] = service.MaximumAmount.ToString("F2", CultureInfo.InvariantCulture);
+        return Ok(result.Data);
     }
 
     [HttpPost]

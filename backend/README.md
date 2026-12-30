@@ -65,6 +65,14 @@ An administrator must retain grant and role management access. Delegated editors
 
 Start the API with the local Firebase emulator and migrate with the demo context. The queue is limited to the configured synthetic people. Under DemoApprovals in appsettings.json, People contains separate illustrative underwriting and claims authority in pounds per identity, while RequiresApproval selects the transactions routed to an independent checker. The code always requires an independent human for ClaimPayment. Missing configuration fails closed. Change the illustrative limits before starting the demo to try another authority level.
 
+### Maximum request amount
+
+Set `DemoApprovals:MaximumAmount` in the API settings or override it with `DemoApprovals__MaximumAmount` and restart the API. The demo uses one inclusive GBP ceiling of £999,999,999.99 for all transactions with an amount. The configured maximum must be positive, representable in pennies and safe to round-trip through the browser. Invalid values prevent demo startup.
+
+The authenticated queue response carries the ceiling in the `Approval-Maximum-GBP` header, preserving the existing array body. Refresh the queue after changing the setting. The API rejects excessive submissions with HTTP 400. Reducing the ceiling leaves history visible and blocks approval of any pending request above it with HTTP 409. Each checker must still have sufficient authority. Amount-free requests are unaffected.
+
+### Try the queue
+
 1. Sign in as admin@example.test and submit a synthetic request through POST /api/approvals. Supply transaction, description and amount. The amount represents an already assessed exposure. No aggregation of benefits or lives is assumed.
 2. Sign in as staff@example.test and fetch GET /api/approvals. The demo checker can review an underwriting decision at £500,000 or a claim payment at £100,000. Higher values stay pending for a checker with sufficient authority. A direct attempt above the limit returns HTTP 409.
 3. POST /api/approvals/{id}/approve as staff. The checker must be different from the maker even when the maker also holds approval permissions. Only the first valid approval succeeds. The action records an approval without executing a payment or changing a domain record.

@@ -31,24 +31,32 @@ export function needsAmount(transaction: Transaction) {
   ].includes(transaction)
 }
 
+const gbpDecimals = 2
+const pencePerPound = 10 ** gbpDecimals
+const maxDescriptionLength = 500
+
 export function validAmount(input: string) {
   if (!/^\d+(\.\d{1,2})?$/.test(input)) return false
   const [whole, fraction = ''] = input.split('.')
   const amount = Number(input)
-  const exact = whole.replace(/^0+(?=\d)/, '') + '.' + fraction.padEnd(2, '0')
+  const exact = whole.replace(/^0+(?=\d)/, '') + '.' + fraction.padEnd(gbpDecimals, '0')
   // JSON may shorten a large decimal even when toFixed(2) matches the input.
   const [units, pence = ''] = JSON.stringify(amount).split('.')
-  const serialized = units + '.' + pence.padEnd(2, '0')
+  const serialized = units + '.' + pence.padEnd(gbpDecimals, '0')
   return (
     amount > 0 &&
-    Number.isSafeInteger(Math.round(amount * 100)) &&
-    amount.toFixed(2) === exact &&
+    Number.isSafeInteger(Math.round(amount * pencePerPound)) &&
+    amount.toFixed(gbpDecimals) === exact &&
     serialized === exact
   )
 }
 
 export function validDescription(input: string) {
-  return !!input.trim() && input.length <= 500 && !Array.from(input).some((char) => /\p{Cc}/u.test(char))
+  return (
+    !!input.trim() &&
+    input.length <= maxDescriptionLength &&
+    !Array.from(input).some((char) => /\p{Cc}/u.test(char))
+  )
 }
 function text(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0

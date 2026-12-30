@@ -52,12 +52,13 @@ it('approves by encoded ID only and propagates stale decisions', async () => {
 
 it('rejects an ill-formed queue and accepts automatic approvals without a checker', async () => {
   const { api, fetch, session } = setup()
+  const headers = { 'Approval-Maximum-GBP': '100.00' }
   const approved = { ...row, status: 'Approved', canApprove: false }
   fetch
-    .mockResolvedValueOnce(Response.json([{ ...row, canApprove: 'true' }]))
-    .mockResolvedValueOnce(Response.json([approved]))
+    .mockResolvedValueOnce(Response.json([{ ...row, canApprove: 'true' }], { headers }))
+    .mockResolvedValueOnce(Response.json([approved], { headers }))
   await expect(api.list(session.signal)).rejects.toMatchObject({ status: 502 })
-  await expect(api.list(session.signal)).resolves.toEqual([approved])
+  await expect(api.list(session.signal)).resolves.toEqual({ rows: [approved], maximum: 100 })
 })
 
 it('discards a queue response after a session switch', async () => {
@@ -80,4 +81,12 @@ it('rejects a number when its JSON representation changes the requested pence', 
   expect(validAmount('80000000000000.09')).toBe(false)
   expect(validAmount('0500.10')).toBe(true)
   expect(validAmount('1000000')).toBe(true)
+})
+
+it('rejects a missing or imprecise ceiling instead of guessing a limit', async () => {
+  const { api, fetch, session } = setup()
+  fetch.mockResolvedValueOnce(Response.json([]))
+  fetch.mockResolvedValueOnce(Response.json([], { headers: { 'Approval-Maximum-GBP': '1.001' } }))
+  await expect(api.list(session.signal)).rejects.toMatchObject({ status: 502 })
+  await expect(api.list(session.signal)).rejects.toMatchObject({ status: 502 })
 })
