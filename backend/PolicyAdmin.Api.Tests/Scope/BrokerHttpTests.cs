@@ -9,6 +9,8 @@ using Moq;
 using PolicyAdmin.Api.Auth;
 using PolicyAdmin.Api.Scope;
 using PolicyAdmin.Api.Tests.Auth;
+using PolicyAdmin.Repository.Interfaces;
+using PolicyAdmin.Repository.Models;
 using Xunit;
 
 namespace PolicyAdmin.Api.Tests.Scope;

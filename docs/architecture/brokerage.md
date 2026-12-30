@@ -1,10 +1,10 @@
 # Broker record access
 
-[BrokerScope](../../backend/PolicyAdmin.Api/Scope/BrokerScope.cs) makes the broker-specific decision for one request. The [profile middleware](services.md) supplies the verified subject and current access profile. Read them through `context.GetBrokerScope()` after profile resolution. A missing broker scope cannot authorise a broker action. Internal access needs its own explicit authorisation.
+[BrokerScope](../../backend/PolicyAdmin.Service/Policies/BrokerScope.cs) makes the broker-specific decision for one request. The [profile middleware](services.md) supplies the verified subject and current access profile. Read them through `context.GetBrokerScope()` after profile resolution. A missing broker scope cannot authorise a broker action. Internal access needs its own explicit authorisation.
 
 ## Record and action checks
 
-Build `RecordAssignment` from a server-owned brokerage and assigned Firebase subject. Ignore request parameters, identity claims and browser state that attempt to supply scope. Compare identifiers exactly.
+Build [`RecordAssignment`](../../backend/PolicyAdmin.Repository/Models/RecordAssignment.cs) from a server-owned brokerage and assigned Firebase subject. Ignore request parameters, identity claims and browser state that attempt to supply scope. Compare identifiers exactly.
 
 1. The record must belong to the caller's brokerage, including when the same subject appears on another brokerage's record.
 2. The subject must be assigned to the record unless explicitly granted `brokerage.viewAll`. That grant widens the set of records inside one brokerage only. It grants no actions.

@@ -1,5 +1,5 @@
-using PolicyAdmin.Api.Auth;
-using PolicyAdmin.Api.Scope;
+using PolicyAdmin.Repository.Models;
+using PolicyAdmin.Service.Policies;
 using Xunit;
 
 namespace PolicyAdmin.Api.Tests.Scope;

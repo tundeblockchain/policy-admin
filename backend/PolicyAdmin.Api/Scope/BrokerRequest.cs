@@ -1,4 +1,5 @@
-using PolicyAdmin.Api.Auth;
+using PolicyAdmin.Repository.Models;
+using PolicyAdmin.Service.Policies;
 
 namespace PolicyAdmin.Api.Scope;
 

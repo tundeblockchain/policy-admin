@@ -1,11 +1,8 @@
-using PolicyAdmin.Api.Auth;
+using PolicyAdmin.Repository.Models;
 
-namespace PolicyAdmin.Api.Scope;
+namespace PolicyAdmin.Service.Policies;
 
-// Loaded from persistence, never bound from a route, request body or query string.
-internal sealed record RecordAssignment(string BrokerageId, string? AssignedSubject);
-
-internal sealed class BrokerScope
+public sealed class BrokerScope
 {
     private readonly string subject;
     private readonly string brokerage;
