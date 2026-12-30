@@ -1,4 +1,26 @@
-# Repository checks
+# Repository and application checks
+
+The **Quality** workflow runs one required job, **Repository quality**, on pull
+requests targeting `main` and pushes to `main`. Every step must pass. The job
+checks out the proposed merge on a PR and the pushed commit on `main`.
+
+| Step | What blocks the job |
+| --- | --- |
+| Repository | Whitespace errors on changed lines, invalid team settings or broken local Markdown links |
+| Frontend | Lockfile mismatch, formatting differences, lint warnings or errors, failed Vitest cases, type errors or production build warnings and errors |
+| .NET | Restore errors or warnings and errors during the API and test build |
+| Acceptance | Browser installation failure, failed xUnit or Moq checks, missing test discovery, Testcontainers failures or failed Playwright journeys |
+
+The hosted Ubuntu 24.04 x64 runner uses Node 24 and .NET 10. Docker runs
+disposable PostgreSQL, Liquibase and Firebase Auth containers with synthetic
+data. The job has a 30-minute limit. Keep the runner's Docker daemon and
+Testcontainers cleanup enabled. This job does not validate ARM64 deployment.
+
+Use `pull_request` for untrusted code. Checkout does not persist credentials.
+The workflow has read-only contents permission, uses actions pinned by commit,
+and requires no repository secrets, cloud credentials or deployment environment.
+
+## Local verification
 
 Run these commands from the repository root with Python 3.11 or newer.
 Stage new files first so that Git can resolve links to them.
@@ -8,13 +30,37 @@ git diff --check origin/main
 python -I scripts/check_repository.py
 ```
 
-GitHub Actions runs **Repository quality** on pull requests to main and pushes
-to main. It checks changed lines for whitespace errors, parses agent TOML,
-checks the reviewer sandbox setting and skill inventory, and verifies inline
-Markdown links to local files. Use relative file links. External URLs and
-heading anchors are outside this check. The workflow also runs the frontend checks.
-Run the [application acceptance suite](../../tests/README.md) separately with
+The Python checker parses agent TOML, checks the review sandbox and skill
+inventory, and verifies local inline Markdown links. External URLs and heading
+anchors are outside this check.
+
+Run the [application acceptance suite](../../tests/README.md) with
 `dotnet test tests/Acceptance.slnx`. Python is only needed for the repository checker.
+CI performs both locked npm installs, `npm run check` and the Chromium install
+explicitly. Only the subsequent test step sets `PAS_REUSE_NODE_MODULES=1` to
+avoid running those commands twice.
+
+## Verify failure and recovery
+
+1. On a disposable branch containing the workflow, add a public xUnit fact
+   under `backend/PolicyAdmin.Api.Tests` calling
+   `Xunit.Assert.Fail("Intentional PAS-21 probe")`. Open a test PR targeting
+   `main`. Never merge the probe.
+2. Verify that the test fails in the final step, **Repository quality** is red
+   and GitHub reports the required check blocking merge. A setup failure
+   does not prove propagation of a failing test.
+3. Remove the fact in a second commit on the same branch. Confirm the new
+   run passes all steps. Record both commit IDs and run links, then close the
+   disposable PR. Only record sanitised evidence.
+
+## Required-check rollout
+
+Keep **Repository quality** as the sole required check during rollout. It
+already gates merges, so no branch protection change is needed. If jobs are
+split later, verify each new check on a PR before requesting owner approval
+to require it. Keep the old check until the new gates have demonstrated both
+failure and recovery. To recover from a workflow regression, restore the
+previous workflow in a reviewed PR while preserving the required job name.
 
 ## Merging
 
