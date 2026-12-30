@@ -12,6 +12,8 @@ The last command needs Python 3.11+ and Docker Compose v2.39+ on PATH. It runs t
 
 ## Local startup
 
+The API loads `PolicyAdmin.Api/appsettings.json` automatically. Its `ConnectionStrings:PolicyAdmin` value is intentionally empty. Override it with `ConnectionStrings__PolicyAdmin` at runtime. Without a configured database, liveness returns 200 and readiness returns 503. Keep only configuration names in `ConnectionStringNames.cs`.
+
 Start the [local environment](../docs/engineering/local.md) and apply the [database migrations](../database/README.md). Provision a dedicated login once in the local database. Open an interactive shell using `docker compose exec postgres psql -U pas_local -d policy_admin` and run the following. Choose a unique local password at the prompt.
 
 ```sql
