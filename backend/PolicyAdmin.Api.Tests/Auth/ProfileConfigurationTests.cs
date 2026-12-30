@@ -17,7 +17,7 @@ public class ProfileConfigurationTests
             builder.UseEnvironment("Test");
             builder.UseSetting("Firebase:ProjectId", ProfileHost.Demo);
             builder.UseSetting("FIREBASE_AUTH_EMULATOR_HOST", "127.0.0.1:9099");
-            builder.UseSetting("ConnectionStrings:PolicyAdmin", setting);
+            builder.UseSetting(ConnectionStringNames.PolicyAdminKey, setting);
         });
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = ProfileHost.Token();
