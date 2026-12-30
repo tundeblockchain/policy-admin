@@ -17,6 +17,7 @@ public static class RepositoryRegistration
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IAccessRepository, AccessRepository>();
         services.AddScoped<IApprovalRepository, ApprovalRepository>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
     }
 
     private static NpgsqlDataSource CreateDataSource(IConfiguration configuration)

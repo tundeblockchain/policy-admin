@@ -1,0 +1,87 @@
+import type { Identity } from './profile'
+import {
+  hasReference,
+  isCustomer,
+  isSummary,
+  validReference,
+  type Move,
+  type Registration,
+  type Summary,
+} from './customer'
+
+export class CustomerError extends Error {
+  constructor(readonly status: number) {
+    super('Customer request failed')
+  }
+}
+
+function path(reference: string) {
+  if (!validReference(reference)) throw new CustomerError(404)
+  return '/' + reference
+}
+
+export function customerClient(
+  identity: Identity,
+  session: AbortSignal,
+  expire: () => void,
+  recheck: () => void,
+) {
+  async function request(
+    route: string,
+    signal: AbortSignal,
+    status: number,
+    body?: Registration | Move,
+  ): Promise<unknown> {
+    const combined = AbortSignal.any([session, signal, AbortSignal.timeout(15000)])
+    for (const fresh of [false, true]) {
+      combined.throwIfAborted()
+      const token = await identity.getIdToken(fresh)
+      combined.throwIfAborted()
+      const response = await fetch('/api/customers' + route, {
+        method: body ? 'POST' : 'GET',
+        signal: combined,
+        redirect: 'error',
+        cache: 'no-store',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      })
+      combined.throwIfAborted()
+      if (response.status === 401) {
+        if (body) break
+        continue
+      }
+      if (body && response.status === 403) recheck()
+      if (response.status !== status) throw new CustomerError(response.status)
+      if (status === 204) return
+      const data: unknown = await response.json()
+      combined.throwIfAborted()
+      return data
+    }
+    expire()
+    throw new CustomerError(401)
+  }
+  return {
+    async search(query: string, signal: AbortSignal): Promise<Summary[]> {
+      const data = await request('?' + new URLSearchParams({ search: query.trim() }).toString(), signal, 200)
+      if (!Array.isArray(data) || !data.every(isSummary)) throw new CustomerError(502)
+      return data
+    },
+    async get(reference: string, signal: AbortSignal) {
+      const data = await request(path(reference), signal, 200)
+      if (!isCustomer(data, reference)) throw new CustomerError(502)
+      return data
+    },
+    async register(registration: Registration) {
+      const data = await request('', session, 201, registration)
+      if (!hasReference(data)) throw new CustomerError(502)
+      return data.reference
+    },
+    async move(reference: string, move: Move) {
+      await request(path(reference) + '/addresses', session, 204, move)
+    },
+  }
+}
+export type CustomerClient = ReturnType<typeof customerClient>

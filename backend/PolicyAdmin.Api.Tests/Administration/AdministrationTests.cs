@@ -89,23 +89,25 @@ public sealed class AdministrationTests
         repository.VerifyNoOtherCalls();
     }
 
-    [Fact]
-    public async Task RoleCreationRechecksTheAuthenticatedActor()
+    [Theory]
+    [InlineData("System Administrator", HttpStatusCode.NoContent)]
+    [InlineData("Admin", HttpStatusCode.Forbidden)]
+    public async Task RoleCreationRechecksTheAuthenticatedActor(string role, HttpStatusCode expected)
     {
         using var host = new ProfileHost();
         using var client = Client(host, Viewer with { Permissions = ["roles.edit"] });
-        var current = new AccessSnapshot([new("caller", "admin@example.test", "Caller", ["Admin"], null, true, 1)],
-            [new("Admin", ["roles.edit"], 1)]);
+        var current = new AccessSnapshot([new("caller", "admin@example.test", "Caller", [role], null, true, 1)],
+            [new(role, ["roles.edit"], 1)]);
         repository.Setup(repo => repo.ChangeAsync(It.IsAny<RoleChange>(),
                 It.IsAny<Func<AccessSnapshot, Decision>>(), It.IsAny<CancellationToken>()))
             .Returns((AccessChange _, Func<AccessSnapshot, Decision> authorize, CancellationToken _) =>
             {
                 var decision = authorize(current);
-                Assert.Equal("admin@example.test", decision.Actor);
+                Assert.Equal(expected == HttpStatusCode.NoContent ? "admin@example.test" : null, decision.Actor);
                 return Task.FromResult(decision.Outcome);
             });
         var response = await client.PostAsJsonAsync("/api/admin/roles",
             new { name = "Reviewer", permissions = new[] { "customers.fetch" }, actor = "spoofed" });
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(expected, response.StatusCode);
     }
 }

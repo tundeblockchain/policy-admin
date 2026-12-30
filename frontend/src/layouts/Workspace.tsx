@@ -1,8 +1,9 @@
 import { WorkspaceHeader } from '../components/WorkspaceHeader'
 import { Approvals } from '../screens/Approvals'
+import { Customers } from '../screens/Customers'
 import { useState } from 'react'
 import { Box, Button, Drawer, Typography } from '@mui/material'
-import { ClipboardCheck, LayoutDashboard, UserRound, Users, Shield } from 'lucide-react'
+import { LayoutDashboard, ContactRound, ClipboardCheck, UserRound, Users, Shield } from 'lucide-react'
 import { Administration } from '../screens/Administration'
 import { Link, useMatch } from 'react-router'
 import type { Session } from '../state/session'
@@ -14,6 +15,8 @@ import { Dashboard, EmptyAccess } from '../screens/Dashboard'
 
 export function Workspace({ session }: { session: Extract<Session, { status: 'ready' }> }) {
   const [open, setOpen] = useState(false)
+  const directory = !!useMatch('/customers/:reference?')
+  const customers = session.permissions.includes('customers.fetch') && session.customers
   const queue = !!useMatch('/approvals')
   const approvals =
     session.brokerageId === null && session.permissions.includes('approvals.fetch') && session.approvals
@@ -30,17 +33,22 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
         ? 'Users'
         : 'Roles'
       : 'Access denied'
-    : queue
-      ? approvals
-        ? 'Approvals'
+    : directory
+      ? customers
+        ? 'Customers'
         : 'Access denied'
-      : account
-        ? 'My account'
-        : dashboard
-          ? 'Dashboard'
-          : 'Workspace access'
+      : queue
+        ? approvals
+          ? 'Approvals'
+          : 'Access denied'
+        : account
+          ? 'My account'
+          : dashboard
+            ? 'Dashboard'
+            : 'Workspace access'
   const links = [
     ['/dashboard', 'Dashboard', LayoutDashboard],
+    ['/customers', 'Customers', ContactRound],
     ['/admin/users', 'Users', Users],
     ['/admin/roles', 'Roles', Shield],
     ['/approvals', 'Approvals', ClipboardCheck],
@@ -52,6 +60,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
         <Wordmark />
       </Box>
       {links.map(([path, text, Icon]) => {
+        if (path === '/customers' && !customers) return null
         if (path === '/approvals' && !approvals) return null
         if (path === '/dashboard' && !dashboard) return null
         if ((path === '/admin/users' && !users) || (path === '/admin/roles' && !roles)) return null
@@ -104,6 +113,15 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
                 area={area === 'users' ? 'users' : 'roles'}
                 client={session.admin}
                 editable={roles && session.permissions.includes(area + '.edit')}
+              />
+            ) : (
+              <p>Contact your administrator to request access.</p>
+            )
+          ) : directory ? (
+            customers ? (
+              <Customers
+                client={customers}
+                editable={session.brokerageId === null && session.permissions.includes('customers.edit')}
               />
             ) : (
               <p>Contact your administrator to request access.</p>

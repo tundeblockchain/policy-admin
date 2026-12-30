@@ -67,4 +67,5 @@
     </rollback>
   </changeSet>
   <include file="approvals.xml" relativeToChangelogFile="true"/>
+  <include file="customers.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

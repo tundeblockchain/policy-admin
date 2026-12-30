@@ -17,7 +17,9 @@ internal static class AccessPolicy
     ];
 
     private static readonly string[] AdminGrants = [UsersFetch, UsersEdit, RolesFetch, RolesEdit];
-    private static readonly string[] SensitiveGrants = [.. AdminGrants, DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve];
+    private static readonly string[] SensitiveGrants =
+        [.. AdminGrants, DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve,
+            "customers.fetch", "customers.edit", "customers.approve", "brokerage.viewAll"];
     private static readonly string[] BrokerRoles = ["Broker", "Broker Administrator", "Broker Read-Only"];
 
     internal static bool IsBroker(string role) =>
