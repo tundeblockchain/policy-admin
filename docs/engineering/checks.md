@@ -12,7 +12,9 @@ GitHub Actions runs **Repository quality** on pull requests to main and pushes
 to main. It checks changed lines for whitespace errors, parses agent TOML,
 checks the reviewer sandbox setting and skill inventory, and verifies inline
 Markdown links to local files. Use relative file links. External URLs and
-heading anchors are outside this check. No application test suites exist yet.
+heading anchors are outside this check. The workflow also runs the frontend checks.
+Run the [application acceptance suite](../../tests/README.md) separately with
+`dotnet test tests/Acceptance.slnx`. Python is only needed for the repository checker.
 
 ## Merging
 

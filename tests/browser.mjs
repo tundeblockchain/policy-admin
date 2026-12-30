@@ -6,7 +6,7 @@ import { accountSwitch, denied, recovery } from './journeys.mjs'
 const api = process.env.PAS_TEST_API
 const emulator = process.env.PAS_TEST_AUTH
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(api) || !/^\d+$/.test(emulator) || !process.env.PAS_TEST_PASSWORD) {
-  throw new Error('Run python tests/run.py to provision a local stack')
+  throw new Error('Run dotnet test tests/Acceptance.slnx to provision a local stack')
 }
 
 const frontend = new URL('../frontend/', import.meta.url)

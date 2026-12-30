@@ -1,25 +1,40 @@
 # Sprint 1 acceptance suite
 
-Run from a clean checkout containing the PAS-19 dashboard. Use Python 3.11+, .NET 10 SDK and runtime, Node 24 with npm, and Docker with Linux containers and Compose v2.39+. Allow downloads of packages, container images and the Playwright browser. On Linux install Chromium's operating system dependencies first. Run one suite at a time per checkout. npm replaces node_modules and an active API can lock the Debug build on Windows.
+Run from the repository root with .NET 10 SDK and runtime, Docker running local Linux containers, Node 24 and npm. Allow downloads of NuGet packages, container images, npm dependencies and the Playwright browser. On Linux install Chromium's system dependencies first. No local database, Firebase project or credentials are required.
 
 ```sh
-python tests/run.py
+dotnet test tests/Acceptance.slnx
 ```
 
-On Windows with Microsoft Edge installed, use `python tests/run.py --edge` to skip Chromium installation. For a second browser run after a successful build and dependency install, append `--browser-only`. Omit this flag after code changes to prevent testing a stale build.
+To use installed Microsoft Edge instead of downloading Chromium, set `PAS_BROWSER=edge` in the test process. For example in PowerShell:
 
-## Expected checks
+```powershell
+$env:PAS_BROWSER = 'edge'
+dotnet test tests/Acceptance.slnx
+```
 
-1. Build the API with warnings as errors and run xUnit tests for identity rejection, brokerage scope, profile refresh and readiness.
-2. Run [database verification](../database/README.md) and [API verification](../backend/README.md). These use separate disposable PostgreSQL projects for migrations, rollback, grants, actual outage and reconnect.
-3. Install locked frontend and test dependencies. Run formatting, lint, Vitest shell and permission tests, TypeScript and the production build.
-4. Start another private PostgreSQL database with Liquibase demo fixtures, a restricted API login and the Firebase Auth emulator. Playwright uses the local Vite application and actual API with three independent browser contexts.
-   - An unmapped user receives 403 and remains denied on direct navigation.
-   - Anonymous users return to login. Staff retain the correct dashboard after reload. Signing out and switching to the broker removes internal capabilities, including after a URL override attempt.
-   - One deliberately interrupted browser request hides the previous profile. Retry must load the real broker dashboard.
+## Coverage
+
+- The solution includes the API xUnit tests for token rejection, access, profile refresh and readiness.
+- DatabaseTests runs [the SQL assertions](../database/verify.sql), migration replay and rollback, a real two-writer conflict and a dump-and-restore comparison.
+- ReadinessTests checks missing migrations and grants, stops PostgreSQL and checks recovery with the same API process.
+- BrowserTests installs locked npm dependencies, runs frontend formatting, lint, Vitest, TypeScript and production build checks, then launches [Playwright](browser.mjs) against Vite, the API, Firebase Auth emulator and migrated PostgreSQL. Independent browser contexts exercise denial, staff and broker switching, account navigation, sign-out, browser Back, a permission override attempt and retry.
+
+Run one suite per checkout. npm replaces node_modules. A running API can lock build outputs on Windows. The [API](../backend/README.md) and [database](../database/README.md) guides include focused test commands.
+
+For a browser-only repeat after a successful full run with unchanged dependencies, run the following in PowerShell. Omit the reuse flag for a clean run.
+
+```powershell
+$env:PAS_REUSE_NODE_MODULES = '1'
+try {
+    dotnet test tests/PolicyAdmin.AcceptanceTests.csproj --filter FullyQualifiedName~BrowserTests
+} finally {
+    Remove-Item Env:PAS_REUSE_NODE_MODULES
+}
+```
 
 ## Isolation and recovery
 
-Ports and credentials are generated at runtime. Do not supply a production project, connection string or demo credentials. The browser routes emulator traffic to the disposable instance and rejects third-party requests. No screenshots, traces or saved authentication state are required. A browser failure reports the journey and step without printing request or input values.
+Testcontainers provisions disposable resources with random credentials and loopback ports. Playwright routes emulator traffic to the test instance and rejects third-party requests. No screenshots, traces or saved login state are required. Each test disposes its resources. Leave the Testcontainers resource reaper enabled for cleanup after interruption.
 
-Normal exit removes test containers and volumes. If interrupted externally, inspect the generated `pas20-...` project in Docker Desktop and remove only that project's resources. Rerun the complete suite on a clean checkout.
+The separate [repository checker](../docs/engineering/checks.md) still uses Python. Application tests run without it.

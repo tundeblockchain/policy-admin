@@ -1,4 +1,0 @@
-services:
-  postgres:
-    ports: !override
-      - "127.0.0.1:${PAS_VERIFY_PORT:?Set PAS_VERIFY_PORT}:5432"
