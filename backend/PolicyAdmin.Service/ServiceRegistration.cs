@@ -13,5 +13,6 @@ public static class ServiceRegistration
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IReadinessService, ReadinessService>();
         services.AddScoped<IAdministrationService, AdministrationService>();
+        services.AddScoped<ICustomerRegistrationService, CustomerRegistrationService>();
     }
 }
