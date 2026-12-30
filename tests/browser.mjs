@@ -48,7 +48,8 @@ try {
   }
 } catch (error) {
   // Playwright call logs can contain form input, headers or page content.
-  console.error('Journey failed at', stage, error.name)
+  const location = error.stack?.match(/(?:administration|journeys|browser)\.mjs:\d+:\d+/)?.[0]
+  console.error('Journey failed at', stage, error.name, location ?? 'unknown step')
   process.exitCode = 1
 } finally {
   await browser?.close()
