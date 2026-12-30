@@ -1,5 +1,6 @@
 using Npgsql;
 using PolicyAdmin.Api;
+using PolicyAdmin.Api.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
@@ -33,7 +34,9 @@ builder.Services.AddSingleton(services => new Lazy<NpgsqlDataSource>(
 builder.Services.AddScoped<IReadinessRepository, ReadinessRepository>();
 builder.Services.AddScoped<ReadinessService>();
 
+builder.AddProfileAccess();
 var app = builder.Build();
+app.MapProfileAccess();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 

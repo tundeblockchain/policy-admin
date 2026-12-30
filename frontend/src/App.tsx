@@ -4,20 +4,14 @@ import { Box, Button, CssBaseline, ThemeProvider, Typography } from '@mui/materi
 import { Navigate, Route, Routes } from 'react-router'
 import { Login, type SignIn } from './Login'
 import { theme } from './theme'
+import type { Profile } from './profile'
 
 export type Session =
   | { status: 'signedOut'; signIn?: SignIn }
   | { status: 'loading' }
   | { status: 'denied'; signOut: () => void }
-  | { status: 'error'; retry: () => void }
-  | {
-      status: 'ready'
-      displayName: string
-      roles: string[]
-      permissions: string[]
-      brokerageId: string | null
-      signOut: () => void
-    }
+  | { status: 'error'; retry: () => void; signOut?: () => void }
+  | ({ status: 'ready'; signOut: () => void } & Profile)
 
 export function App({ session }: { session: Session }) {
   const ready = session.status === 'ready'
@@ -28,6 +22,7 @@ export function App({ session }: { session: Session }) {
       <Box component="main" sx={{ p: 4 }}>
         <p role="alert">Unable to load your account.</p>
         <Button onClick={session.retry}>Try again</Button>
+        {session.signOut && <Button onClick={session.signOut}>Sign out</Button>}
       </Box>
     ) : session.status === 'denied' ? (
       <Routes>
