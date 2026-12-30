@@ -2,10 +2,18 @@ import { Button, Paper, Stack, Typography } from '@mui/material'
 import { ArrowRight, CircleCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Profile } from '../api/profile'
+import { gradients } from '../styles/theme'
 
-function ViewAccount() {
+function ViewAccount({ inverse = false }: { inverse?: boolean }) {
   return (
-    <Button variant="contained" component={Link} to="/account" endIcon={<ArrowRight size={16} />}>
+    <Button
+      variant="contained"
+      component={Link}
+      to="/account"
+      endIcon={<ArrowRight size={16} />}
+      color={inverse ? 'inherit' : 'primary'}
+      sx={inverse ? { bgcolor: 'white', color: 'primary.dark', '&:hover': { bgcolor: 'grey.100' } } : {}}
+    >
       View account
     </Button>
   )
@@ -44,6 +52,7 @@ export function Dashboard({ profile }: { profile: Profile }) {
           minWidth: 0,
           alignItems: 'start',
           bgcolor: 'primary.dark',
+          backgroundImage: gradients.welcome,
           color: 'white',
         }}
       >
@@ -59,9 +68,9 @@ export function Dashboard({ profile }: { profile: Profile }) {
             Access limited to brokerage <strong>{profile.brokerageId}</strong>
           </Typography>
         )}
-        <ViewAccount />
+        <ViewAccount inverse />
       </Stack>
-      <Paper sx={{ p: 3, flex: 1, minWidth: 0 }}>
+      <Paper sx={{ p: 3, flex: 1, minWidth: 0, backgroundImage: gradients.panel }}>
         <Typography component="h2" variant="h6">
           Your permissions
         </Typography>

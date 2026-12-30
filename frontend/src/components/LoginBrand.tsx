@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material'
 import { Wordmark } from './Wordmark'
-import { brand } from '../styles/theme'
+import { gradients } from '../styles/theme'
 export function LoginBrand() {
   return (
     <Box
@@ -9,7 +9,7 @@ export function LoginBrand() {
         overflow: 'hidden',
         p: { xs: 3, md: 6 },
         color: 'white',
-        background: 'linear-gradient(155deg,' + brand.sidebar + ' 25%,#123779 84%,' + brand.primary + ')',
+        background: gradients.login,
       }}
     >
       <Wordmark />
