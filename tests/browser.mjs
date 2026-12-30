@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from '@playwright/test'
 import { accountSwitch, denied, recovery } from './journeys.mjs'
+import { administration } from './administration.mjs'
 
 const api = process.env.PAS_TEST_API
 const emulator = process.env.PAS_TEST_AUTH
@@ -16,7 +17,7 @@ const server = await createServer({
   root: fileURLToPath(frontend),
   envFile: false,
   logLevel: 'silent',
-  server: { host: '127.0.0.1', port: 0, hmr: false, proxy: { '/api/me': api } },
+  server: { host: '127.0.0.1', port: 0, hmr: false, proxy: { '/api/': api } },
 })
 let browser
 let stage = 'Start Vite and Playwright'
@@ -24,7 +25,7 @@ try {
   await server.listen()
   const baseURL = 'http://127.0.0.1:' + server.httpServer.address().port
   browser = await chromium.launch(process.env.PAS_TEST_EDGE === '1' ? { channel: 'msedge' } : {})
-  for (const journey of [denied, accountSwitch, recovery]) {
+  for (const journey of [denied, accountSwitch, recovery, administration]) {
     stage = journey.name
     const context = await browser.newContext({ baseURL, serviceWorkers: 'block' })
     try {

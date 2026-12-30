@@ -11,7 +11,7 @@ async function loggedOut(page) {
   await expect(page.getByText(/Sam Taylor|Alex Morgan|demo-brokerage-a/)).toHaveCount(0)
 }
 
-async function signIn(page, who, status) {
+export async function signIn(page, who, status) {
   await page.getByLabel(/Work email/).fill(who + '@example.test')
   await page.getByLabel(/Password/).fill(process.env.PAS_TEST_PASSWORD)
   const profile = page.waitForResponse('**/api/me')
@@ -19,7 +19,7 @@ async function signIn(page, who, status) {
   expect((await profile).status()).toBe(status)
 }
 
-async function signOut(page) {
+export async function signOut(page) {
   await button(page, 'Sign out').click()
   await loggedOut(page)
 }
