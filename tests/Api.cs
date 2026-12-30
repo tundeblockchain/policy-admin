@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace PolicyAdmin.AcceptanceTests;
 
@@ -33,6 +35,28 @@ internal sealed class Api : IDisposable
         process = Process.Start(start) ?? throw new InvalidOperationException("API did not start");
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
+    }
+
+    public HttpClient DemoClient(string subject)
+    {
+        const string project = "demo-policy-admin";
+        var now = DateTime.UtcNow;
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = $"https://securetoken.google.com/{project}",
+            Audience = project,
+            IssuedAt = now.AddMinutes(-1),
+            NotBefore = now.AddMinutes(-1),
+            Expires = now.AddMinutes(5),
+            Claims = new Dictionary<string, object>
+            {
+                ["sub"] = subject,
+                ["auth_time"] = new DateTimeOffset(now.AddMinutes(-1)).ToUnixTimeSeconds()
+            }
+        });
+        var demo = new HttpClient { BaseAddress = new Uri(Url), Timeout = TimeSpan.FromSeconds(15) };
+        demo.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        return demo;
     }
 
     public async Task Expect(string path, HttpStatusCode status, bool retry = false)
