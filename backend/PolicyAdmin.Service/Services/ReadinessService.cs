@@ -1,8 +1,10 @@
 using System.Data.Common;
+using PolicyAdmin.Repository.Interfaces;
+using PolicyAdmin.Service.Interfaces;
 
-namespace PolicyAdmin.Api;
+namespace PolicyAdmin.Service.Services;
 
-internal sealed class ReadinessService(IReadinessRepository repository)
+internal sealed class ReadinessService(IReadinessRepository repository) : IReadinessService
 {
     public async Task<bool> IsReadyAsync(CancellationToken request)
     {

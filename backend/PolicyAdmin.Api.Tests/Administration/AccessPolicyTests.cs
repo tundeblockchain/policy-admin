@@ -1,4 +1,5 @@
-using PolicyAdmin.Api.Administration;
+using PolicyAdmin.Repository.Models;
+using PolicyAdmin.Service.Policies;
 using Xunit;
 
 namespace PolicyAdmin.Api.Tests.Administration;

@@ -1,8 +1,7 @@
 using Dapper;
 using System.Net;
 using System.Net.Http.Json;
-using PolicyAdmin.Api.Auth;
-using PolicyAdmin.Api.Administration;
+using PolicyAdmin.Repository.Models;
 
 namespace PolicyAdmin.AcceptanceTests;
 

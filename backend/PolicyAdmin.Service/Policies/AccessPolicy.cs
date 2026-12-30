@@ -1,4 +1,6 @@
-namespace PolicyAdmin.Api.Administration;
+using PolicyAdmin.Repository.Models;
+
+namespace PolicyAdmin.Service.Policies;
 
 internal static class AccessPolicy
 {
@@ -45,7 +47,8 @@ internal static class AccessPolicy
     {
         var permission = change is Assignment ? UsersEdit : RolesEdit;
         var actor = AuthorizedActor(state, uid, permission);
-        if (actor is null) return new(AccessOutcome.Forbidden);
+        if (actor is null)
+            return new(AccessOutcome.Forbidden);
 
         var admin = IsAdministrator(actor);
         var outcome = change switch
@@ -68,15 +71,19 @@ internal static class AccessPolicy
             return AccessOutcome.Invalid;
 
         var existing = roles.SingleOrDefault(role => role.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        if (revision is null && existing is not null) return AccessOutcome.Conflict;
-        if (revision is not null && existing?.Name != name) return AccessOutcome.Missing;
-        if (existing?.Revision != revision) return AccessOutcome.Conflict;
+        if (revision is null && existing is not null)
+            return AccessOutcome.Conflict;
+        if (revision is not null && existing?.Name != name)
+            return AccessOutcome.Missing;
+        if (existing?.Revision != revision)
+            return AccessOutcome.Conflict;
 
         if (!admin && ((existing is not null && Privileged(existing)) || grants.Intersect(AdminGrants).Any()))
             return AccessOutcome.Forbidden;
         if (IsBroker(name) && grants.Any(g => !IsBrokerGrant(g, name == "Broker Read-Only")))
             return AccessOutcome.Invalid;
-        if (name == Administrator && AdminGrants.Except(grants).Any()) return AccessOutcome.Conflict;
+        if (name == Administrator && AdminGrants.Except(grants).Any())
+            return AccessOutcome.Conflict;
         return AccessOutcome.Allowed;
     }
 
@@ -87,14 +94,18 @@ internal static class AccessPolicy
             roles.Distinct().Count() != roles.Length || roles.Except(state.Roles.Select(r => r.Name)).Any())
             return AccessOutcome.Invalid;
         var target = state.Users.SingleOrDefault(user => user.Uid == uid);
-        if (target is null) return AccessOutcome.Missing;
-        if (target.Revision != revision) return AccessOutcome.Conflict;
-        if (!ConsistentScope(roles, target.BrokerageId)) return AccessOutcome.Invalid;
+        if (target is null)
+            return AccessOutcome.Missing;
+        if (target.Revision != revision)
+            return AccessOutcome.Conflict;
+        if (!ConsistentScope(roles, target.BrokerageId))
+            return AccessOutcome.Invalid;
         if (active.Value && roles.Contains(Administrator) && string.IsNullOrWhiteSpace(target.Username))
             return AccessOutcome.Invalid;
 
         if (!admin && state.Roles.Any(role => Privileged(role) &&
-            (target.Roles.Contains(role.Name) || roles.Contains(role.Name)))) return AccessOutcome.Forbidden;
+            (target.Roles.Contains(role.Name) || roles.Contains(role.Name))))
+            return AccessOutcome.Forbidden;
 
         if (IsAdministrator(target) && (!active.Value || !roles.Contains(Administrator)) &&
             !state.Users.Any(other => other.Uid != uid && IsAdministrator(other)))

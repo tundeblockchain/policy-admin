@@ -1,10 +1,13 @@
 using System.Data;
 using System.Data.Common;
-using System.Text.Json;
+using PolicyAdmin.Repository.Interfaces;
+using PolicyAdmin.Repository.Models;
+using PolicyAdmin.Service.Policies;
+using PolicyAdmin.Service.Interfaces;
 
-namespace PolicyAdmin.Api.Auth;
+namespace PolicyAdmin.Service.Services;
 
-internal sealed class ProfileService(IProfileRepository repository)
+internal sealed class ProfileService(IProfileRepository repository) : IProfileService
 {
     public async Task<(AccessProfile? Profile, bool Unavailable)> ResolveAsync(
         string subject, CancellationToken cancellation)
@@ -14,21 +17,23 @@ internal sealed class ProfileService(IProfileRepository repository)
         try
         {
             var profile = await repository.FindAsync(subject, timeout.Token);
-            if (profile is null || !IsConsistent(profile)) return (null, false);
-            if (profile.BrokerageId is null) return (profile, false);
+            if (profile is null || !IsConsistent(profile))
+                return (null, false);
+            if (profile.BrokerageId is null)
+                return (profile, false);
 
             // A read-only assignment remains a restriction when combined with other broker roles.
             var readOnly = profile.Roles.Any(role =>
                 role.Trim().Equals("Broker Read-Only", StringComparison.OrdinalIgnoreCase));
             var permissions = profile.Permissions.Where(permission =>
-                Administration.AccessPolicy.IsBrokerGrant(permission, readOnly)).ToArray();
+                AccessPolicy.IsBrokerGrant(permission, readOnly)).ToArray();
             return (profile with { Permissions = permissions }, false);
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
             return (null, true);
         }
-        catch (Exception error) when (error is DbException or TimeoutException or JsonException or DataException)
+        catch (Exception error) when (error is DbException or TimeoutException or DataException)
         {
             return (null, true);
         }
@@ -42,6 +47,6 @@ internal sealed class ProfileService(IProfileRepository repository)
             profile.Permissions.Any(string.IsNullOrWhiteSpace))
             return false;
 
-        return Administration.AccessPolicy.ConsistentScope(profile.Roles, profile.BrokerageId);
+        return AccessPolicy.ConsistentScope(profile.Roles, profile.BrokerageId);
     }
 }

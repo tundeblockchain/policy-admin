@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Moq;
-using PolicyAdmin.Api.Auth;
+using PolicyAdmin.Repository.Models;
 using Xunit;
 
 namespace PolicyAdmin.Api.Tests.Auth;

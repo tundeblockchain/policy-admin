@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../PolicyAdmin.Repository/PolicyAdmin.Repository.csproj" />
+    <InternalsVisibleTo Include="PolicyAdmin.Api.Tests" />
+  </ItemGroup>
+</Project>
