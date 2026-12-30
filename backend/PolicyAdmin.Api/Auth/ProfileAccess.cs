@@ -16,7 +16,12 @@ public static class ProfileAccess
             .AddJwtBearer(identity.Configure);
         builder.Services.AddAuthorizationBuilder().SetFallbackPolicy(
             new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
-        builder.Services.AddControllers().AddApplicationPart(typeof(ProfileController).Assembly);
+        builder.Services.AddControllers().AddApplicationPart(typeof(ProfileController).Assembly)
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter<AddressUse>());
+                options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter<AddressSource>());
+            });
         builder.Services.AddPolicyAdminServices();
         builder.Services.AddProblemDetails(options =>
             options.CustomizeProblemDetails = context =>

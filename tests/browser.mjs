@@ -3,6 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from '@playwright/test'
 import { accountSwitch, denied, recovery } from './journeys.mjs'
 import { administration } from './administration.mjs'
+import { customers } from './customers.mjs'
 
 const api = process.env.PAS_TEST_API
 const emulator = process.env.PAS_TEST_AUTH
@@ -25,7 +26,7 @@ try {
   await server.listen()
   const baseURL = 'http://127.0.0.1:' + server.httpServer.address().port
   browser = await chromium.launch(process.env.PAS_TEST_EDGE === '1' ? { channel: 'msedge' } : {})
-  for (const journey of [denied, accountSwitch, recovery, administration]) {
+  for (const journey of [denied, accountSwitch, recovery, customers, administration]) {
     stage = journey.name
     const context = await browser.newContext({ baseURL, serviceWorkers: 'block' })
     try {
@@ -48,7 +49,7 @@ try {
   }
 } catch (error) {
   // Playwright call logs can contain form input, headers or page content.
-  const location = error.stack?.match(/(?:administration|journeys|browser)\.mjs:\d+:\d+/)?.[0]
+  const location = error.stack?.match(/(?:administration|journeys|browser|customers)\.mjs:\d+:\d+/)?.[0]
   console.error('Journey failed at', stage, error.name, location ?? 'unknown step')
   process.exitCode = 1
 } finally {

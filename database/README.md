@@ -1,6 +1,6 @@
-# Local identity and role database
+# Local identity, role and customer database
 
-The demo provisions synthetic profiles, roles, archived states, events and field changes in PostgreSQL. It introduces no customer data or policy business rules. See the [database conventions](../docs/architecture/database.md) and [local environment](../docs/engineering/local.md).
+The demo provisions synthetic profiles, roles, archived states, events and field changes in PostgreSQL. Customer storage starts empty. Use fictional people and addresses only. See the [database conventions](../docs/architecture/database.md) and [local environment](../docs/engineering/local.md).
 
 ## Local setup
 
@@ -19,16 +19,16 @@ The last command uses a POSIX shell. In PowerShell use the following command ins
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect three applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect five applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
 
 ## Migration paths
 
 Use `baseline.xml` at the stable Liquibase path `changelog/baseline.xml`. It has two mutually exclusive paths. Liquibase may report a skipped changeset during update due to its preconditions. Check the IDs in databasechangelog to see what was applied.
 
-- **New databases** use `Schema/` for the six tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record two changesets without demo or three with demo. No legacy SQL runs.
-- **Existing Sprint 1 databases** at 003 and **PAS-24 databases** at 006 use the same update command. Existing 003 installations first complete the eligible historical steps 004 through 006. Then 007-native-upgrade runs. That transaction rewrites audit columns and installs the same procedures and grants as a new installation. The demo history now has seven entries. A non-demo database already at 005 has five. Keep `legacy.xml` and `History/` immutable to preserve the previous checksums. Use the original demo setting. Do not set the reserved legacy context for normal installs or upgrades.
+- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record three changesets without demo or five with demo. No legacy SQL runs.
+- **Existing Sprint 1 databases** at 003 and **PAS-24 databases** at 006 use the same update command. Existing 003 installations first complete the eligible historical steps 004 through 006. Then 007-native-upgrade runs. That transaction rewrites audit columns and installs the same procedures and grants as a new installation. Before the customer migrations, the demo history has seven entries. A non-demo database already at 005 has five. Keep `legacy.xml` and `History/` immutable to preserve the previous checksums. Use the original demo setting. Do not set the reserved legacy context for normal installs or upgrades.
 - Back up the database and stop concurrent writes before upgrading. The audit rewrite takes an exclusive lock and requires free disk space. Deploy the matching .NET callers together with the database. The output signatures are incompatible with the previous API.
-- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=3` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
+- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=5` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
 - Append future changesets after the two paths converge. Preserve the original file contents and paths once applied. Record the date, work item and reason in the Amendments block of each new procedure revision.
 
 Audit values are text. Array fields use PostgreSQL array syntax, flags use true or false, and absent values are SQL NULL. The service supplies an authenticated username for each write. Archived rows retain their original metadata.
@@ -48,6 +48,20 @@ Audit values are text. Array fields use PostgreSQL array syntax, flags use true 
 - Read the administrative snapshot using `CALL pas."Access_f"(NULL, NULL)` inside a transaction. Fetch and close both named cursors, `access_users` and `access_roles`, before repeating the call. Use REPEATABLE READ for a consistent read-only snapshot. Resolve the actor from the verified UID and the stored username. The service enforces permissions, brokerage restrictions and the last-active-administrator guard.
 - For writes use one READ COMMITTED transaction. Acquire pg_advisory_xact_lock(24) before reading the snapshot, recheck authority and apply a single Role_u or UserRoles_u operation. The lock serialises infrequent access changes. Never accept the actor from a client. The procedures do not grant or deny requests on the basis of business policy.
 - Role_u accepts request ID, actor, insert/update intent, name, expected revision and grants. UserRoles_u accepts request ID, actor, UID, expected revision, role names and active flag. Stale writes raise P0001. A missing target raises P0002. The role permissions audit uses a role: prefix for the source key. Assignment changes archive the prior profile including its username.
+
+## PAS-28 customers
+
+After either identity baseline, customers.xml installs customer and address storage and typed procedures.
+The demo changeset extends Staff and System Administrator with customer fetch and edit grants while preserving other grants.
+Role changes made after the demo upgrade prevent its rollback. Customer storage rollback refuses populated tables.
+
+The service supplies the brokerage and assignment filters to CustomerSearch_f and Customer_f.
+Only trusted internal calls may omit both filters. The API enforces both fetch and edit permissions on internal writes.
+CustomerNumber_f allocates a permanent sequence number. Gaps after aborted transactions are expected.
+Customer_u inserts the individual and CustomerAddress_u writes the first manual address in the same transaction.
+Each move splits the selected residential period at its effective date. The previous period ends exclusively at that
+date and the successor inherits any scheduled end. CustomerAddress_A preserves the original row and metadata.
+The date of a move and the database transaction time are independent.
 
 ## Isolated verification
 

@@ -1,0 +1,56 @@
+import { expect } from '@playwright/test'
+import { signIn, signOut } from './journeys.mjs'
+
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+const link = (page, name) => page.getByRole('link', { name })
+async function address(page, line, start) {
+  await page.getByLabel(/Address line 1/).fill(line)
+  await page.getByLabel(/Town or city/).fill('London')
+  await page.getByLabel(/Postcode/).fill('SW1A 1AA')
+  await page.getByLabel(/^Country\s*\*?$/).fill('United Kingdom')
+  await page.getByLabel(/Effective from/).fill(start)
+}
+
+export async function customers(page, step) {
+  step('register an individual with a manual address')
+  await page.goto('/login')
+  await signIn(page, 'staff', 200)
+  await link(page, 'Customers').click()
+  await button(page, 'Register customer').click()
+  await page.getByLabel(/Title/).fill('Dr')
+  await page.getByLabel(/Given names/).fill('Rowan')
+  await page.getByLabel(/Surname/).fill('Exampleton')
+  await page.getByLabel(/Date of birth/).fill('1985-03-01')
+  await page.getByLabel(/Nationality/).fill('British')
+  await page.getByLabel(/Country of birth/).fill('United Kingdom')
+  await page.getByLabel(/Country of residence/).fill('United Kingdom')
+  await page.getByLabel(/Employment status/).fill('Employed')
+  await address(page, '1 Example Street', '2025-01-01')
+  await button(page, 'Save customer').click()
+  await expect(page.getByRole('heading', { name: /Rowan Exampleton/ })).toBeVisible()
+  const url = page.url()
+  expect(url).toMatch(/\/customers\/CUS-\d+$/)
+
+  step('record a move and verify history after reload')
+  await button(page, 'Change address').click()
+  await address(page, '2 Example Street', '2025-06-01')
+  await button(page, 'Save address').click()
+  await expect(page.getByText(/2 Example Street/)).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(/1 Example Street/)).toBeVisible()
+  await expect(page.getByText(/2 Example Street/)).toBeVisible()
+  await link(page, 'Back to search').click()
+  await page.getByLabel(/Search by name or reference/).fill('Exampleton')
+  await button(page, 'Search').click()
+  await expect(link(page, /Rowan Exampleton/)).toHaveAttribute('href', new URL(url).pathname)
+  await signOut(page)
+
+  step('deny broker access to the unassigned customer')
+  await signIn(page, 'broker', 200)
+  await link(page, 'Customers').click()
+  await expect(button(page, 'Register customer')).toHaveCount(0)
+  const response = page.waitForResponse('**/api/customers/CUS-*')
+  await page.goto(url)
+  expect((await response).status()).toBe(404)
+  await expect(page.getByText(/Exampleton/)).toHaveCount(0)
+}

@@ -10,6 +10,7 @@ public static class ServiceRegistration
     public static void AddPolicyAdminServices(this IServiceCollection services)
     {
         services.AddRepositories();
+        services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IReadinessService, ReadinessService>();
         services.AddScoped<IAdministrationService, AdministrationService>();

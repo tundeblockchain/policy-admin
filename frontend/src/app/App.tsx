@@ -36,7 +36,7 @@ export function App({ session }: { session: Session }) {
     ) : (
       <Routes>
         {ready ? (
-          ['/dashboard', '/account', '/admin/roles', '/admin/users'].map((path) => (
+          ['/dashboard', '/account', '/admin/roles', '/admin/users', '/customers/:reference?'].map((path) => (
             <Route key={path} path={path} element={<Workspace session={session} />} />
           ))
         ) : (

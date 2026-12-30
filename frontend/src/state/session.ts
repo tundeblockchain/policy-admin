@@ -1,3 +1,4 @@
+import type { CustomerClient } from '../api/customerClient'
 import type { AdminClient } from '../api/adminClient'
 import type { Profile } from '../api/profile'
 
@@ -7,4 +8,4 @@ export type Session =
   | { status: 'loading' }
   | { status: 'denied'; signOut: () => void }
   | { status: 'error'; retry: () => void; signOut?: () => void }
-  | ({ status: 'ready'; signOut: () => void; admin?: AdminClient } & Profile)
+  | ({ status: 'ready'; signOut: () => void; admin?: AdminClient; customers?: CustomerClient } & Profile)

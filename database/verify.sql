@@ -6,11 +6,11 @@ BEGIN
   ASSERT NOT EXISTS (
     SELECT FROM pg_proc p, unnest(p.proallargtypes) t
     WHERE p.pronamespace='pas'::regnamespace AND p.prokind='p'
-      AND t NOT IN ('text'::regtype,'text[]'::regtype,'bigint'::regtype,'boolean'::regtype,'refcursor'::regtype)
+      AND t NOT IN ('text'::regtype,'text[]'::regtype,'bigint'::regtype,'boolean'::regtype,'date'::regtype,'refcursor'::regtype)
   );
   ASSERT (SELECT count(*) FROM information_schema.columns
     WHERE table_schema='pas' AND column_name IN ('ChangedBy','DateModified')
-    AND is_nullable='NO') = 12;
+    AND is_nullable='NO') = 20;
   ASSERT EXISTS (SELECT FROM pas."Profile" p JOIN pas."Event" e USING ("EventID")
     WHERE p."UID"='pas-staff' AND p."ChangedBy"='demo' AND p."DateModified"=e."ProcessedAt");
   BEGIN CALL pas."Profile_u"('blank','  ','insert','blank',NULL,'Invalid','{}','{}',NULL);
@@ -29,7 +29,7 @@ DECLARE
 BEGIN
   CALL pas."Profile_f"('pas-staff',display_name,assigned,grants,brokerage);
   ASSERT display_name='Sam Taylor' AND assigned=ARRAY['Staff'] AND brokerage IS NULL;
-  ASSERT grants=ARRAY['dashboard.view','internal.view'];
+  ASSERT grants=ARRAY['customers.edit','customers.fetch','dashboard.view','internal.view'];
   CALL pas."Profile_f"('pas-broker',display_name,assigned,grants,brokerage);
   ASSERT display_name='Alex Morgan' AND assigned=ARRAY['Broker'] AND brokerage='demo-brokerage-a';
   ASSERT grants=ARRAY['customers.edit','customers.fetch','dashboard.view'];
@@ -70,10 +70,10 @@ BEGIN
   CLOSE roles;
   CALL pas."UserRoles_u"('assign-role','admin@example.test','pas-staff',staff_revision,ARRAY['Staff','Reader'],true);
   CALL pas."Profile_f"('pas-staff',display_name,assigned,grants,brokerage);
-  ASSERT grants=ARRAY['dashboard.view','internal.view','records.fetch'];
+  ASSERT grants=ARRAY['customers.edit','customers.fetch','dashboard.view','internal.view','records.fetch'];
   CALL pas."Role_u"('revoke','admin@example.test','update','Reader',role_revision,'{}');
   CALL pas."Profile_f"('pas-staff',display_name,assigned,grants,brokerage);
-  ASSERT grants=ARRAY['dashboard.view','internal.view'];
+  ASSERT grants=ARRAY['customers.edit','customers.fetch','dashboard.view','internal.view'];
   BEGIN CALL pas."Role_u"('stale-role','admin@example.test','update','Reader',role_revision,'{}');
     RAISE EXCEPTION 'Stale role update succeeded';
   EXCEPTION WHEN raise_exception THEN

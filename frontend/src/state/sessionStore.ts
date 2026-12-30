@@ -1,3 +1,4 @@
+import { customerClient } from '../api/customerClient'
 import type { Session, SignIn } from './session'
 import { adminClient } from '../api/adminClient'
 import { readProfile, type Identity } from '../api/profile'
@@ -49,7 +50,13 @@ export function createSessionStore(client: AuthClient, read = readProfile) {
         if (profile === 'expired') return signOut()
         if (profile === 'denied') return publish({ status: 'denied', signOut })
         const admin = adminClient(identity, request.signal, () => load(identity), signOut)
-        publish({ status: 'ready', ...profile, signOut, admin })
+        publish({
+          status: 'ready',
+          ...profile,
+          signOut,
+          admin,
+          customers: customerClient(identity, request.signal, signOut),
+        })
       },
       () => {
         if (!request.signal.aborted) publish({ status: 'error', retry: () => load(identity), signOut })
