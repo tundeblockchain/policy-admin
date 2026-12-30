@@ -7,6 +7,7 @@ const text = (page, value) => page.getByText(value, { exact: true })
 async function loggedOut(page) {
   await expect(page).toHaveURL(/\/login$/)
   await expect(heading(page, 'Welcome back')).toBeVisible()
+  await expect(page.getByText(/^Assigned roles:/)).toHaveCount(0)
   await expect(page.getByText(/Sam Taylor|Alex Morgan|demo-brokerage-a/)).toHaveCount(0)
 }
 
@@ -27,6 +28,7 @@ async function dashboard(page, staff) {
   await expect(heading(page, 'Dashboard')).toBeVisible()
   await expect(heading(page, staff ? 'Welcome, Sam Taylor' : 'Welcome, Alex Morgan')).toBeVisible()
   await expect(text(page, staff ? 'Internal workspace' : 'Broker workspace')).toBeVisible()
+  await expect(text(page, staff ? 'Assigned roles: Staff' : 'Assigned roles: Broker')).toBeVisible()
   await expect(text(page, 'View dashboard')).toBeVisible()
   if (staff) {
     await expect(text(page, 'View internal information')).toBeVisible()
@@ -37,6 +39,18 @@ async function dashboard(page, staff) {
   }
 }
 
+async function accountAndSignOut(page, staff) {
+  await page.getByRole('link', { name: 'View account' }).click()
+  await expect(heading(page, 'My account')).toBeVisible()
+  await page.getByRole('link', { name: 'Back to dashboard' }).click()
+  await dashboard(page, staff)
+  await page.reload()
+  await dashboard(page, staff)
+  await signOut(page)
+  await page.goBack()
+  await loggedOut(page)
+}
+
 export async function accountSwitch(page, step) {
   step('direct anonymous navigation')
   await page.goto('/dashboard?role=Staff')
@@ -44,10 +58,8 @@ export async function accountSwitch(page, step) {
   step('staff dashboard and reload')
   await signIn(page, 'staff', 200)
   await dashboard(page, true)
-  await page.reload()
-  await dashboard(page, true)
-  step('staff sign-out')
-  await signOut(page)
+  step('staff account navigation, reload, sign-out and browser Back')
+  await accountAndSignOut(page, true)
   await page.goto('/account')
   await loggedOut(page)
   step('broker dashboard and attempted scope override')
@@ -55,12 +67,8 @@ export async function accountSwitch(page, step) {
   await dashboard(page, false)
   await page.goto('/dashboard?role=Staff&permissions=internal.view')
   await dashboard(page, false)
-  step('account navigation')
-  await page.getByRole('link', { name: 'View account' }).click()
-  await expect(heading(page, 'My account')).toBeVisible()
-  await page.getByRole('link', { name: 'Back to dashboard' }).click()
-  await dashboard(page, false)
-  await signOut(page)
+  step('broker account navigation, reload, sign-out and browser Back')
+  await accountAndSignOut(page, false)
 }
 
 export async function denied(page, step) {
