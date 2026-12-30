@@ -5,7 +5,7 @@ import { Administration } from '../screens/Administration'
 import { Link, useMatch } from 'react-router'
 import type { Session } from '../state/session'
 import { Wordmark } from '../components/Wordmark'
-import { brand } from '../styles/theme'
+import { navigation } from '../styles/theme'
 import { focusHeading } from '../utils/focusHeading'
 import { Account } from '../screens/Account'
 import { Dashboard, EmptyAccess } from '../screens/Dashboard'
@@ -37,11 +37,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
     ['/account', 'My account', UserRound],
   ] as const
   const nav = (
-    <Box
-      component="nav"
-      aria-label="Workspace"
-      sx={{ p: 2, color: 'white', bgcolor: brand.sidebar, minHeight: '100%', width: 'min(240px, 100vw)' }}
-    >
+    <Box component="nav" aria-label="Workspace" sx={navigation}>
       <Box sx={{ px: 1, mb: 4 }}>
         <Wordmark />
       </Box>
