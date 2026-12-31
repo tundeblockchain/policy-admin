@@ -21,13 +21,13 @@ Get-Content -Raw database/verify-schema.sql | docker compose exec -T postgres ps
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect eighteen applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect nineteen applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
 
 ## Migration paths
 
 Use `baseline.xml` at the stable Liquibase path `changelog/baseline.xml`. It has two mutually exclusive paths. Liquibase may report a skipped changeset during update due to its preconditions. Check the IDs in databasechangelog to see what was applied.
 
-- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record thirteen changesets without demo or eighteen with demo. No legacy SQL runs.
+- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record fourteen changesets without demo or nineteen with demo. No legacy SQL runs.
 - **Existing Sprint 1 databases** at 003 and **PAS-24 databases** at 006 use the same update command. Existing 003 installations first complete the eligible historical steps 004 through 006. Then 007-native-upgrade runs. That transaction rewrites audit columns and installs the same procedures and grants as a new installation. Before the approval and customer migrations, the demo history has seven entries. A non-demo database already at 005 has five. Keep `legacy.xml` and `History/` immutable to preserve the previous checksums. Use the original demo setting. Do not set the reserved legacy context for normal installs or upgrades.
 - Back up the database and stop concurrent writes before upgrading. The audit rewrite takes an exclusive lock and requires free disk space. Deploy the matching .NET callers together with the database. The output signatures are incompatible with the previous API.
 - On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=18` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
@@ -126,3 +126,16 @@ Call QuestionnaireVersion_u with a product ID and fresh questionnaire version ID
 Use only synthetic answers and fictional attachment references. The service controls access, visibility, rule precedence and approval. Each simulation retains its exact definitions, inputs and matched rule codes through immutable links. The audit omits answers and scenario details.
 
 Run [questionnaire assertions](verify-questionnaires.sql) on a disposable database. Rolling back this changeset takes an exclusive lock and refuses to drop any questionnaire history. After writes, retain the migration and apply a forward fix or restore a tested backup.
+
+### Premium simulations
+
+PAS-38 adds new routines and tables without replacing the existing API. Creating foreign keys briefly takes share row exclusive locks on the referenced tables. Schedule the migration away from import activity. Restart the API after deploying its composite type mappings.
+
+- FormulaVersion_u appends the settings and all benefit factors under one event. FormulaVersion_f returns the product's versions with their benefit definitions. PolicyFeeGbp maps to the formula's annual policy fee.
+- SimulationRate_f accepts canonical rate keys and returns one composite per key in the same order. A missing rate is null. The service supplies the product, formula and rate references and all calculation results.
+- SimulationBatch_u saves scenarios, covers, both outcomes and successful breakdowns atomically. The batch pins current and proposed references separately. Failure rows store a reason without a premium. Policy fees come from the immutable formula.
+- SimulationBatch_f lists summaries for a product when BatchId is null. Supply both IDs to fetch the retained details. Join the input and output arrays by ScenarioId, IsProposed and BenefitCode where applicable.
+
+The service must verify permissions before exposing any history. Use verified usernames for ChangedBy and unique identifiers for each append. Keep calculation and rounding in the service. Existing drafts, rates and published versions remain unchanged.
+
+Run the [schema](verify-schema.sql) and [simulation](verify-simulation.sql) checks on a disposable database through DatabaseTests. Roll back only an empty migration. After the first saved formula, retain the tables and use a forward repair or restore a tested backup.
