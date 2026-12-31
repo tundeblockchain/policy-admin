@@ -6,6 +6,7 @@ using PolicyAdmin.Service.Services;
 using PolicyAdmin.Service.Products;
 using PolicyAdmin.Service.Publications;
 using PolicyAdmin.Service.Questionnaires;
+using PolicyAdmin.Service.Simulations;
 
 namespace PolicyAdmin.Service;
 
@@ -15,6 +16,8 @@ public static class ServiceRegistration
     {
         services.AddRepositories();
         services.AddRateImports();
+        services.AddScoped<IPremiumSimulationService, PremiumSimulationService>();
+        services.AddScoped<IFormulaService, FormulaService>();
         services.AddScoped<ILevelTermService, LevelTermService>();
         services.AddScoped<IProductVersionService, ProductVersionService>();
         services.AddScoped<IQuestionnaireService, QuestionnaireService>();

@@ -17,6 +17,7 @@ public static class RepositoryRegistration
         services.AddSingleton(provider => new Lazy<NpgsqlDataSource>(provider.GetRequiredService<NpgsqlDataSource>));
         services.AddScoped<IProductVersionRepository, ProductVersionRepository>();
         services.AddScoped<IQuestionnaireRepository, QuestionnaireRepository>();
+        services.AddScoped<IFormulaRepository, FormulaRepository>();
         services.AddScoped<IPublicationRepository, PublicationRepository>();
         services.AddScoped<IRateReviewRepository, RateReviewRepository>();
         services.AddScoped<IReadinessRepository, ReadinessRepository>();
@@ -57,6 +58,15 @@ public static class RepositoryRegistration
     {
         var builder = new NpgsqlDataSourceBuilder(settings.ConnectionString);
         var names = new NpgsqlNullNameTranslator();
+        builder.MapComposite<FormulaTerm>("pas.formula_benefit", names);
+        builder.MapComposite<FormulaVersion>("pas.formula_version_result", names);
+        builder.MapComposite<SimulationHeader>("pas.simulation_batch_result", names);
+        builder.MapComposite<ScenarioRow>("pas.simulation_scenario", names);
+        builder.MapComposite<CoverRow>("pas.simulation_cover", names);
+        builder.MapComposite<PremiumRow>("pas.simulation_result", names);
+        builder.MapComposite<BreakdownRow>("pas.simulation_benefit", names);
+        builder.MapComposite<SimulationKey>("pas.simulation_rate_key", names);
+        builder.MapComposite<SimulationRate>("pas.simulation_rate_result", names);
         builder.MapComposite<ProductVersion>("pas.product_version_result", names);
         builder.MapComposite<QuestionFieldRow>("pas.questionnaire_field", names);
         builder.MapComposite<QuestionnaireRow>("pas.questionnaire_version_result", names);
