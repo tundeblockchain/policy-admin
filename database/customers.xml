@@ -20,4 +20,8 @@
       <sqlFile path="Fixtures/rollback-customer-access.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <changeSet id="PAS-30-matches" author="pas" dbms="postgresql">
+    <sqlFile path="StoredProcedures/CustomerMatches_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback><sql>DROP PROCEDURE pas."CustomerMatches_f"</sql></rollback>
+  </changeSet>
 </databaseChangeLog>

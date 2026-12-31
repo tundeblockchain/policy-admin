@@ -12,7 +12,6 @@ import { navigation } from '../styles/theme'
 import { focusHeading } from '../utils/focusHeading'
 import { Account } from '../screens/Account'
 import { Dashboard, EmptyAccess } from '../screens/Dashboard'
-
 export function Workspace({ session }: { session: Extract<Session, { status: 'ready' }> }) {
   const [open, setOpen] = useState(false)
   const directory = !!useMatch('/customers/:reference?')
@@ -124,6 +123,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
             customers ? (
               <Customers
                 client={customers}
+                merges={session.merges}
                 editable={session.brokerageId === null && session.permissions.includes('customers.edit')}
               />
             ) : (

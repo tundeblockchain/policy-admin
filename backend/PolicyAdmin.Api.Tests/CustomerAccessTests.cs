@@ -20,7 +20,7 @@ public sealed class CustomerAccessTests
     public async Task ChangingAddressRequiresReadAndWrite(string grant)
     {
         var repository = new Mock<ICustomerRepository>(MockBehavior.Strict);
-        var service = new CustomerService(repository.Object, new CustomerRegistrationService());
+        var service = new CustomerService(repository.Object, new CustomerRegistrationService(), new());
         var result = await service.ChangeAddressAsync(Staff(grant), "CUS-000001", Request, CancellationToken.None);
         Assert.Equal(AccessOutcome.Forbidden, result);
         repository.VerifyNoOtherCalls();
@@ -40,7 +40,7 @@ public sealed class CustomerAccessTests
             .Returns((Func<AccessSnapshot, string?> authorize, string reference,
                 Func<CustomerAddress[], string, AddressAmendment?> amend, CancellationToken token) =>
                 Task.FromResult(authorize(snapshot) is null ? AccessOutcome.Forbidden : AccessOutcome.Allowed));
-        var service = new CustomerService(repository.Object, new CustomerRegistrationService());
+        var service = new CustomerService(repository.Object, new CustomerRegistrationService(), new());
         var result = await service.ChangeAddressAsync(Staff("customers.fetch", "customers.edit"), "CUS-000001",
             Request, CancellationToken.None);
         Assert.Equal(AccessOutcome.Forbidden, result);
@@ -51,7 +51,7 @@ public sealed class CustomerAccessTests
     public async Task EditOnlyGrantCannotSearchOrFetchByReference()
     {
         var repository = new Mock<ICustomerRepository>(MockBehavior.Strict);
-        var service = new CustomerService(repository.Object, new CustomerRegistrationService());
+        var service = new CustomerService(repository.Object, new CustomerRegistrationService(), new());
         var actor = Staff("customers.edit");
         var search = await service.SearchAsync(actor, null, CancellationToken.None);
         var direct = await service.FetchAsync(actor, "CUS-000001", CancellationToken.None);

@@ -97,6 +97,18 @@ Use fictional information throughout. Production routing, applicant exposure cal
 
 `GET /api/customers/{reference}/relationships` requires customers.fetch. It returns 404 for a missing or inaccessible source. A visible source with no visible related customers returns an empty array. Each shared context contributes one entry per visible related customer with reference, displayName and roles. The same customer may appear in more than one context. The source, context keys, private records and unrelated details are omitted. Context labels, relationship editing and policy linkage await the relevant workflows.
 
+## Customer matching and manual merges
+
+Before registration, POST /api/customers/matches with givenNames, surname, dateOfBirth, postcode and effectiveFrom. Both dates use ISO calendar dates. The response is an array of customer summaries within the current search scope. No visible match returns an empty list. A failed check leaves the form intact. The user may open an existing customer or explicitly create a separate customer.
+
+CustomerMatching in appsettings enables Name, DateOfBirth and Postcode by default. All enabled criteria must match. At least one must be enabled. Name ignores case and repeated whitespace. The residential postcode uses the supplied effective date and ignores whitespace and case. Suggestions are advisory. Registration and matching are separate calls.
+
+Internal System Administrators with customers.fetch and customers.edit can compare two exact references using GET /api/customers/merges/compare with survivor and duplicate query parameters. Send those references, both returned revision strings and a choices object to POST /api/customers/merges. Each differing field requires either survivor or duplicate. Select an entire address timeline per use. Different record assignments or verification states block a proposal. Customer role links are preserved. No customer changes occur at submission.
+
+An independent internal reviewer needs customers.fetch and customers.approve. Grant the latter explicitly through Roles for the reviewer in a disposable demonstration. Fetch pending proposals with GET /api/customers/merges. POST the proposal revision string to /api/customers/merges/{id}/approve or /reject with a reason for rejection. The API checks current authorisation and both revisions under transaction locks. Conflicts return 409. A stale proposal cannot be decided. Recompare and submit a new proposal if needed.
+
+After approval, fetching the old reference returns the survivor with a Content-Location header subject to the same access checks. Updates must target the survivor. History and old references remain available to the database. Merge reversal is outside this workflow. Test only with fictional data on a disposable stack.
+
 ### Database calls
 
 Use only CommandType.StoredProcedure for application calls, including advisory locks. For multi-row outputs Dapper binds named parameters and Npgsql maps PostgreSQL composite arrays to typed rows. Keep result type fields aligned with the registered models. Apply migrations before restarting the API. Integration fixtures use separate administrative connections to verify storage and rollback.

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <changeSet id="PAS-30-customer-merge" author="pas" dbms="postgresql">
+    <sqlFile path="Schema/CustomerMerge.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerMerge_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerMerge_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerMergeDetails_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerMergeLinks_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerMergeDecision_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerWithAlias_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerRelationshipWithAlias_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sql>DROP PROCEDURE pas."Customer_f", pas."CustomerRelationship_f"</sql>
+      <sqlFile path="StoredProcedures/Customer_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+      <sqlFile path="StoredProcedures/CustomerRelationship_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+      <sqlFile path="Schema/drop-customer-merge.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

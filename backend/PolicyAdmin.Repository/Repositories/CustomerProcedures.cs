@@ -26,6 +26,16 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         return Call("pas.\"CustomerSearchRows_f\"", parameters);
     }
 
+    public CommandDefinition BuildFetchMatchCandidatesCommand(MatchFilter filter)
+    {
+        var parameters = Scope(filter.Scope);
+        parameters.Add("birth_date", filter.BirthDate?.ToDateTime(TimeOnly.MinValue), DbType.Date);
+        parameters.Add("effective_date", filter.EffectiveFrom.ToDateTime(TimeOnly.MinValue), DbType.Date);
+        parameters.Add("address_use", filter.Use.ToString());
+        parameters.Add("candidates", direction: ParameterDirection.Output);
+        return Call("pas.\"CustomerMatchesRows_f\"", parameters);
+    }
+
     public CommandDefinition BuildFetchCustomerCommand(CustomerFilter filter, string reference)
     {
         var parameters = Scope(filter);

@@ -4,10 +4,11 @@ import { CustomerError } from '../api/customerClient'
 
 type Props<T> = {
   subject?: string
+  conflict?: string
   read: (signal: AbortSignal) => Promise<T>
   children: (data: T) => ReactNode
 }
-export function CustomerRead<T>({ read, children, subject = 'customers' }: Props<T>) {
+export function CustomerRead<T>({ read, children, conflict, subject = 'customers' }: Props<T>) {
   const [data, setData] = useState<T>()
   const [status, setStatus] = useState<number>()
   const [attempt, setAttempt] = useState(0)
@@ -33,6 +34,8 @@ export function CustomerRead<T>({ read, children, subject = 'customers' }: Props
         <Alert severity="error">Access denied.</Alert>
       ) : status === 404 ? (
         <Alert severity="warning">Customer not found.</Alert>
+      ) : status === 409 && conflict ? (
+        <Alert severity="warning">{conflict}</Alert>
       ) : status ? (
         <Alert severity="error" action={<Button onClick={retry}>Try again</Button>}>
           Unable to load {subject}.

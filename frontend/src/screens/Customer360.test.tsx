@@ -20,7 +20,14 @@ function setup(change?: () => void) {
     medical: 'Restricted detail',
   }
   const relationships = vi.fn<CustomerClient['relationships']>().mockResolvedValue([])
-  const client = { get: vi.fn(), register: vi.fn(), move: vi.fn(), search: vi.fn(), relationships }
+  const client = {
+    get: vi.fn(),
+    register: vi.fn(),
+    move: vi.fn(),
+    search: vi.fn(),
+    matches: vi.fn(),
+    relationships,
+  }
   render(
     <MemoryRouter>
       <Customer360 customer={customer} client={client} change={change} />

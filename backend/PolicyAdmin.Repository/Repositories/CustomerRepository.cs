@@ -29,6 +29,16 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         return rows.Get<bool>("source_visible") ? rows.Get<CustomerRelationship[]>("relationships") : null;
     }
 
+    public async Task<MatchCandidate[]> FetchMatchCandidatesAsync(MatchFilter filter, CancellationToken token)
+    {
+        await using var db = await source.Value.OpenConnectionAsync(token);
+        await using var tx = await db.BeginTransactionAsync(token);
+        var command = new CustomerProcedures(tx, token).BuildFetchMatchCandidatesCommand(filter);
+        var rows = await db.FetchOutputsAsync(command);
+        await tx.CommitAsync(token);
+        return rows.Get<MatchCandidate[]>("candidates");
+    }
+
     public async Task<CustomerRecord?> FetchAsync(CustomerFilter filter, string reference, CancellationToken token)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
@@ -38,7 +48,7 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         return record;
     }
 
-    private static async Task<CustomerRecord?> FetchCustomerInTransactionAsync(NpgsqlConnection db, NpgsqlTransaction tx,
+    internal static async Task<CustomerRecord?> FetchCustomerInTransactionAsync(NpgsqlConnection db, NpgsqlTransaction tx,
         CustomerFilter filter, string reference, CancellationToken token)
     {
         var command = new CustomerProcedures(tx, token).BuildFetchCustomerCommand(filter, reference);
@@ -86,6 +96,9 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         var record = await FetchCustomerInTransactionAsync(db, tx, new(null, null), reference, token);
         if (record is null)
             return AccessOutcome.Missing;
+
+        if (record.Reference != reference)
+            return AccessOutcome.Conflict;
 
         var change = amend(record.Addresses, actor);
         if (change is null)

@@ -1,3 +1,4 @@
+import { mergeClient } from '../api/mergeClient'
 import { customerClient } from '../api/customerClient'
 import { approvalClient } from '../api/approvalClient'
 import type { Session, SignIn } from './session'
@@ -58,6 +59,7 @@ export function createSessionStore(client: AuthClient, read = readProfile) {
           signOut,
           admin,
           approvals,
+          merges: mergeClient(identity, profile, request.signal, signOut, () => load(identity)),
           customers: customerClient(identity, request.signal, signOut, () => load(identity)),
         })
       },

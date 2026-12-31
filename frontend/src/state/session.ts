@@ -1,3 +1,4 @@
+import type { MergeClient } from '../api/mergeClient'
 import type { CustomerClient } from '../api/customerClient'
 import type { ApprovalClient } from '../api/approvalClient'
 import type { AdminClient } from '../api/adminClient'
@@ -15,4 +16,5 @@ export type Session =
       admin?: AdminClient
       approvals?: ApprovalClient
       customers?: CustomerClient
+      merges?: MergeClient
     } & Profile)

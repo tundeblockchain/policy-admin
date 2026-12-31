@@ -4,27 +4,29 @@ import { Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import type { CustomerClient } from '../api/customerClient'
 import { CustomerForm } from '../components/CustomerForm'
 import { Customer360 } from './Customer360'
+import type { MergeClient } from '../api/mergeClient'
+import { CustomerMerges } from './CustomerMerges'
 import { CustomerRead } from '../components/CustomerRead'
 
-type Props = { client: CustomerClient; editable: boolean }
+type Props = { merges?: MergeClient; client: CustomerClient; editable: boolean }
 function RecordView({ client, editable, reference }: Props & { reference: string }) {
-  const [changing, setChanging] = useState(false)
+  const [changing, setChanging] = useState<string>()
   const get = useCallback((signal: AbortSignal) => client.get(reference, signal), [client, reference])
-  const close = () => setChanging(false)
+  const close = () => setChanging(undefined)
   return (
     <>
       <Button component={Link} to="/customers" sx={{ alignSelf: 'start' }}>
         Back to search
       </Button>
       {changing && editable ? (
-        <CustomerForm client={client} reference={reference} cancel={close} saved={close} />
+        <CustomerForm client={client} reference={changing} cancel={close} saved={close} />
       ) : (
         <CustomerRead read={get}>
           {(customer) => (
             <Customer360
               client={client}
               customer={customer}
-              change={editable ? () => setChanging(true) : undefined}
+              change={editable ? () => setChanging(customer.reference) : undefined}
             />
           )}
         </CustomerRead>
@@ -33,9 +35,10 @@ function RecordView({ client, editable, reference }: Props & { reference: string
   )
 }
 
-export function Customers({ client, editable }: Props) {
+export function Customers({ client, editable, merges }: Props) {
   const { reference } = useParams()
   const navigate = useNavigate()
+  const [mode, setMode] = useState<'propose' | 'review'>()
   const [register, setRegister] = useState(false)
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState({ term: '', id: 0 })
@@ -48,6 +51,8 @@ export function Customers({ client, editable }: Props) {
     <Stack spacing={2} sx={{ mt: 3 }}>
       {reference ? (
         <RecordView key={reference} reference={reference} client={client} editable={editable} />
+      ) : mode && merges ? (
+        <CustomerMerges client={merges} mode={mode} back={() => setMode(undefined)} />
       ) : register && editable ? (
         <CustomerForm client={client} cancel={() => setRegister(false)} saved={created} />
       ) : (
@@ -78,6 +83,20 @@ export function Customers({ client, editable }: Props) {
               </Button>
             )}
           </Stack>
+          {merges && (
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
+              {merges.propose && (
+                <Button variant="outlined" onClick={() => setMode('propose')}>
+                  Propose merge
+                </Button>
+              )}
+              {merges.decide && (
+                <Button variant="outlined" onClick={() => setMode('review')}>
+                  Review merges
+                </Button>
+              )}
+            </Stack>
+          )}
           <CustomerRead key={search.id} read={read}>
             {(rows) => (
               <Stack component={Paper} spacing={1} sx={{ p: 2 }}>

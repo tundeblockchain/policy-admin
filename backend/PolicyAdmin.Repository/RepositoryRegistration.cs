@@ -21,6 +21,7 @@ public static class RepositoryRegistration
         services.AddScoped<IAuthorityRepository, AuthorityRepository>();
         services.AddScoped<IApprovalRepository, ApprovalRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<ICustomerMergeRepository, CustomerMergeRepository>();
     }
 
     private static NpgsqlDataSource CreateDataSource(IConfiguration configuration)
@@ -59,6 +60,9 @@ public static class RepositoryRegistration
         builder.MapComposite<CustomerRow>("pas.customerrow_result", names);
         builder.MapComposite<AddressRow>("pas.addressrow_result", names);
         builder.MapComposite<CustomerRelationship>("pas.customerrelationship_result", names);
+        builder.MapComposite<MatchCandidate>("pas.matchcandidate_result", names);
+        builder.MapComposite<MergeRow>("pas.mergerow_result", names);
+        builder.MapComposite<MergeCustomer>("pas.mergecustomer_result", names);
         return builder.Build();
     }
 }

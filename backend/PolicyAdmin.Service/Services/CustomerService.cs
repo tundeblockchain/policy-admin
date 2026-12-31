@@ -5,7 +5,8 @@ using PolicyAdmin.Service.Policies;
 
 namespace PolicyAdmin.Service.Services;
 
-internal sealed class CustomerService(ICustomerRepository repository, ICustomerRegistrationService registration)
+internal sealed class CustomerService(ICustomerRepository repository, ICustomerRegistrationService registration,
+    CustomerMatching matching)
     : ICustomerService
 {
     private static CustomerFilter? Scope(AccessActor actor)
@@ -33,6 +34,21 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
             return new(AccessOutcome.Invalid);
 
         return new(AccessOutcome.Allowed, await repository.SearchAsync(scope, search?.Trim() ?? "", token));
+    }
+
+    public async Task<AccessResult<CustomerSummary[]>> FindMatchingCustomersAsync(AccessActor actor, CustomerMatch request,
+        CancellationToken token)
+    {
+        var scope = Scope(actor);
+        if (scope is null)
+            return new(AccessOutcome.Forbidden);
+        if (!Present(request.GivenNames, request.Surname, request.Postcode) ||
+            request.DateOfBirth == default || request.EffectiveFrom == default)
+            return new(AccessOutcome.Invalid);
+
+        var candidates = await repository.FetchMatchCandidatesAsync(matching.Filter(scope, request), token);
+        return new(AccessOutcome.Allowed, candidates.Where(row => matching.Matches(request, row))
+            .Select(row => new CustomerSummary(row.Reference, row.GivenNames, row.Surname)).ToArray());
     }
 
     public async Task<AccessResult<CustomerRecord>> FetchAsync(AccessActor actor, string reference, CancellationToken token)

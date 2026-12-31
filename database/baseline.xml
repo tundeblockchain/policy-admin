@@ -101,4 +101,13 @@
       <sqlFile path="Schema/drop-ProcedureResults.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <include file="customer-merge.xml" relativeToChangelogFile="true"/>
+  <changeSet id="PAS-30-typed-results" author="pas" dbms="postgresql">
+    <sqlFile path="Schema/MergeResults.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerMatchesRows_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerMergeRows_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="Schema/drop-MergeResults.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
 </databaseChangeLog>
