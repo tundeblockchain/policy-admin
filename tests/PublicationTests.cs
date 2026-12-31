@@ -39,6 +39,14 @@ public sealed class PublicationTests
         await PublishAsync(maker, checker, "Product", product);
         var initial = await ImportRatesAsync(maker, product, start, "2");
         await PublishAsync(maker, checker, "Rate", initial);
+        // An invalid replacement must leave both the published period and the version list intact.
+        var before = await maker.GetStringAsync("/api/rate-imports");
+        var invalid = await UploadRatesAsync(maker, product, replacement, "invalid");
+        Assert.NotEmpty(invalid.GetProperty("errors").EnumerateArray());
+        Assert.Equal(before, await maker.GetStringAsync("/api/rate-imports"));
+        var active = (await checker.GetFromJsonAsync<PublicationItem[]>(Queue))!.Single(p => p.VersionId == initial);
+        Assert.Equal("Published", active.Status);
+        Assert.Null(active.EffectiveTo);
         var revised = await ImportRatesAsync(maker, product, replacement, "2.5");
         await PublishAsync(maker, checker, "Rate", revised, async id =>
             await CheckReviewAsync(checker, broker, id, initial));
@@ -66,6 +74,12 @@ public sealed class PublicationTests
 
     private static async Task<Guid> ImportRatesAsync(HttpClient maker, Guid product, DateOnly start, string rate)
     {
+        var result = await UploadRatesAsync(maker, product, start, rate);
+        return result.GetProperty("rateVersionId").GetGuid();
+    }
+
+    private static async Task<JsonElement> UploadRatesAsync(HttpClient maker, Guid product, DateOnly start, string rate)
+    {
         var csv = $"""
             Cover,Age,Smoker,SecondAge,SecondSmoker,TermYears,BenefitCode,CoverBand,AnnualRate
             Single,35,false,,,20,Life,A,1
@@ -79,7 +93,7 @@ public sealed class PublicationTests
         };
         using var response = await maker.PostAsync("/api/rate-imports", body);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("rateVersionId").GetGuid();
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
     private static async Task PublishAsync(HttpClient maker, HttpClient checker, string kind, Guid versionId,
