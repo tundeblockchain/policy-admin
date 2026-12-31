@@ -22,9 +22,9 @@ public sealed class CustomersController(ICustomerService service) : ControllerBa
     }
 
     [HttpPost("matches")]
-    public async Task<IActionResult> Matches(CustomerMatch request, CancellationToken token)
+    public async Task<IActionResult> FindMatchingCustomers(CustomerMatch request, CancellationToken token)
     {
-        var result = await service.MatchesAsync(Actor, request, token);
+        var result = await service.FindMatchingCustomersAsync(Actor, request, token);
         return result.Outcome == AccessOutcome.Allowed ? Ok(result.Data) : Respond(result.Outcome);
     }
 
@@ -38,9 +38,9 @@ public sealed class CustomersController(ICustomerService service) : ControllerBa
     }
 
     [HttpGet("{reference}/relationships")]
-    public async Task<IActionResult> Relationships(string reference, CancellationToken token)
+    public async Task<IActionResult> FetchRelationships(string reference, CancellationToken token)
     {
-        var result = await service.RelationshipsAsync(Actor, reference, token);
+        var result = await service.FetchRelationshipsAsync(Actor, reference, token);
         return result.Outcome == AccessOutcome.Allowed ? Ok(result.Data) : Respond(result.Outcome);
     }
 
@@ -55,8 +55,8 @@ public sealed class CustomersController(ICustomerService service) : ControllerBa
     }
 
     [HttpPost("{reference}/addresses")]
-    public async Task<IActionResult> Move(string reference, AddressRequest request, CancellationToken token) =>
-        Respond(await service.MoveAsync(Actor, reference, request, token));
+    public async Task<IActionResult> ChangeAddress(string reference, AddressRequest request, CancellationToken token) =>
+        Respond(await service.ChangeAddressAsync(Actor, reference, request, token));
 
     private IActionResult Respond(AccessOutcome outcome) => outcome switch
     {

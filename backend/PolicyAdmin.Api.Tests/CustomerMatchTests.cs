@@ -24,13 +24,13 @@ public sealed class CustomerMatchTests
         var filter = new MatchFilter(new("own", "broker"), birth ? Request.DateOfBirth : null,
             Request.EffectiveFrom, AddressUse.Residential);
         var repository = new Mock<ICustomerRepository>(MockBehavior.Strict);
-        repository.Setup(r => r.CandidatesAsync(filter, CancellationToken.None)).ReturnsAsync([
+        repository.Setup(r => r.FetchMatchCandidatesAsync(filter, CancellationToken.None)).ReturnsAsync([
             new MatchCandidate("CUS-000001", "Alex Sam", "EXAMPLE", "zz11zz"),
             new MatchCandidate("CUS-000002", "Other", "Example", "ZZ1 1ZZ"),
             new MatchCandidate("CUS-000003", "Alex Sam", "Example", null)
         ]);
         var service = new CustomerService(repository.Object, new CustomerRegistrationService(), rules);
-        var result = await service.MatchesAsync(Broker, Request, CancellationToken.None);
+        var result = await service.FindMatchingCustomersAsync(Broker, Request, CancellationToken.None);
         Assert.Equal(AccessOutcome.Allowed, result.Outcome);
         Assert.Equal(expected, result.Data!.Length);
         Assert.Equal("CUS-000001", result.Data.First().Reference);
@@ -44,8 +44,8 @@ public sealed class CustomerMatchTests
         var service = new CustomerService(repository.Object, new CustomerRegistrationService(), new());
         var denied = Broker with { Profile = Broker.Profile with { BrokerageId = null } };
         var invalid = Request with { Postcode = " " };
-        Assert.Equal(AccessOutcome.Forbidden, (await service.MatchesAsync(denied, Request, default)).Outcome);
-        Assert.Equal(AccessOutcome.Invalid, (await service.MatchesAsync(Broker, invalid, default)).Outcome);
+        Assert.Equal(AccessOutcome.Forbidden, (await service.FindMatchingCustomersAsync(denied, Request, default)).Outcome);
+        Assert.Equal(AccessOutcome.Invalid, (await service.FindMatchingCustomersAsync(Broker, invalid, default)).Outcome);
         repository.VerifyNoOtherCalls();
     }
 

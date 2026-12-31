@@ -18,13 +18,13 @@ public sealed class CustomerRelationshipTests
         var first = new CustomerRelationship("CUS-A", "Alex Example", ["Life assured", "Policyholder"]);
         var second = new CustomerRelationship("CUS-B", "Sam Example", ["Life assured", "Policyholder", "Premium payer"]);
         var scope = new CustomerFilter(null, null);
-        repository.Setup(r => r.RelationshipsAsync(scope, first.Reference, CancellationToken.None))
+        repository.Setup(r => r.FetchRelationshipsAsync(scope, first.Reference, CancellationToken.None))
             .ReturnsAsync([second]);
-        repository.Setup(r => r.RelationshipsAsync(scope, second.Reference, CancellationToken.None))
+        repository.Setup(r => r.FetchRelationshipsAsync(scope, second.Reference, CancellationToken.None))
             .ReturnsAsync([first]);
 
-        var fromFirst = await Service.RelationshipsAsync(Staff, first.Reference, CancellationToken.None);
-        var fromSecond = await Service.RelationshipsAsync(Staff, second.Reference, CancellationToken.None);
+        var fromFirst = await Service.FetchRelationshipsAsync(Staff, first.Reference, CancellationToken.None);
+        var fromSecond = await Service.FetchRelationshipsAsync(Staff, second.Reference, CancellationToken.None);
         Assert.Equal(second, Assert.Single(fromFirst.Data!));
         Assert.Equal(first, Assert.Single(fromSecond.Data!));
         repository.VerifyAll();
@@ -39,14 +39,14 @@ public sealed class CustomerRelationshipTests
             viewAll ? ["customers.fetch", "brokerage.viewAll"] : ["customers.fetch"], "brokerage-a"));
         var scope = new CustomerFilter("brokerage-a", viewAll ? null : broker.Subject);
         using var source = new CancellationTokenSource();
-        repository.Setup(r => r.RelationshipsAsync(scope, "visible", source.Token)).ReturnsAsync([]);
-        repository.Setup(r => r.RelationshipsAsync(scope, "hidden", source.Token))
+        repository.Setup(r => r.FetchRelationshipsAsync(scope, "visible", source.Token)).ReturnsAsync([]);
+        repository.Setup(r => r.FetchRelationshipsAsync(scope, "hidden", source.Token))
             .ReturnsAsync((CustomerRelationship[]?)null);
 
-        var visible = await Service.RelationshipsAsync(broker, "visible", source.Token);
+        var visible = await Service.FetchRelationshipsAsync(broker, "visible", source.Token);
         Assert.Equal(AccessOutcome.Allowed, visible.Outcome);
         Assert.Empty(visible.Data!);
-        var hidden = await Service.RelationshipsAsync(broker, "hidden", source.Token);
+        var hidden = await Service.FetchRelationshipsAsync(broker, "hidden", source.Token);
         Assert.Equal(AccessOutcome.Missing, hidden.Outcome);
         Assert.Null(hidden.Data);
         repository.VerifyAll();
@@ -59,7 +59,7 @@ public sealed class CustomerRelationshipTests
         var invalid = Staff with { Profile = Staff.Profile with { Roles = ["Broker"] } };
         foreach (var actor in new[] { editOnly, invalid })
         {
-            var result = await Service.RelationshipsAsync(actor, "CUS-A", CancellationToken.None);
+            var result = await Service.FetchRelationshipsAsync(actor, "CUS-A", CancellationToken.None);
             Assert.Equal(AccessOutcome.Forbidden, result.Outcome);
             Assert.Null(result.Data);
         }

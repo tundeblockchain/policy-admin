@@ -10,7 +10,7 @@ internal sealed class MergeProcedures(NpgsqlTransaction transaction, Cancellatio
     private CommandDefinition Call(string name, object parameters) =>
         new(name, parameters, transaction, commandType: CommandType.StoredProcedure, cancellationToken: token);
 
-    public CommandDefinition Fetch(string[]? references, long? id)
+    public CommandDefinition BuildFetchMergeStateCommand(string[]? references, long? id)
     {
         var parameters = new DynamicParameters(new { refs = references, proposal_id = id });
         parameters.Add("proposals", direction: ParameterDirection.Output);
@@ -18,7 +18,7 @@ internal sealed class MergeProcedures(NpgsqlTransaction transaction, Cancellatio
         return Call("pas.\"CustomerMerge_f\"", parameters);
     }
 
-    public CommandDefinition Save(MergeCommand command)
+    public CommandDefinition BuildSaveMergeCommand(MergeCommand command)
     {
         var row = command.Row;
         var request = Guid.NewGuid().ToString("N");

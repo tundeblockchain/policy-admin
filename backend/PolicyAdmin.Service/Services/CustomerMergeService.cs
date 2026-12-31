@@ -11,7 +11,7 @@ internal sealed class CustomerMergeService(ICustomerMergeRepository repository) 
         survivor != duplicate && !string.IsNullOrWhiteSpace(survivor) && !string.IsNullOrWhiteSpace(duplicate)
         && !survivor.Any(char.IsControl) && !duplicate.Any(char.IsControl);
 
-    public async Task<AccessResult<MergeComparison>> CompareAsync(AccessActor actor, string survivor, string duplicate,
+    public async Task<AccessResult<MergeComparison>> CompareCustomersAsync(AccessActor actor, string survivor, string duplicate,
         CancellationToken token)
     {
         if (!MergePolicy.Allowed(actor, true))
@@ -19,19 +19,19 @@ internal sealed class CustomerMergeService(ICustomerMergeRepository repository) 
         if (!Pair(survivor, duplicate))
             return new(AccessOutcome.Invalid);
 
-        var state = await repository.ReadAsync([survivor, duplicate], token);
+        var state = await repository.FetchMergeStateAsync([survivor, duplicate], token);
         if (MergePolicy.Authorize(state, actor.Subject, true) is null)
             return new(AccessOutcome.Forbidden);
 
         return MergePolicy.Compare(state, survivor, duplicate);
     }
 
-    public async Task<AccessResult<MergeReview[]>> PendingAsync(AccessActor actor, CancellationToken token)
+    public async Task<AccessResult<MergeReview[]>> FetchPendingMergesAsync(AccessActor actor, CancellationToken token)
     {
         if (!MergePolicy.Allowed(actor, false))
             return new(AccessOutcome.Forbidden);
 
-        var state = await repository.ReadAsync(null, token);
+        var state = await repository.FetchMergeStateAsync(null, token);
         var checker = MergePolicy.Authorize(state, actor.Subject, false);
         if (checker is null)
             return new(AccessOutcome.Forbidden);
@@ -45,7 +45,7 @@ internal sealed class CustomerMergeService(ICustomerMergeRepository repository) 
         }).ToArray());
     }
 
-    public Task<AccessOutcome> ProposeAsync(AccessActor actor, MergeProposal proposal, CancellationToken token)
+    public Task<AccessOutcome> ProposeMergeAsync(AccessActor actor, MergeProposal proposal, CancellationToken token)
     {
         if (!MergePolicy.Allowed(actor, true))
             return Task.FromResult(AccessOutcome.Forbidden);
@@ -53,7 +53,7 @@ internal sealed class CustomerMergeService(ICustomerMergeRepository repository) 
         if (!Pair(survivor, duplicate) || choices is null)
             return Task.FromResult(AccessOutcome.Invalid);
 
-        return repository.WriteAsync([survivor, duplicate], null, state =>
+        return repository.SaveMergeChangesAsync([survivor, duplicate], null, state =>
         {
             var maker = MergePolicy.Authorize(state, actor.Subject, true);
             if (maker is null)
@@ -76,7 +76,7 @@ internal sealed class CustomerMergeService(ICustomerMergeRepository repository) 
         }, token);
     }
 
-    public Task<AccessOutcome> DecideAsync(AccessActor actor, long id, MergeDecision decision, bool approve,
+    public Task<AccessOutcome> RecordMergeDecisionAsync(AccessActor actor, long id, MergeDecision decision, bool approve,
         CancellationToken token)
     {
         if (!MergePolicy.Allowed(actor, false))
@@ -84,7 +84,7 @@ internal sealed class CustomerMergeService(ICustomerMergeRepository repository) 
         if ((!approve && string.IsNullOrWhiteSpace(decision.Reason)) || decision.Reason?.Any(char.IsControl) == true)
             return Task.FromResult(AccessOutcome.Invalid);
 
-        return repository.WriteAsync(null, id, state =>
+        return repository.SaveMergeChangesAsync(null, id, state =>
         {
             var checker = MergePolicy.Authorize(state, actor.Subject, false);
             if (checker is null)

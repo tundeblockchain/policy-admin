@@ -21,7 +21,7 @@ public sealed class CustomerAccessTests
     {
         var repository = new Mock<ICustomerRepository>(MockBehavior.Strict);
         var service = new CustomerService(repository.Object, new CustomerRegistrationService(), new());
-        var result = await service.MoveAsync(Staff(grant), "CUS-000001", Request, CancellationToken.None);
+        var result = await service.ChangeAddressAsync(Staff(grant), "CUS-000001", Request, CancellationToken.None);
         Assert.Equal(AccessOutcome.Forbidden, result);
         repository.VerifyNoOtherCalls();
     }
@@ -35,13 +35,13 @@ public sealed class CustomerAccessTests
             [new ManagedUser("staff", "staff@example.test", "Taylor", ["Staff"], null, true, 1)],
             [new ManagedRole("Staff", [remaining], 2)]);
         var repository = new Mock<ICustomerRepository>(MockBehavior.Strict);
-        repository.Setup(r => r.MoveAsync(It.IsAny<Func<AccessSnapshot, string?>>(), "CUS-000001",
+        repository.Setup(r => r.ChangeAddressAsync(It.IsAny<Func<AccessSnapshot, string?>>(), "CUS-000001",
                 It.IsAny<Func<CustomerAddress[], string, AddressAmendment?>>(), CancellationToken.None))
             .Returns((Func<AccessSnapshot, string?> authorize, string reference,
                 Func<CustomerAddress[], string, AddressAmendment?> amend, CancellationToken token) =>
                 Task.FromResult(authorize(snapshot) is null ? AccessOutcome.Forbidden : AccessOutcome.Allowed));
         var service = new CustomerService(repository.Object, new CustomerRegistrationService(), new());
-        var result = await service.MoveAsync(Staff("customers.fetch", "customers.edit"), "CUS-000001",
+        var result = await service.ChangeAddressAsync(Staff("customers.fetch", "customers.edit"), "CUS-000001",
             Request, CancellationToken.None);
         Assert.Equal(AccessOutcome.Forbidden, result);
         repository.VerifyAll();

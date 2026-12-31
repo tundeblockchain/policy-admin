@@ -18,7 +18,7 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         return parameters;
     }
 
-    public CommandDefinition Search(CustomerFilter filter, string search)
+    public CommandDefinition BuildSearchCommand(CustomerFilter filter, string search)
     {
         var parameters = Scope(filter);
         parameters.Add("search_text", search);
@@ -26,7 +26,7 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         return Call("pas.\"CustomerSearch_f\"", parameters);
     }
 
-    public CommandDefinition Candidates(MatchFilter filter)
+    public CommandDefinition BuildFetchMatchCandidatesCommand(MatchFilter filter)
     {
         var parameters = Scope(filter.Scope);
         parameters.Add("birth_date", filter.BirthDate?.ToDateTime(TimeOnly.MinValue), DbType.Date);
@@ -36,7 +36,7 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         return Call("pas.\"CustomerMatches_f\"", parameters);
     }
 
-    public CommandDefinition Fetch(CustomerFilter filter, string reference)
+    public CommandDefinition BuildFetchCustomerCommand(CustomerFilter filter, string reference)
     {
         var parameters = Scope(filter);
         parameters.Add("customer_reference", reference);
@@ -45,7 +45,7 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         return Call("pas.\"Customer_f\"", parameters);
     }
 
-    public CommandDefinition Relationships(CustomerFilter filter, string reference)
+    public CommandDefinition BuildFetchRelationshipsCommand(CustomerFilter filter, string reference)
     {
         var parameters = Scope(filter);
         parameters.Add("customer_reference", reference);
@@ -54,14 +54,14 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         return Call("pas.\"CustomerRelationship_f\"", parameters);
     }
 
-    public CommandDefinition Allocate()
+    public CommandDefinition BuildAllocateReferenceCommand()
     {
         var parameters = new DynamicParameters();
         parameters.Add("allocated_number", direction: ParameterDirection.Output);
         return Call("pas.\"CustomerNumber_f\"", parameters);
     }
 
-    public CommandDefinition Register(IndividualCustomer customer, string actor)
+    public CommandDefinition BuildRegisterCommand(IndividualCustomer customer, string actor)
     {
         var (personal, employment, contact) = customer.Details;
         var parameters = new DynamicParameters(new
@@ -93,7 +93,7 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         return Call("pas.\"Customer_u\"", parameters);
     }
 
-    public CommandDefinition Address(CustomerAddress row, string actor, DateOnly? previousStart)
+    public CommandDefinition BuildSaveAddressCommand(CustomerAddress row, string actor, DateOnly? previousStart)
     {
         var parameters = new DynamicParameters(new
         {

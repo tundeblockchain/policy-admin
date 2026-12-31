@@ -8,16 +8,16 @@ namespace PolicyAdmin.Repository.Repositories;
 
 internal sealed class CustomerMergeRepository(Lazy<NpgsqlDataSource> source) : ICustomerMergeRepository
 {
-    public async Task<MergeState> ReadAsync(string[]? references, CancellationToken token)
+    public async Task<MergeState> FetchMergeStateAsync(string[]? references, CancellationToken token)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        var state = await Snapshot(db, tx, references, null, token);
+        var state = await FetchMergeSnapshotAsync(db, tx, references, null, token);
         await tx.CommitAsync(token);
         return state;
     }
 
-    public async Task<AccessOutcome> WriteAsync(string[]? references, long? id,
+    public async Task<AccessOutcome> SaveMergeChangesAsync(string[]? references, long? id,
         Func<MergeState, AccessResult<MergeCommand>> validate, CancellationToken token)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
@@ -27,7 +27,7 @@ internal sealed class CustomerMergeRepository(Lazy<NpgsqlDataSource> source) : I
         var calls = new MergeProcedures(tx, token);
         if (references is null)
         {
-            var (proposals, _) = await Metadata(db, tx, calls.Fetch(null, id), token);
+            var (proposals, _) = await FetchMergeMetadataAsync(db, tx, calls.BuildFetchMergeStateCommand(null, id), token);
             if (proposals.SingleOrDefault() is not { } pending)
                 return AccessOutcome.Missing;
 
@@ -38,14 +38,14 @@ internal sealed class CustomerMergeRepository(Lazy<NpgsqlDataSource> source) : I
             await db.ExecuteAsync(new CommandDefinition(CustomerRepository.LockCustomer,
                 new { reference }, tx, cancellationToken: token));
 
-        var state = await Snapshot(db, tx, id is null ? references : null, id, token);
+        var state = await FetchMergeSnapshotAsync(db, tx, id is null ? references : null, id, token);
         var result = validate(state);
         if (result.Outcome != AccessOutcome.Allowed)
             return result.Outcome;
 
         try
         {
-            await db.ExecuteAsync(calls.Save(result.Data!));
+            await db.ExecuteAsync(calls.BuildSaveMergeCommand(result.Data!));
             await tx.CommitAsync(token);
             return AccessOutcome.Allowed;
         }
@@ -56,23 +56,23 @@ internal sealed class CustomerMergeRepository(Lazy<NpgsqlDataSource> source) : I
         }
     }
 
-    private static async Task<MergeState> Snapshot(NpgsqlConnection db, NpgsqlTransaction tx,
+    private static async Task<MergeState> FetchMergeSnapshotAsync(NpgsqlConnection db, NpgsqlTransaction tx,
         string[]? references, long? id, CancellationToken token)
     {
         var access = await AccessRepository.Snapshot(db, tx, token);
-        var fetch = new MergeProcedures(tx, token).Fetch(references, id);
-        var (proposals, customers) = await Metadata(db, tx, fetch, token);
+        var fetch = new MergeProcedures(tx, token).BuildFetchMergeStateCommand(references, id);
+        var (proposals, customers) = await FetchMergeMetadataAsync(db, tx, fetch, token);
         var records = new Dictionary<string, CustomerRecord>();
         foreach (var customer in customers)
         {
-            var record = await CustomerRepository.Fetch(db, tx, new(null, null), customer.Reference, token);
+            var record = await CustomerRepository.FetchCustomerInTransactionAsync(db, tx, new(null, null), customer.Reference, token);
             if (record?.Reference == customer.Reference)
                 records.Add(customer.Reference, record);
         }
         return new(access, proposals, customers.ToDictionary(row => row.Reference), records);
     }
 
-    private static async Task<(MergeRow[], MergeCustomer[])> Metadata(NpgsqlConnection db,
+    private static async Task<(MergeRow[], MergeCustomer[])> FetchMergeMetadataAsync(NpgsqlConnection db,
         NpgsqlTransaction tx, CommandDefinition fetch, CancellationToken token)
     {
         await db.ExecuteAsync(fetch);

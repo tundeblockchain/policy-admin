@@ -36,7 +36,7 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
         return new(AccessOutcome.Allowed, await repository.SearchAsync(scope, search?.Trim() ?? "", token));
     }
 
-    public async Task<AccessResult<CustomerSummary[]>> MatchesAsync(AccessActor actor, CustomerMatch request,
+    public async Task<AccessResult<CustomerSummary[]>> FindMatchingCustomersAsync(AccessActor actor, CustomerMatch request,
         CancellationToken token)
     {
         var scope = Scope(actor);
@@ -46,7 +46,7 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
             request.DateOfBirth == default || request.EffectiveFrom == default)
             return new(AccessOutcome.Invalid);
 
-        var candidates = await repository.CandidatesAsync(matching.Filter(scope, request), token);
+        var candidates = await repository.FetchMatchCandidatesAsync(matching.Filter(scope, request), token);
         return new(AccessOutcome.Allowed, candidates.Where(row => matching.Matches(request, row))
             .Select(row => new CustomerSummary(row.Reference, row.GivenNames, row.Surname)).ToArray());
     }
@@ -61,14 +61,14 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
         return customer is null ? new(AccessOutcome.Missing) : new(AccessOutcome.Allowed, customer);
     }
 
-    public async Task<AccessResult<CustomerRelationship[]>> RelationshipsAsync(
+    public async Task<AccessResult<CustomerRelationship[]>> FetchRelationshipsAsync(
         AccessActor actor, string reference, CancellationToken token)
     {
         var scope = Scope(actor);
         if (scope is null)
             return new(AccessOutcome.Forbidden);
 
-        var related = await repository.RelationshipsAsync(scope, reference, token);
+        var related = await repository.FetchRelationshipsAsync(scope, reference, token);
         return related is null ? new(AccessOutcome.Missing) : new(AccessOutcome.Allowed, related);
     }
 
@@ -100,14 +100,14 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
             }, token);
     }
 
-    public Task<AccessOutcome> MoveAsync(AccessActor actor, string reference, AddressRequest request, CancellationToken token)
+    public Task<AccessOutcome> ChangeAddressAsync(AccessActor actor, string reference, AddressRequest request, CancellationToken token)
     {
         if (!CanEdit(actor))
             return Task.FromResult(AccessOutcome.Forbidden);
         if (!ValidAddress(request.Address, request.EffectiveFrom))
             return Task.FromResult(AccessOutcome.Invalid);
 
-        return repository.MoveAsync(snapshot => Editor(snapshot, actor), reference, (addresses, editor) =>
+        return repository.ChangeAddressAsync(snapshot => Editor(snapshot, actor), reference, (addresses, editor) =>
         {
             var prior = addresses.SingleOrDefault(a => a.Use == AddressUse.Residential &&
                 a.EffectiveFrom < request.EffectiveFrom &&

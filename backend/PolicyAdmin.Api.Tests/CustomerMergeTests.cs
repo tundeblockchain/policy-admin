@@ -64,12 +64,12 @@ public sealed class CustomerMergeTests
                 break;
         }
         var repository = new Mock<ICustomerMergeRepository>(MockBehavior.Strict);
-        repository.Setup(r => r.WriteAsync(null, row.Id,
+        repository.Setup(r => r.SaveMergeChangesAsync(null, row.Id,
                 It.IsAny<Func<MergeState, AccessResult<MergeCommand>>>(), CancellationToken.None))
             .Returns((string[]? references, long? id, Func<MergeState, AccessResult<MergeCommand>> validate,
                 CancellationToken token) => Task.FromResult(validate(state).Outcome));
         var service = new CustomerMergeService(repository.Object);
-        Assert.Equal(expected, await service.DecideAsync(Checker, row.Id, new("4", null), true, default));
+        Assert.Equal(expected, await service.RecordMergeDecisionAsync(Checker, row.Id, new("4", null), true, default));
         repository.VerifyAll();
     }
 
