@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { expect, it, vi } from 'vitest'
@@ -59,6 +59,25 @@ it('shows the submitted questions and rules and refreshes after independent appr
   )
   expect(await screen.findByText('Published')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+})
+it('shows the same compact references in the review card and decision dialog', async () => {
+  const productVersionId = '12345678-1234-4000-8000-000000000001'
+  const questionnaireVersionId = '22345678-1234-4000-8000-000000000002'
+  const ruleVersionId = '32345678-1234-4000-8000-000000000003'
+  const questionnaire = { ...pending.questionnaire, productVersionId, questionnaireVersionId }
+  const ruleVersion = { ...pending.ruleVersion, questionnaireVersionId, ruleVersionId }
+  const { user } = setup(grants, null, [{ ...pending, questionnaire, ruleVersion }])
+  const card = await screen.findByRole('article')
+  await user.click(button('Approve'))
+  const dialog = screen.getByRole('dialog')
+  for (const prefix of ['PRD', 'QST', 'RUL']) {
+    const label = within(card).getByText(new RegExp(prefix + '-[A-Z0-9]+$'))
+    expect(within(dialog).getByText(label.textContent ?? '')).toBeVisible()
+  }
+  for (const id of [productVersionId, questionnaireVersionId, ruleVersionId]) {
+    expect(card).not.toHaveTextContent(id)
+    expect(dialog).not.toHaveTextContent(id)
+  }
 })
 it('explains default referral for an empty rule set without blocking other requests', async () => {
   const empty = { ...pending.ruleVersion, ruleVersionId: 'no-rules', rules: [] }

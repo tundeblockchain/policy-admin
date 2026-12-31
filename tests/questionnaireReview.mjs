@@ -32,9 +32,11 @@ async function check(page, rules, reject) {
 }
 
 export async function reviewQuestionnaire(page, step, product, version, rules) {
+  const label = await page.getByRole('combobox', { name: 'Rule version' }).locator('option:checked').innerText()
+  expect(label).toMatch(/^RUL-[A-Z0-9]+$/)
   step('submit linked versions and reject as an independent reviewer')
   await submit(page)
-  await check(page, rules, true)
+  await check(page, label, true)
   await expect(page.getByText('Rejected', { exact: true })).toBeVisible()
 
   step('return to the rejected pair and submit a new attempt')
@@ -47,7 +49,7 @@ export async function reviewQuestionnaire(page, step, product, version, rules) {
   await submit(page)
 
   step('publish independently and preserve the earlier rejection on reload')
-  await check(page, rules, false)
+  await check(page, label, false)
   await page.reload()
   await expect(page.getByText('Published', { exact: true })).toBeVisible()
   await expect(page.getByText('Rejected', { exact: true })).toBeVisible()

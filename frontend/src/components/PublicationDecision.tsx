@@ -11,6 +11,7 @@ import {
   Typography,
 } from '@mui/material'
 import { labels } from '../api/approvalActions'
+import { QuestionnaireReferences } from './QuestionnaireReferences'
 import type { Review, Command } from '../api/publications'
 import { formatDate } from '../utils/productForm'
 import type { Decision } from '../api/publicationClient'
@@ -50,8 +51,7 @@ export function PublicationDecision({ row, action, busy, failure, cancel, save }
           <Stack spacing={2} sx={{ pt: 1, overflowWrap: 'anywhere' }}>
             {row.kind === 'Questionnaire' ? (
               <>
-                <Typography>Questionnaire version {row.questionnaire.questionnaireVersionId}</Typography>
-                <Typography>Rule version {row.ruleVersion.ruleVersionId}</Typography>
+                <QuestionnaireReferences row={row} />
                 {action === 'approve' && (
                   <Alert severity="info">Approval publishes these two saved versions together.</Alert>
                 )}

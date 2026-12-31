@@ -1,5 +1,6 @@
 import { Box, Chip, Stack, Typography } from '@mui/material'
 import type { Simulation } from '../api/questionnaires'
+import { reference } from '../utils/questionnaireReferences'
 export function SimulationHistory({ items }: { items: Simulation[] }) {
   return (
     <Stack spacing={2}>
@@ -16,7 +17,7 @@ export function SimulationHistory({ items }: { items: Simulation[] }) {
           </Box>
           <Typography>Matched rules · {item.matchedRuleCodes.join(', ') || 'None'}</Typography>
           <Typography>
-            Saved by {item.changedBy} · {item.simulationId}
+            Saved by {item.changedBy} · {reference('SIM', item.simulationId)}
           </Typography>
           {item.answers.map((a) => (
             <Typography key={JSON.stringify([a.fieldCode, a.occurrence])}>

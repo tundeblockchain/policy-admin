@@ -4,6 +4,7 @@ import { useConfiguration } from '../state/useConfiguration'
 import { QuestionSelect } from '../components/QuestionSelect'
 import { gradients } from '../styles/theme'
 import { formatDate } from '../utils/productForm'
+import { reference } from '../utils/questionnaireReferences'
 import { QuestionnaireWorkspace, type WorkspaceProps } from './QuestionnaireWorkspace'
 
 export function Questionnaires({ client, ...approval }: Omit<WorkspaceProps, 'product'>) {
@@ -31,7 +32,8 @@ export function Questionnaires({ client, ...approval }: Omit<WorkspaceProps, 'pr
           label="Product version"
           options={data.versions.map((v) => ({
             value: v.productVersionId,
-            label: formatDate(v.effectiveFrom) + ' · ' + v.status + ' · ' + v.productVersionId,
+            label:
+              formatDate(v.effectiveFrom) + ' · ' + v.status + ' · ' + reference('PRD', v.productVersionId),
           }))}
           value={product}
           change={select}

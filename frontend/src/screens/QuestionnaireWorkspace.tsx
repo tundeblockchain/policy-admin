@@ -1,4 +1,5 @@
 import { useQuestionnaire } from '../state/useQuestionnaire'
+import { questionnaireOption, ruleOption } from '../utils/questionnaireReferences'
 import { Alert, Button, Stack, Paper, Typography } from '@mui/material'
 import type { QuestionnaireClient } from '../api/questionnaireClient'
 import type { QuestionnairePublicationClient } from '../api/questionnairePublicationClient'
@@ -79,10 +80,7 @@ export function QuestionnaireWorkspace({ client, product, approvals, canSubmit }
                 {data.questionnaires.length ? (
                   <QuestionSelect
                     label="Questionnaire version"
-                    options={data.questionnaires.map((q) => ({
-                      value: q.questionnaireVersionId,
-                      label: (q.fields[0]?.label ?? '') + ' · ' + q.questionnaireVersionId,
-                    }))}
+                    options={data.questionnaires.map(questionnaireOption)}
                     value={questionnaireId}
                     change={(id) => {
                       reset()
@@ -99,7 +97,7 @@ export function QuestionnaireWorkspace({ client, product, approvals, canSubmit }
                     {versions.length > 0 && (
                       <QuestionSelect
                         label="Rule version"
-                        options={versions.map((r) => r.ruleVersionId)}
+                        options={versions.map(ruleOption)}
                         value={ruleId}
                         change={(id) => {
                           reset()
