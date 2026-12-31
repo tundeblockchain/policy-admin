@@ -26,8 +26,16 @@ export function QuestionPreview({ client, product, questionnaire, rules, save }:
   const [answers, setAnswers] = useState<Answer[]>([])
   const [dirty, setDirty] = useState(false)
   function refresh(current: Answer[]) {
+    const counts = new Map(current.map((answer) => [answer.fieldCode, answer.values[0]]))
+    const parents = new Map(fields.map((field) => [field.code, field.parentCode]))
+    const submitted = current.filter((answer) => {
+      const parent = parents.get(answer.fieldCode)
+      if (!parent) return true
+      const count = counts.get(parent) ?? '0'
+      return /^\d+$/.test(count) && answer.occurrence <= Number(count)
+    })
     void run(
-      (signal) => client.preview(product, questionnaireVersionId, current, signal),
+      (signal) => client.preview(product, questionnaireVersionId, submitted, signal),
       (next) => {
         if (!next.visible.length && next.issues.length) {
           setData((previous) => (previous ? { ...previous, issues: next.issues } : next))
@@ -35,7 +43,13 @@ export function QuestionPreview({ client, product, questionnaire, rules, save }:
           return
         }
         setData(next)
-        if (next.visible.length) setAnswers(current.filter((a) => next.visible.some((v) => matches(a, v))))
+        const invalid = new Set(next.issues.map((issue) => issue.code))
+        setAnswers(
+          current.filter((answer) => {
+            const parent = parents.get(answer.fieldCode)
+            return (parent && invalid.has(parent)) || next.visible.some((v) => matches(answer, v))
+          }),
+        )
         setDirty(false)
       },
     )

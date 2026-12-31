@@ -30,6 +30,46 @@ const answers = [count, { ...child, values: ['Leeds'] }]
 const update = () => screen.getByRole('button', { name: 'Update preview' })
 const timeout = 20000
 
+it('retains rows across invalid input and shrinks a group in one preview', { timeout }, async () => {
+  const user = userEvent.setup()
+  const second = { ...child, occurrence: 2 }
+  const preview = vi
+    .fn()
+    .mockResolvedValueOnce({ visible: [root], answers: [], issues: [] })
+    .mockResolvedValueOnce({ visible: [root, child, second], answers: [], issues: [] })
+    .mockResolvedValueOnce({
+      visible: [root],
+      answers: [],
+      issues: [{ kind: 'InvalidAnswer', code: 'trip', occurrence: 0 }],
+    })
+    .mockResolvedValueOnce({ visible: [root, child], answers, issues: [] })
+  render(
+    <QuestionPreview
+      client={{ ...questionnaireClient(vi.fn()), preview }}
+      product="p"
+      questionnaire={form}
+      rules="r"
+      save={vi.fn()}
+    />,
+  )
+  const trips = await screen.findByLabelText(/Trips/)
+  await user.type(trips, '2')
+  await user.click(update())
+  await user.type(await screen.findByLabelText(/City · 1/), 'Leeds')
+  await user.type(screen.getByLabelText(/City · 2/), 'York')
+  await user.clear(trips)
+  await user.type(trips, 'x')
+  await user.click(update())
+  await screen.findByRole('alert')
+  await user.clear(trips)
+  await user.type(trips, '1')
+  await user.click(update())
+  expect(await screen.findByLabelText(/City · 1/)).toHaveValue('Leeds')
+  expect(screen.queryByLabelText(/City · 2/)).toBeNull()
+  expect(preview.mock.calls.at(-1)?.[2]).toEqual(expect.arrayContaining(answers))
+  expect(preview.mock.calls.at(-1)?.[2]).toHaveLength(2)
+})
+
 it('previews numbered groups and submits only server-validated answers', { timeout }, async () => {
   const user = userEvent.setup()
   const save = vi.fn()
