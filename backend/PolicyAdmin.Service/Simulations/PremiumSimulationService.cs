@@ -1,5 +1,6 @@
 using PolicyAdmin.Service.Interfaces;
 using PolicyAdmin.Service.Policies;
+using static PolicyAdmin.Service.Simulations.ExactPremiumMath;
 
 namespace PolicyAdmin.Service.Simulations;
 
@@ -57,11 +58,11 @@ internal sealed class PremiumSimulationService : IPremiumSimulationService
                 lines.Add(CalculateBenefit(terms, benefit.CoverGbp, rate));
             }
 
-            var subtotal = lines.Sum(line => line.TotalGbp) + formula.AnnualFeeGbp;
+            var subtotal = lines.Aggregate(formula.AnnualFeeGbp, (sum, line) => Add(sum, line.TotalGbp));
             var adjusted = Math.Max(formula.MinimumAnnualGbp, subtotal);
             var annual = decimal.Round(adjusted, GbpDecimalPlaces, formula.Rounding);
             var count = scenario.Frequency == PaymentFrequency.Monthly ? MonthlyInstalments : 1;
-            var regular = decimal.Round(adjusted / count, GbpDecimalPlaces, formula.Rounding);
+            var regular = RoundInstalment(adjusted, count, formula.Rounding);
             var last = annual - regular * (count - 1);
             if (last < 0)
                 return Block(SimulationFailure.NegativeLastInstalment);
@@ -70,7 +71,7 @@ internal sealed class PremiumSimulationService : IPremiumSimulationService
                 return Block(SimulationFailure.AmountOutOfRange);
 
             return new(formula.FormulaVersionId, rates.RateVersionId, null,
-                new(lines, formula.AnnualFeeGbp, adjusted - subtotal, annual, regular, last));
+                new(lines, formula.AnnualFeeGbp, Add(adjusted, -subtotal), annual, regular, last));
         }
         catch (OverflowException)
         {
@@ -80,16 +81,12 @@ internal sealed class PremiumSimulationService : IPremiumSimulationService
 
     private static BenefitBreakdown CalculateBenefit(BenefitFormula terms, decimal coverGbp, decimal rate)
     {
-        var premium = coverGbp / RateUnitGbp * rate * terms.RateMultiplier;
-        // A positive rate can underflow before later loading factors would make the charge material.
-        if (rate > 0 && premium == 0)
-            throw new OverflowException("Base premium is below decimal precision.");
-
-        var medical = premium * terms.MedicalLoadingPercent / PercentPerUnit;
-        var occupational = premium * terms.OccupationalLoadingPercent / PercentPerUnit;
-        var subtotal = premium + medical + occupational + terms.AnnualFeeGbp;
+        var premium = Multiply(Multiply(Divide(coverGbp, RateUnitGbp), rate), terms.RateMultiplier);
+        var medical = Divide(Multiply(premium, terms.MedicalLoadingPercent), PercentPerUnit);
+        var occupational = Divide(Multiply(premium, terms.OccupationalLoadingPercent), PercentPerUnit);
+        var subtotal = Add(Add(Add(premium, medical), occupational), terms.AnnualFeeGbp);
         var total = Math.Max(terms.MinimumAnnualGbp, subtotal);
         return new(terms.BenefitCode, rate, premium, medical, occupational, terms.AnnualFeeGbp,
-            total - subtotal, total);
+            Add(total, -subtotal), total);
     }
 }
