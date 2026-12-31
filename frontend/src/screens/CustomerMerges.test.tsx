@@ -95,7 +95,7 @@ it('allows an independent reviewer to approve the revision once', async () => {
 })
 it.each([review.comparison, null])('hides actions when the reviewer cannot decide', async (current) => {
   setup('review', { ...review, canDecide: false, comparison: current })
-  await screen.findByText(/Proposed by/)
+  await screen.findByRole('heading', { name: 'Merge #request · Proposed by Example maker' })
   expect(screen.queryByRole('button', { name: 'Approve merge' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Reject merge' })).toBeNull()
 })
