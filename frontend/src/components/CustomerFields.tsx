@@ -1,3 +1,4 @@
+import { PersonalSelect } from './PersonalSelect'
 import { Box, TextField, Typography } from '@mui/material'
 import { marketing } from '../api/customer'
 
@@ -22,13 +23,13 @@ export function PersonalFields() {
     <>
       <Typography variant="h2">Personal details</Typography>
       <Box sx={grid}>
-        <Field name="title" label="Title" />
+        <PersonalSelect name="title" label="Title" />
         <Field name="givenNames" label="Given names" />
         <Field name="surname" label="Surname" />
         <Field name="dateOfBirth" label="Date of birth" type="date" />
         <Field name="nationality" label="Nationality" />
-        <Field name="countryOfBirth" label="Country of birth" />
-        <Field name="countryOfResidence" label="Country of residence" />
+        <PersonalSelect name="countryOfBirth" label="Country of birth" />
+        <PersonalSelect name="countryOfResidence" label="Country of residence" />
       </Box>
       <Typography variant="h2">Employment</Typography>
       <Box sx={grid}>

@@ -48,7 +48,12 @@ export function CustomerMerges({ client, mode, back }: Props) {
       </Typography>
       {success ? (
         <Alert severity="success" role="status">
-          {success}
+          <Typography>{success}</Typography>
+          {proposing && (
+            <Typography>
+              An authorised colleague can review this request under Customers → Review merges.
+            </Typography>
+          )}
         </Alert>
       ) : proposing && client.propose ? (
         <Stack component={Paper} sx={{ p: 3 }} spacing={2}>
