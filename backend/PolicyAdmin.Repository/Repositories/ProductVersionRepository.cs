@@ -14,7 +14,7 @@ internal sealed class ProductVersionRepository(Lazy<NpgsqlDataSource> source) : 
         return await FetchVersionsAsync(db, null, token);
     }
 
-    private static async Task<ProductVersion[]> FetchVersionsAsync(NpgsqlConnection db, NpgsqlTransaction? tx,
+    internal static async Task<ProductVersion[]> FetchVersionsAsync(NpgsqlConnection db, NpgsqlTransaction? tx,
         CancellationToken token)
     {
         var parameters = new DynamicParameters();

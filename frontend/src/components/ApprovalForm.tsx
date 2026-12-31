@@ -56,11 +56,13 @@ export function ApprovalForm({ maximum, busy, submit }: Props) {
             if (isTransaction(e.target.value)) setTransaction(e.target.value)
           }}
         >
-          {Object.entries(transactions).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
+          {Object.entries(transactions)
+            .filter(([id]) => id !== 'RateChange' && id !== 'ProductPublication')
+            .map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
         </TextField>
         <TextField
           label="Description"

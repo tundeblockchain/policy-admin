@@ -1,7 +1,7 @@
 namespace PolicyAdmin.Repository.Models;
 
 public sealed record RateVersionSummary(Guid RateVersionId, Guid ProductVersionId, DateOnly EffectiveFrom,
-    DateOnly? EffectiveTo, string Status, int RowCount);
+    DateOnly? EffectiveTo, string Status, int RowCount, string? CreatedBy = null);
 
 public sealed record RateDraft(RateVersionSummary Version, RateEntry[] Entries);
 

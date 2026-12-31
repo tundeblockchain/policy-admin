@@ -135,4 +135,5 @@
       <sqlFile path="Schema/drop-RateVersion.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <include file="publication.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

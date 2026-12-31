@@ -7,7 +7,9 @@ import { RateFields } from '../components/RateFields'
 import { RateHistory, RateResults } from '../components/RateResults'
 import { gradients } from '../styles/theme'
 const initial = { productVersionId: '', effectiveFrom: '', effectiveTo: '', file: undefined }
-export function RateImports({ client }: { client: RateClient }) {
+import type { PublicationClient } from '../api/publicationClient'
+type Props = { client: RateClient; publications?: PublicationClient }
+export function RateImports({ client, publications }: Props) {
   const { mount, retry, data, setData, busy, run, failure, setFailure, reload } = useConfiguration(
     client.fetchRates,
   )
@@ -32,7 +34,7 @@ export function RateImports({ client }: { client: RateClient }) {
           effectiveTo: input.effectiveTo || null,
           status: 'Draft',
         }
-        setData({ ...data, rates: [rate, ...data.rates] })
+        setData((current) => current && { ...current, rates: [rate, ...current.rates] })
         setInput(initial)
         setFileKey(fileKey + 1)
       },
@@ -96,7 +98,21 @@ export function RateImports({ client }: { client: RateClient }) {
               </form>
             </Paper>
           )}
-          <RateHistory rates={data.rates} />
+          <RateHistory
+            rates={data.rates}
+            publications={publications}
+            submitted={(id) => {
+              setData(
+                (current) =>
+                  current && {
+                    ...current,
+                    rates: current.rates.map((rate) =>
+                      rate.rateVersionId === id ? { ...rate, status: 'Pending' } : rate,
+                    ),
+                  },
+              )
+            }}
+          />
         </>
       )}
     </Stack>

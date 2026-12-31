@@ -104,3 +104,13 @@ Apply the typed results changeset before starting the matching API. Restart the 
 ### Personal relationships
 
 Apply the personal relationship migration before restarting the API. One row stores both endpoints and a half-open business period. Effective end dates retain the row. Amendments archive the previous state, and the event identifies the replacement. The merge writer archives links and moves their endpoints in the same transaction as alias creation. Application writers take customer locks in ordinal reference order. Rollback refuses to remove populated personal relationship tables. Use forward repair or a tested restore after writes.
+
+### Product and rate publication
+
+Apply the publication changeset after the product and rate migrations. Restart the API to load the new composite type. ProductVersion_f and RateVersion_f retain their signatures and overlay the latest submission's status and exclusive end date. Original drafts, imported rates and creator metadata remain unchanged. Publication_f returns submitted attempts and a separate list of import creators, including unsubmitted imports.
+
+For writes acquire LockAccess before reading the access and version snapshots in a READ COMMITTED transaction. The .NET service decides authority, effective dates and predecessor closures. Publication_u accepts a null revision only for a new request ID. Updates require the current event ID and matching version IDs. The same event records the decision and any related interval changes, so identify a revision by its request ID and event ID together. A stale revision raises SQLSTATE 40001 and requires a fresh read before retrying.
+
+Use [the publication assertions](verify-publication.sql) only on a fresh disposable database. The script rolls back synthetic requests, decisions and audit entries. Migration rollback restores the previous readers only when the publication and archive tables are empty. After decisions have been recorded, use a forward repair or a tested backup restore.
+
+PublicationRates_f pages the immutable import by its existing unique key. The service supplies both version IDs and authorises the caller. A missing comparison key returns a null previous rate. Keep both IDs and filters fixed throughout an export. Unfiltered totals come from RateVersion, while filtered totals require a count per page. Large offsets require scanning earlier keys, so use larger batches for exports than for screen views.

@@ -14,13 +14,17 @@ function configuration(path: string, label: string, icon: typeof Layers, screen:
 }
 export function configurationRoutes(session: Extract<Session, { status: 'ready' }>) {
   const internal = session.brokerageId === null
+  const publications =
+    session.permissions.includes('approvals.fetch') && session.permissions.includes('approvals.submit')
+      ? session.publications
+      : undefined
   return [
     configuration(
       '/rates',
       'Rate imports',
       TableProperties,
       internal && session.permissions.includes('rates.manage') && session.rates && (
-        <RateImports client={session.rates} />
+        <RateImports client={session.rates} publications={publications} />
       ),
     ),
     configuration(
@@ -28,7 +32,7 @@ export function configurationRoutes(session: Extract<Session, { status: 'ready' 
       'Product versions',
       Layers,
       internal && session.permissions.includes('products.manage') && session.products && (
-        <ProductVersions client={session.products} />
+        <ProductVersions client={session.products} publications={publications} />
       ),
     ),
   ]

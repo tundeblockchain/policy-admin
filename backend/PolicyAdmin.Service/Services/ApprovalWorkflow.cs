@@ -33,7 +33,8 @@ internal sealed class ApprovalWorkflow(IAuthorityPolicy policy, DemoApprovals de
         return Propose(state, maker, id, input, null, null);
     }
 
-    public ApprovalDecision Change(ApprovalState state, string subject, ApprovalAction action, ApprovalChange change)
+    public ApprovalDecision Change(ApprovalState state, string subject, ApprovalAction action, ApprovalChange change,
+        bool allowReferredWithdrawal = false)
     {
         var actor = demo.Resolve(state.Access, subject);
         var user = AccessPolicy.AuthorizedActor(state.Access, subject, Permission(action));
@@ -52,7 +53,8 @@ internal sealed class ApprovalWorkflow(IAuthorityPolicy policy, DemoApprovals de
             return new(AccessOutcome.Invalid);
 
         var requiredStatus = action == ApprovalAction.Resubmit ? Referred : Pending;
-        if (row.Revision != change.Revision || row.Status != requiredStatus)
+        var referredWithdrawal = allowReferredWithdrawal && action == ApprovalAction.Withdraw && row.Status == Referred;
+        if (row.Revision != change.Revision || (row.Status != requiredStatus && !referredWithdrawal))
             return new(AccessOutcome.Conflict);
 
         var reason = IsBlank(change.Reason) ? null : change.Reason.Trim();
