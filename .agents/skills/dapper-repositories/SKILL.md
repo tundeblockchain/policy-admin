@@ -9,6 +9,8 @@ Bind parameters and map named columns. Share the Npgsql transaction across relat
 
 Keep persistence models, repository interfaces and concrete implementations separate. Prefer typed result columns over serialised payloads. Match argument names and types exactly to the database contract. Verify output mapping, empty rows, arrays, nullable values and cancellation against the real provider.
 
+Name methods with a precise action verb and the object it acts on. Use the Async suffix for asynchronous methods. Use `FetchRelationshipsAsync` for a read and `BuildFetchRelationshipsCommand` for a helper that only builds the command. Preserve the stored procedure contract. Update interfaces, implementations, callers and mocks together.
+
 ## Verification and handoff
 
 Verify null mapping, rollback and competing writes on disposable PostgreSQL.
