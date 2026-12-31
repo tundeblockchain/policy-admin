@@ -21,10 +21,19 @@ public sealed class CustomersController(ICustomerService service) : ControllerBa
         return result.Outcome == AccessOutcome.Allowed ? Ok(result.Data) : Respond(result.Outcome);
     }
 
+    [HttpPost("matches")]
+    public async Task<IActionResult> Matches(CustomerMatch request, CancellationToken token)
+    {
+        var result = await service.MatchesAsync(Actor, request, token);
+        return result.Outcome == AccessOutcome.Allowed ? Ok(result.Data) : Respond(result.Outcome);
+    }
+
     [HttpGet("{reference}")]
     public async Task<IActionResult> Fetch(string reference, CancellationToken token)
     {
         var result = await service.FetchAsync(Actor, reference, token);
+        if (result.Data is { } record && record.Reference != reference)
+            Response.Headers.ContentLocation = $"/api/customers/{record.Reference}";
         return result.Outcome == AccessOutcome.Allowed ? Ok(result.Data) : Respond(result.Outcome);
     }
 

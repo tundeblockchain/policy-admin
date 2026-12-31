@@ -11,6 +11,14 @@ import {
   type Summary,
 } from './customer'
 
+type MatchRequest = {
+  givenNames: string
+  surname: string
+  dateOfBirth: string
+  postcode: string
+  effectiveFrom: string
+}
+
 export class CustomerError extends Error {
   constructor(readonly status: number) {
     super('Customer request failed')
@@ -32,7 +40,8 @@ export function customerClient(
     route: string,
     signal: AbortSignal,
     status: number,
-    body?: Registration | Move,
+    body?: Registration | Move | MatchRequest,
+    expectedReference?: string,
   ): Promise<unknown> {
     const combined = AbortSignal.any([session, signal, AbortSignal.timeout(15000)])
     for (const fresh of [false, true]) {
@@ -60,6 +69,13 @@ export function customerClient(
       if (status === 204) return
       const data: unknown = await response.json()
       combined.throwIfAborted()
+      if (
+        expectedReference &&
+        hasReference(data) &&
+        expectedReference !== data.reference &&
+        response.headers.get('Content-Location') !== '/api/customers/' + data.reference
+      )
+        throw new CustomerError(502)
       return data
     }
     expire()
@@ -72,8 +88,13 @@ export function customerClient(
       return data
     },
     async get(reference: string, signal: AbortSignal) {
-      const data = await request(path(reference), signal, 200)
-      if (!isCustomer(data, reference)) throw new CustomerError(502)
+      const data = await request(path(reference), signal, 200, undefined, reference)
+      if (!hasReference(data) || !isCustomer(data, data.reference)) throw new CustomerError(502)
+      return data
+    },
+    async matches(candidate: MatchRequest): Promise<Summary[]> {
+      const data = await request('/matches', session, 200, candidate)
+      if (!Array.isArray(data) || !data.every(isSummary)) throw new CustomerError(502)
       return data
     },
     async relationships(reference: string, signal: AbortSignal): Promise<Relationship[]> {

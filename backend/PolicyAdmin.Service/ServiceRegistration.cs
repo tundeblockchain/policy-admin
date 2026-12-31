@@ -15,6 +15,7 @@ public static class ServiceRegistration
         services.AddScoped<IAuthorityPolicy, AuthorityPolicy>();
         services.AddScoped<IApprovalService, ApprovalService>();
         services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<ICustomerMergeService, CustomerMergeService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IReadinessService, ReadinessService>();
         services.AddScoped<IAdministrationService, AdministrationService>();

@@ -86,4 +86,5 @@
       <sqlFile path="Schema/drop-customer-relationships.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <include file="customer-merge.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

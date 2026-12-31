@@ -24,6 +24,9 @@ public static class ProfileAccess
                 options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter<AddressSource>());
             });
         builder.Services.AddPolicyAdminServices();
+        var matching = builder.Configuration.GetSection("CustomerMatching").Get<CustomerMatching>() ?? new();
+        matching.Validate();
+        builder.Services.AddSingleton(matching);
         var approvals = new DemoApprovals();
         if (identity.Emulated && builder.Configuration.GetSection("DemoApprovals").Exists())
         {
@@ -40,7 +43,7 @@ public static class ProfileAccess
             throw new InvalidOperationException("Configure explicit frontend origins.");
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
             policy.WithOrigins(origins).WithMethods("GET", "POST", "PUT").WithHeaders("Authorization", "Content-Type")
-                .WithExposedHeaders(ApprovalsController.MaximumHeader)));
+                .WithExposedHeaders(ApprovalsController.MaximumHeader, "Content-Location")));
     }
 
     public static void MapProfileAccess(this WebApplication app)

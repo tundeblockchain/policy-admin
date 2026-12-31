@@ -8,6 +8,9 @@ namespace PolicyAdmin.Repository.Repositories;
 
 internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICustomerRepository
 {
+    // Namespace 28 is shared by customer moves, relationships and merges.
+    internal const string LockCustomer = "SELECT pg_advisory_xact_lock(28, hashtext(@reference))";
+
     public async Task<CustomerSummary[]> SearchAsync(CustomerFilter filter, string search, CancellationToken token)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
@@ -35,6 +38,17 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         return rows.ToArray();
     }
 
+    public async Task<MatchCandidate[]> CandidatesAsync(MatchFilter filter, CancellationToken token)
+    {
+        await using var db = await source.Value.OpenConnectionAsync(token);
+        await using var tx = await db.BeginTransactionAsync(token);
+        await db.ExecuteAsync(new CustomerProcedures(tx, token).Candidates(filter));
+        var rows = await db.QueryAsync<MatchCandidate>(new CommandDefinition(
+            "FETCH ALL FROM customer_candidates", transaction: tx, cancellationToken: token));
+        await tx.CommitAsync(token);
+        return rows.ToArray();
+    }
+
     public async Task<CustomerRecord?> FetchAsync(CustomerFilter filter, string reference, CancellationToken token)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
@@ -44,12 +58,12 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         return record;
     }
 
-    private static async Task<CustomerRecord?> Fetch(NpgsqlConnection db, NpgsqlTransaction tx,
+    internal static async Task<CustomerRecord?> Fetch(NpgsqlConnection db, NpgsqlTransaction tx,
         CustomerFilter filter, string reference, CancellationToken token)
     {
         await db.ExecuteAsync(new CustomerProcedures(tx, token).Fetch(filter, reference));
         using var result = await db.QueryMultipleAsync(new CommandDefinition(
-            "FETCH ALL FROM customer_record; FETCH ALL FROM customer_addresses", transaction: tx, cancellationToken: token));
+            "FETCH ALL FROM customer_record; FETCH ALL FROM customer_addresses; CLOSE customer_record; CLOSE customer_addresses", transaction: tx, cancellationToken: token));
         var row = await result.ReadSingleOrDefaultAsync<CustomerRow>();
         var addresses = await result.ReadAsync<AddressRow>();
         return row?.ToRecord(addresses.Select(address => address.ToAddress()).ToArray());
@@ -90,11 +104,14 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         if (actor is null)
             return AccessOutcome.Forbidden;
 
-        await db.ExecuteAsync(new CommandDefinition("SELECT pg_advisory_xact_lock(28, hashtext(@reference))",
+        await db.ExecuteAsync(new CommandDefinition(LockCustomer,
             new { reference }, tx, cancellationToken: token));
         var record = await Fetch(db, tx, new(null, null), reference, token);
         if (record is null)
             return AccessOutcome.Missing;
+
+        if (record.Reference != reference)
+            return AccessOutcome.Conflict;
 
         var change = amend(record.Addresses, actor);
         if (change is null)
