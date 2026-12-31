@@ -23,7 +23,7 @@ internal sealed class ApprovalRepository(Lazy<NpgsqlDataSource> source) : IAppro
         await using var db = await source.Value.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(token);
         // Share the administration lock so concurrent role revocations precede or follow the entire decision.
-        await db.ExecuteAsync(new CommandDefinition("SELECT pg_advisory_xact_lock(24)",
+        await db.ExecuteAsync(new CommandDefinition(AccessRepository.LockAccess,
             transaction: tx, cancellationToken: token));
         var decision = decide(await Snapshot(db, tx, id, token));
         if (decision.Outcome != AccessOutcome.Allowed)
@@ -45,7 +45,7 @@ internal sealed class ApprovalRepository(Lazy<NpgsqlDataSource> source) : IAppro
     private static async Task<ApprovalState> Snapshot(NpgsqlConnection db, NpgsqlTransaction tx,
         Guid? id, CancellationToken token)
     {
-        var access = await AccessRepository.Snapshot(db, tx, token);
+        var access = await AuthorityRepository.Snapshot(db, tx, token);
         var parameters = new DynamicParameters();
         parameters.Add("approval_id", id, DbType.Guid);
         parameters.Add("approvals", direction: ParameterDirection.Output);

@@ -16,6 +16,7 @@ public static class RepositoryRegistration
         services.AddScoped<IReadinessRepository, ReadinessRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IAccessRepository, AccessRepository>();
+        services.AddScoped<IAuthorityRepository, AuthorityRepository>();
         services.AddScoped<IApprovalRepository, ApprovalRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
     }

@@ -69,4 +69,14 @@
   <include file="approvals.xml" relativeToChangelogFile="true"/>
   <include file="customers.xml" relativeToChangelogFile="true"/>
   <include file="approval-decisions.xml" relativeToChangelogFile="true"/>
+  <changeSet id="demo-authority-limits" author="pas" contextFilter="@demo" dbms="postgresql">
+    <sqlFile path="Schema/AuthorityLimit.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/AuthorityLimit_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/AuthorityLimit_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/ProfileWithAuthority_d.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="StoredProcedures/Profile_d.sql" relativeToChangelogFile="true" splitStatements="false"/>
+      <sqlFile path="Schema/drop-authority.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
 </databaseChangeLog>

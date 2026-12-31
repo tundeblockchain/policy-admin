@@ -10,7 +10,10 @@ public sealed record ManagedRole(string Name, string[] Permissions, long Revisio
 {
     private ManagedRole() : this(null!, [], 0) { }
 }
-public sealed record AccessSnapshot(ManagedUser[] Users, ManagedRole[] Roles);
+public sealed record AccessSnapshot(ManagedUser[] Users, ManagedRole[] Roles)
+{
+    public AuthorityLimit[] Limits { get; init; } = [];
+}
 
 public abstract record AccessChange;
 public sealed record RoleChange(string Name, string[] Permissions, long? Revision) : AccessChange;

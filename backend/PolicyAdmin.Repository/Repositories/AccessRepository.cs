@@ -8,6 +8,9 @@ namespace PolicyAdmin.Repository.Repositories;
 
 internal sealed class AccessRepository(Lazy<NpgsqlDataSource> source) : IAccessRepository
 {
+    // Shared by role, authority and approval writes.
+    internal const string LockAccess = "SELECT pg_advisory_xact_lock(24)";
+
     public async Task<AccessSnapshot> ReadAsync(CancellationToken cancellation)
     {
         await using var connection = await source.Value.OpenConnectionAsync(cancellation);
@@ -37,7 +40,7 @@ internal sealed class AccessRepository(Lazy<NpgsqlDataSource> source) : IAccessR
         await using var connection = await source.Value.OpenConnectionAsync(cancellation);
         await using var transaction = await connection.BeginTransactionAsync(cancellation);
         // Serialise changes before reading the latest actor grants and last administrator count.
-        await connection.ExecuteAsync(new CommandDefinition("SELECT pg_advisory_xact_lock(24)",
+        await connection.ExecuteAsync(new CommandDefinition(LockAccess,
             transaction: transaction, cancellationToken: cancellation));
         var current = await Snapshot(connection, transaction, cancellation);
         var decision = authorize(current);
