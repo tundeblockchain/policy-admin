@@ -22,6 +22,7 @@ public static class ServiceRegistration
         services.AddScoped<IProductVersionService, ProductVersionService>();
         services.AddScoped<IQuestionnaireService, QuestionnaireService>();
         services.AddScoped<IQuestionnaireCatalogService, QuestionnaireCatalogService>();
+        services.AddScoped<IQuestionnairePublicationService, QuestionnairePublicationService>();
         services.AddScoped<IAuthorityService, AuthorityService>();
         services.AddScoped<IAuthorityPolicy, AuthorityPolicy>();
         services.AddScoped<IApprovalService, ApprovalService>();

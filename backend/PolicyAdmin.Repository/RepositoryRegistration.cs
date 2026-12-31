@@ -17,6 +17,7 @@ public static class RepositoryRegistration
         services.AddSingleton(provider => new Lazy<NpgsqlDataSource>(provider.GetRequiredService<NpgsqlDataSource>));
         services.AddScoped<IProductVersionRepository, ProductVersionRepository>();
         services.AddScoped<IQuestionnaireRepository, QuestionnaireRepository>();
+        services.AddScoped<IQuestionnairePublicationRepository, QuestionnairePublicationRepository>();
         services.AddScoped<IFormulaRepository, FormulaRepository>();
         services.AddScoped<IPublicationRepository, PublicationRepository>();
         services.AddScoped<IRateReviewRepository, RateReviewRepository>();
@@ -75,6 +76,7 @@ public static class RepositoryRegistration
         builder.MapComposite<SimulationAnswerRow>("pas.simulation_answer", names);
         builder.MapComposite<SimulationRow>("pas.rule_simulation_result", names);
         builder.MapComposite<PublicationRow>("pas.publication_result", names);
+        builder.MapComposite<QuestionnairePublicationRow>("pas.questionnaire_publication_result", names);
         builder.MapComposite<PublicationRate>("pas.publication_rate_result", names);
         builder.MapComposite<ManagedUser>("pas.manageduser_result", names);
         builder.MapComposite<ManagedRole>("pas.managedrole_result", names);

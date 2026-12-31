@@ -24,7 +24,7 @@ public sealed class QuestionnaireTests
         using var broker = api.DemoClient("pas-broker");
         const string users = "/api/admin/users";
         var user = (await admin.GetFromJsonAsync<ManagedUser[]>(users))!.Single(u => u.Uid == "pas-staff");
-        var role = new RoleChange("Configuration", ["products.manage"], null);
+        var role = new RoleChange("Configuration", ["products.manage", "approvals.submit"], null);
         (await admin.PostAsJsonAsync("/api/admin/roles", role)).EnsureSuccessStatusCode();
         var assignment = new Assignment(user.Uid, ["Staff", "Configuration"], true, user.Revision);
         (await admin.PutAsJsonAsync(users, assignment)).EnsureSuccessStatusCode();
@@ -81,5 +81,35 @@ public sealed class QuestionnaireTests
         Assert.Equal(rule, matched.RuleVersionId);
         Assert.Equal(id, matched.QuestionnaireVersionId);
         Assert.Equal(productId, matched.ProductVersionId);
+        await VerifyPublicationAsync(staff, admin, broker, id, rule);
+    }
+
+    private sealed record Attempt(Guid Id, long Revision, string Status);
+
+    private static async Task VerifyPublicationAsync(HttpClient maker, HttpClient checker, HttpClient broker,
+        Guid questionnaireVersionId, Guid ruleVersionId)
+    {
+        const string queue = "/api/questionnaire-publications";
+        var request = new { questionnaireVersionId, ruleVersionId };
+        const string users = "/api/admin/users";
+        var user = (await checker.GetFromJsonAsync<ManagedUser[]>(users))!.Single(u => u.Uid == "pas-admin");
+        var role = new RoleChange("Review", ["approvals.approve"], null);
+        (await checker.PostAsJsonAsync("/api/admin/roles", role)).EnsureSuccessStatusCode();
+        var assignment = new Assignment(user.Uid, [.. user.Roles, role.Name], true, user.Revision);
+        (await checker.PutAsJsonAsync(users, assignment)).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await broker.GetAsync(queue)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await maker.PostAsJsonAsync(queue, request)).StatusCode);
+        var pending = Assert.Single((await checker.GetFromJsonAsync<Attempt[]>(queue))!);
+        Assert.Equal("Pending", pending.Status);
+        var path = $"{queue}/{pending.Id}/approve";
+        var change = new { pending.Revision };
+        // Both users hold approval permission. Only the independent checker may publish.
+        Assert.Equal(HttpStatusCode.Forbidden, (await maker.PostAsJsonAsync(path, change)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await checker.PostAsJsonAsync(path, change)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await maker.PostAsJsonAsync(queue, request)).StatusCode);
+        var published = Assert.Single((await maker.GetFromJsonAsync<Attempt[]>(queue))!);
+        Assert.Equal("Published", published.Status);
+        Assert.True(published.Revision > pending.Revision);
     }
 }
