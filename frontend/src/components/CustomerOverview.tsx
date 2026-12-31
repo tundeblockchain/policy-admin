@@ -1,26 +1,24 @@
-import { Button, Paper, Stack, Typography } from '@mui/material'
+import { Box, Button, Paper, Stack, Typography } from '@mui/material'
 import { marketing, type Customer } from '../api/customer'
-import { focusHeading } from '../utils/focusHeading'
 
 const dates = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
-function date(value: string) {
+export function date(value: string) {
   return dates.format(new Date(value))
 }
 
 export function CustomerOverview({ customer, change }: { customer: Customer; change?: () => void }) {
-  const { reference, details, checks, addresses } = customer
+  const { details, addresses } = customer
   const { personal, employment, contact } = details
   return (
-    <Stack spacing={2}>
+    <Box
+      sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}
+    >
       <Stack spacing={1} component={Paper} sx={{ p: 3 }}>
-        <Typography color="primary" fontWeight={700}>
-          {reference}
-        </Typography>
-        <Typography component="h2" variant="h5" ref={focusHeading} tabIndex={-1}>
-          {personal.givenNames} {personal.surname}
+        <Typography variant="h2" component="h3">
+          Personal details
         </Typography>
         <Typography>
-          {personal.title} · Born {date(personal.dateOfBirth)} in {personal.countryOfBirth}
+          Title: {personal.title} · Country of birth: {personal.countryOfBirth}
         </Typography>
         <Typography>
           Nationality: {personal.nationality} · Resident in {personal.countryOfResidence}
@@ -28,12 +26,11 @@ export function CustomerOverview({ customer, change }: { customer: Customer; cha
         <Typography>
           {[employment.status, employment.occupation, employment.employer].filter(Boolean).join(' · ')}
         </Typography>
-        <Typography>
-          Identity: {checks.identityStatus} · Screening: {checks.screeningStatus}
-        </Typography>
       </Stack>
       <Stack spacing={1} component={Paper} sx={{ p: 3 }}>
-        <Typography variant="h2">Contact details</Typography>
+        <Typography variant="h2" component="h3">
+          Contact details
+        </Typography>
         <Typography>
           {[contact.email, contact.mobile, contact.telephone].filter(Boolean).join(' · ') ||
             'No contact details recorded'}
@@ -49,8 +46,11 @@ export function CustomerOverview({ customer, change }: { customer: Customer; cha
             .join(' · ')}
         </Typography>
       </Stack>
-      <Stack spacing={2} component={Paper} sx={{ p: 3, alignItems: 'start' }}>
-        <Typography variant="h2">Address history</Typography>
+      <Stack spacing={2} component={Paper} sx={{ p: 3, gridColumn: '1 / -1', alignItems: 'start' }}>
+        <Typography variant="h2" component="h3">
+          Address history
+        </Typography>
+        {!addresses.length && <Typography>No addresses recorded.</Typography>}
         {addresses.map(({ address, use, effectiveFrom, effectiveUntilExclusive }) => (
           <div key={use + effectiveFrom}>
             <Typography fontWeight={600}>
@@ -70,6 +70,6 @@ export function CustomerOverview({ customer, change }: { customer: Customer; cha
           </Button>
         )}
       </Stack>
-    </Stack>
+    </Box>
   )
 }

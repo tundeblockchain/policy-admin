@@ -66,3 +66,25 @@ it('refreshes permissions on a forbidden write without replaying the change', as
   expect(recheck).toHaveBeenCalledOnce()
   expect(expire).not.toHaveBeenCalled()
 })
+
+it('fetches scoped relationships and rejects unsafe links, self-links and malformed roles', async () => {
+  const { client, fetch, active } = setup()
+  const read = () => client.relationships('CUS-000001', active.signal)
+  const row = { reference: 'CUS-000002', displayName: 'Lee Example', roles: ['Policyholder'] }
+  fetch.mockResolvedValueOnce(Response.json([row]))
+  await expect(read()).resolves.toEqual([row])
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/customers/CUS-000001/relationships',
+    expect.objectContaining({ method: 'GET', cache: 'no-store' }),
+  )
+  for (const bad of [
+    { reference: '../private' },
+    { reference: 'CUS-000001' },
+    { roles: [] },
+    { roles: [null] },
+    { displayName: ' ' },
+  ]) {
+    fetch.mockResolvedValueOnce(Response.json([row, { ...row, ...bad }]))
+    await expect(read()).rejects.toMatchObject({ status: 502 })
+  }
+})

@@ -10,7 +10,7 @@ BEGIN
   );
   ASSERT (SELECT count(*) FROM information_schema.columns
     WHERE table_schema='pas' AND column_name IN ('ChangedBy','DateModified')
-    AND is_nullable='NO') = 28;
+    AND is_nullable='NO') = 32;
   ASSERT EXISTS (SELECT FROM pas."Profile" p JOIN pas."Event" e USING ("EventID")
     WHERE p."UID"='pas-staff' AND p."ChangedBy"='demo' AND p."DateModified"=e."ProcessedAt");
   BEGIN CALL pas."Profile_u"('blank','  ','insert','blank',NULL,'Invalid','{}','{}',NULL);

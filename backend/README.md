@@ -92,3 +92,7 @@ All actions require a positive revision. Include a reason of up to 500 character
 The PAS-62 migration, API and UI must be updated together. Older bodyless approval calls no longer work. Stop writes before updating and keep a tested backup for recovery.
 
 Use fictional information throughout. Production routing, applicant exposure calculations and domain transactions remain separate work.
+
+### Customer relationships
+
+`GET /api/customers/{reference}/relationships` requires customers.fetch. It returns 404 for a missing or inaccessible source. A visible source with no visible related customers returns an empty array. Each shared context contributes one entry per visible related customer with reference, displayName and roles. The same customer may appear in more than one context. The source, context keys, private records and unrelated details are omitted. Context labels, relationship editing and policy linkage await the relevant workflows.

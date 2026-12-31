@@ -28,6 +28,13 @@ public sealed class CustomersController(ICustomerService service) : ControllerBa
         return result.Outcome == AccessOutcome.Allowed ? Ok(result.Data) : Respond(result.Outcome);
     }
 
+    [HttpGet("{reference}/relationships")]
+    public async Task<IActionResult> Relationships(string reference, CancellationToken token)
+    {
+        var result = await service.RelationshipsAsync(Actor, reference, token);
+        return result.Outcome == AccessOutcome.Allowed ? Ok(result.Data) : Respond(result.Outcome);
+    }
+
     [HttpPost]
     public async Task<IActionResult> Register(RegistrationRequest request, CancellationToken token)
     {

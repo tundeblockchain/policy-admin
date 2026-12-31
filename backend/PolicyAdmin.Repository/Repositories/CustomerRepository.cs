@@ -19,6 +19,22 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         return rows.ToArray();
     }
 
+    public async Task<CustomerRelationship[]?> RelationshipsAsync(
+        CustomerFilter filter, string reference, CancellationToken token)
+    {
+        await using var db = await source.Value.OpenConnectionAsync(token);
+        await using var tx = await db.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        var calls = new CustomerProcedures(tx, token);
+        var visible = await db.QuerySingleAsync<bool>(calls.Relationships(filter, reference));
+        if (!visible)
+            return null;
+
+        var rows = await db.QueryAsync<CustomerRelationship>(new CommandDefinition(
+            "FETCH ALL FROM customer_relationships", transaction: tx, cancellationToken: token));
+        await tx.CommitAsync(token);
+        return rows.ToArray();
+    }
+
     public async Task<CustomerRecord?> FetchAsync(CustomerFilter filter, string reference, CancellationToken token)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);

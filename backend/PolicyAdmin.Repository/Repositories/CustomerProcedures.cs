@@ -35,6 +35,15 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         return Call("pas.\"Customer_f\"", parameters);
     }
 
+    public CommandDefinition Relationships(CustomerFilter filter, string reference)
+    {
+        var parameters = Scope(filter);
+        parameters.Add("customer_reference", reference);
+        parameters.Add("source_visible", direction: ParameterDirection.Output);
+        parameters.Add("relationships", direction: ParameterDirection.Output);
+        return Call("pas.\"CustomerRelationship_f\"", parameters);
+    }
+
     public CommandDefinition Allocate()
     {
         var parameters = new DynamicParameters();

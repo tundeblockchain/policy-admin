@@ -79,4 +79,11 @@
       <sqlFile path="Schema/drop-authority.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <changeSet id="PAS-31-relationships" author="pas" dbms="postgresql">
+    <sqlFile path="Schema/CustomerRelationship.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerRelationship_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="Schema/drop-customer-relationships.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
 </databaseChangeLog>

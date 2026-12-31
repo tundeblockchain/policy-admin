@@ -45,6 +45,17 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
         return customer is null ? new(AccessOutcome.Missing) : new(AccessOutcome.Allowed, customer);
     }
 
+    public async Task<AccessResult<CustomerRelationship[]>> RelationshipsAsync(
+        AccessActor actor, string reference, CancellationToken token)
+    {
+        var scope = Scope(actor);
+        if (scope is null)
+            return new(AccessOutcome.Forbidden);
+
+        var related = await repository.RelationshipsAsync(scope, reference, token);
+        return related is null ? new(AccessOutcome.Missing) : new(AccessOutcome.Allowed, related);
+    }
+
     private static bool CanEdit(AccessActor actor) =>
         actor.Profile.BrokerageId is null && actor.Profile.Permissions.Contains("customers.fetch") &&
         actor.Profile.Permissions.Contains("customers.edit") &&
