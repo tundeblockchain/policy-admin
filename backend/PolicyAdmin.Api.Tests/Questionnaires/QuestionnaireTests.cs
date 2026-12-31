@@ -12,6 +12,17 @@ public sealed class QuestionnaireTests
     private static readonly QuestionnaireVersion Form = new(Guid.NewGuid(), Guid.NewGuid(), [FollowUp, Opening]);
 
     [Fact]
+    public void RejectsBrowserBlankTextAndOversizedUtf8Codes()
+    {
+        const string blank = " \uFEFF ";
+        Assert.False(QuestionValues.IsText(blank));
+        Assert.NotNull(Service.ValidateQuestionnaire(Form with { Fields = [Opening with { Label = blank }] }));
+        var limit = new string('a', QuestionValues.MaximumCodeBytes);
+        Assert.True(QuestionValues.IsCode(limit));
+        Assert.False(QuestionValues.IsCode(limit[..^1] + "é"));
+    }
+
+    [Fact]
     public void YesRevealsRequiredFieldInConfiguredOrder()
     {
         var result = Service.PreviewQuestionnaire(Form, [new("use", 0, ["Yes"])]);
