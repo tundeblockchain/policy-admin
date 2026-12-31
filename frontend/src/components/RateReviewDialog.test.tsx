@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { RateReviewDialog } from './RateReviewDialog'
+import { ConfigurationFailure } from '../api/configurationRequest'
 import { page, item, rateRequest } from '../test/rateReviewFixture'
 import { emptyFilters } from '../api/rateReview'
 import { downloadRates } from '../utils/downloadRates'
@@ -15,6 +16,28 @@ function setup() {
   return { user, fetchPage, exportRates }
 }
 const interactionTimeoutMs = 20000
+it(
+  'requires a refresh after a comparison conflict and exports the refreshed baseline',
+  { timeout: interactionTimeoutMs },
+  async () => {
+    const { user, fetchPage, exportRates } = setup()
+    vi.mocked(downloadRates).mockClear()
+    exportRates.mockRejectedValueOnce(new ConfigurationFailure(409, 'Refresh the comparison.'))
+    await user.click(await screen.findByRole('button', { name: 'Download CSV' }))
+    expect(await screen.findByText('Refresh the comparison.')).toBeVisible()
+    expect(button('Download CSV')).toBeDisabled()
+    expect(downloadRates).not.toHaveBeenCalled()
+    fetchPage.mockResolvedValueOnce({ ...page, previousRateVersionId: 'new-id' })
+    await user.click(button('Refresh comparison'))
+    await user.click(await screen.findByRole('button', { name: 'Download CSV' }))
+    expect(exportRates).toHaveBeenLastCalledWith(
+      rateRequest.id,
+      emptyFilters,
+      'new-id',
+      expect.any(AbortSignal),
+    )
+  },
+)
 it(
   'preserves precision, paginates and distinguishes zero and missing rates',
   { timeout: interactionTimeoutMs },
@@ -61,9 +84,10 @@ it(
     expect(exportRates).toHaveBeenCalledWith(
       rateRequest.id,
       { ...emptyFilters, age: '37', smoker: 'true' },
+      page.previousRateVersionId,
       expect.any(AbortSignal),
     )
-    expect(downloadRates).toHaveBeenCalledOnce()
+    expect(downloadRates).toHaveBeenCalledWith(rateRequest.id, expect.any(Blob))
     fetchPage.mockResolvedValueOnce({ ...page, totalCount: 0, items: [] })
     await user.click(button('Clear filters'))
     expect(await screen.findByText('No matching rates.')).toBeVisible()

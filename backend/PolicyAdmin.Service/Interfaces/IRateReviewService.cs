@@ -9,5 +9,5 @@ public interface IRateReviewService
         int page, int pageSize, CancellationToken token);
 
     Task<AccessResult<IAsyncEnumerable<RateComparison>>> ExportRatesAsync(AccessActor actor, Guid id,
-        PublicationRateFilter filter, CancellationToken token);
+        PublicationRateFilter filter, CancellationToken token, Guid? expectedPreviousRateVersionId = null);
 }

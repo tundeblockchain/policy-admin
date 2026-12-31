@@ -98,6 +98,21 @@ public sealed class RateReviewTests
     }
 
     [Fact]
+    public async Task RejectExportAfterSuccessorBecomesComparisonBaseline()
+    {
+        var previous = Rate with { RateVersionId = Guid.NewGuid(), Status = "Published", EffectiveFrom = Start.AddDays(-2) };
+        var successor = previous with { RateVersionId = Guid.NewGuid(), EffectiveFrom = Start.AddDays(-1) };
+        var state = State() with { Rows = [Request], Rates = [previous, Rate] };
+        var query = new PublicationRateQuery(Rate.RateVersionId, previous.RateVersionId, new(), 0, 50);
+        rows.Setup(r => r.FetchPublicationRatesAsync(query, default)).ReturnsAsync(new PublicationRateRows(1, [Row]));
+        var page = await Service(state).FetchRatePageAsync(Viewer, Request.Id, new(), 1, 50, default);
+        var changed = Service(state with { Rates = [previous, successor, Rate] });
+        var export = await changed.ExportRatesAsync(Viewer, Request.Id, new(), default, page.Data!.PreviousRateVersionId);
+        Assert.Equal(Conflict, export.Outcome);
+        Assert.Equal(Conflict, (await changed.ExportRatesAsync(Viewer, Request.Id, new(), default, Guid.Empty)).Outcome);
+    }
+
+    [Fact]
     public void RoundPercentagesOnlyForDisplayWithoutArithmeticOverflow()
     {
         const decimal smallest = 0.0000000000000000000000000001m;

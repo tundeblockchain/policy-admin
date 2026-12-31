@@ -16,13 +16,13 @@ Open the rate table on a rate request. An internal reviewer with approval access
 - Filter by age, smoking status, term in years, benefit code and cover band. For joint cover, age and smoking status must describe the same person. Either life may match.
 - The baseline is the published rate version for the same product version with the latest start before the candidate start. A rate for a different product version cannot supply the baseline.
 - Match both lives and their smoking status, term, benefit and band. For example, moving from 1.25 to 1.50 is a 20% increase. A missing match or a previous rate of zero has no defined percentage change.
-- Export downloads the entire filtered result, including rows beyond the visible page. The comparison export is for review. Use the [import template](../../backend/RateImports.md) for new drafts.
+- Export downloads the entire filtered result, including rows beyond the visible page. If another checker publishes a newer baseline, refresh and inspect the new comparison before downloading. Use the [import template](../../backend/RateImports.md) for new drafts.
 
 ## Decide
 
 Approve to publish from the configured date. A successor closes the preceding open-ended period at the successor's start. A new product can also close the previous product's open-ended rates. Finite overlaps block approval. Previously issued terms and unchanged valid quotes keep their saved versions.
 
-Reject with a reason or refer for clarification. The maker can withdraw a pending request or resubmit a referred one. If another user already acted, refresh before deciding. A failed decision must leave the previous published terms intact.
+Reject with a reason or refer for clarification. The maker can withdraw a pending or referred request. They can resubmit a referred version if it still fits the product period. If another user already acted, refresh before deciding. A failed decision must leave the previous published terms intact.
 
 ## PAS-33 and PAS-37 acceptance examples
 

@@ -1,4 +1,5 @@
 using PolicyAdmin.Repository.Models;
+using PolicyAdmin.Service.Policies;
 using Xunit;
 using static PolicyAdmin.Api.Tests.Publications.PublicationExamples;
 using static PolicyAdmin.Repository.Models.AccessOutcome;
@@ -64,6 +65,26 @@ public sealed class PublicationApprovalTests
         Assert.Equal("Pending", submitted.Write!.Status);
         Assert.Equal(Revision, submitted.Write.Revision);
         Assert.Equal(Product.ProductVersionId, submitted.Write.ProductVersionId);
+    }
+
+    [Fact]
+    public void MakerCanWithdrawReferredRatesAfterProductClosureOnlyWithCurrentRevision()
+    {
+        var workflow = Workflow();
+        var row = Pending with { Status = "Referred", RateVersionId = Rate.RateVersionId };
+        var state = State() with
+        {
+            Rows = [row], Products = [Product with { Status = "Published", EffectiveTo = Start.AddDays(1) }]
+        };
+        var viewer = new AuthorityActor(Maker, true, new HashSet<ApprovalTransaction> { ApprovalTransaction.RateChange },
+            new HashSet<ApprovalTransaction>(), null, null);
+        var item = workflow.Describe(state, row, viewer);
+        Assert.True(item.CanWithdraw);
+        Assert.False(item.CanResubmit);
+        Assert.Equal(Conflict, workflow.Change(state, Maker, row.Id, "resubmit", new(Revision)).Outcome);
+        Assert.Equal(Conflict, workflow.Change(state, Maker, row.Id, "withdraw", new(Revision - 1)).Outcome);
+        Assert.Equal(Forbidden, workflow.Change(state, Checker, row.Id, "withdraw", new(Revision)).Outcome);
+        Assert.Equal("Withdrawn", workflow.Change(state, Maker, row.Id, "withdraw", new(Revision)).Write!.Status);
     }
 
     [Fact]

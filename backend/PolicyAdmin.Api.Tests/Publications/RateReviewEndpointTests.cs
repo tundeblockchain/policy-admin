@@ -50,7 +50,9 @@ public sealed class RateReviewEndpointTests
             path + "?age=35&smoker=false&termYears=20&benefitCode=Life&coverBand=A");
         Assert.Equal("1.25", Assert.Single(page!.Items).AnnualRate);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + "?pageSize=201")).StatusCode);
-        using var csv = await client.GetAsync(path + "/export");
+        var exportPath = path + "/export?expectedPreviousRateVersionId=";
+        Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync(exportPath + Guid.NewGuid())).StatusCode);
+        using var csv = await client.GetAsync(exportPath + Guid.Empty);
         Assert.Equal(HttpStatusCode.OK, csv.StatusCode);
         Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
         Assert.True(csv.Headers.CacheControl!.NoStore);

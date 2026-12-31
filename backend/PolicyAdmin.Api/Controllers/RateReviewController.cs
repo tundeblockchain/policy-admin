@@ -30,9 +30,10 @@ public sealed class RateReviewController(IRateReviewService service) : Controlle
 
     [HttpGet("export")]
     [Produces("text/csv", "application/problem+json")]
-    public async Task<IActionResult> ExportRates(Guid id, [FromQuery] PublicationRateFilter filter, CancellationToken token)
+    public async Task<IActionResult> ExportRates(Guid id, [FromQuery] PublicationRateFilter filter,
+        [FromQuery] Guid? expectedPreviousRateVersionId, CancellationToken token)
     {
-        var result = await service.ExportRatesAsync(Actor, id, filter, token);
+        var result = await service.ExportRatesAsync(Actor, id, filter, token, expectedPreviousRateVersionId);
         if (result.Data is null)
             return Failure(result.Outcome);
 
@@ -55,6 +56,7 @@ public sealed class RateReviewController(IRateReviewService service) : Controlle
     {
         AccessOutcome.Invalid => BadRequest(),
         AccessOutcome.Missing => NotFound(),
+        AccessOutcome.Conflict => Conflict(),
         AccessOutcome.Unavailable => Problem(statusCode: StatusCodes.Status503ServiceUnavailable),
         _ => Forbid()
     };

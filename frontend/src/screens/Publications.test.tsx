@@ -71,6 +71,15 @@ it('requires product publication before approving rates', async () => {
   expect(screen.queryByRole('button', { name: 'Review rates' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
 })
+it('allows a maker to withdraw a referred publication', async () => {
+  const { user, decide } = setup({ ...pending, status: 'Referred', canWithdraw: true, canResubmit: true })
+  await user.click(await screen.findByRole('button', { name: 'Withdraw' }))
+  await user.click(button('Confirm withdrawal'))
+  expect(decide).toHaveBeenCalledWith(
+    expect.objectContaining({ action: 'withdraw' }),
+    expect.any(AbortSignal),
+  )
+})
 it.each(['approvals.approve', 'rates.manage'])('permits rate review with %s', async (permission) => {
   setup({ ...pending, kind: 'Rate', rate, versionId: rate.rateVersionId }, ['approvals.fetch', permission])
   expect(await screen.findByRole('button', { name: 'Review rates' })).toBeVisible()

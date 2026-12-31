@@ -24,7 +24,10 @@ export function RateReviewPage({ row, client, filters, page, go, dirty }: Props)
   return (
     <Stack key={retry} ref={mount} spacing={2}>
       {failure && (
-        <Alert severity="error" action={!data && <Button onClick={reload}>Retry</Button>}>
+        <Alert
+          severity="error"
+          action={<Button onClick={reload}>{data ? 'Refresh comparison' : 'Retry'}</Button>}
+        >
           {failure}
         </Alert>
       )}
@@ -55,10 +58,10 @@ export function RateReviewPage({ row, client, filters, page, go, dirty }: Props)
             </Typography>
             <Button
               variant="outlined"
-              disabled={busy || dirty || !data.totalCount}
+              disabled={busy || dirty || !!failure || !data.totalCount}
               onClick={() =>
                 void run(
-                  (signal) => client.exportRates(row.id, filters, signal),
+                  (signal) => client.exportRates(row.id, filters, data.previousRateVersionId, signal),
                   (file) => downloadRates(row.id, file),
                 )
               }

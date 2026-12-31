@@ -30,9 +30,9 @@ internal sealed class RateReviewService(IPublicationRepository publications, IRa
     }
 
     public async Task<AccessResult<IAsyncEnumerable<RateComparison>>> ExportRatesAsync(AccessActor actor, Guid id,
-        PublicationRateFilter filter, CancellationToken token)
+        PublicationRateFilter filter, CancellationToken token, Guid? expectedPreviousRateVersionId = null)
     {
-        var result = await StartReviewAsync(actor, id, filter, 0, ExportBatchRows, token);
+        var result = await StartReviewAsync(actor, id, filter, 0, ExportBatchRows, token, expectedPreviousRateVersionId);
         return result.Data is { } review
             ? new(AccessOutcome.Allowed, StreamRatesAsync(review, token))
             : new(result.Outcome);
@@ -41,7 +41,7 @@ internal sealed class RateReviewService(IPublicationRepository publications, IRa
     private sealed record Review(PublicationRateQuery Query, PublicationRateRows Rows);
 
     private async Task<AccessResult<Review>> StartReviewAsync(AccessActor actor, Guid id,
-        PublicationRateFilter filter, int skip, int take, CancellationToken token)
+        PublicationRateFilter filter, int skip, int take, CancellationToken token, Guid? expectedPreviousRateVersionId = null)
     {
         var profile = actor.Profile;
         if (profile.BrokerageId != null || !AccessPolicy.ConsistentScope(profile.Roles, null) ||
@@ -73,6 +73,10 @@ internal sealed class RateReviewService(IPublicationRepository publications, IRa
             var previous = state.Rates.Where(rate => rate.ProductVersionId == current.ProductVersionId &&
                 rate.Status == "Published" && rate.EffectiveFrom < current.EffectiveFrom)
                 .MaxBy(rate => rate.EffectiveFrom);
+            // An empty GUID pins the absence of an earlier published grid.
+            if (expectedPreviousRateVersionId is Guid expected && expected != (previous?.RateVersionId ?? Guid.Empty))
+                return new(AccessOutcome.Conflict);
+
             var query = new PublicationRateQuery(versionId, previous?.RateVersionId, filter, skip, take);
             var rows = await FetchBatchAsync(query, token);
             return new(AccessOutcome.Allowed, new(query, rows));

@@ -29,20 +29,37 @@ it('encodes active filters and exports all matching rows without pagination', as
   const path = 'publications/' + rateRequest.id + '/rates'
   const query = '?age=37&smoker=true&termYears=20&benefitCode=Life&coverBand=A+%26+B'
   expect(request).toHaveBeenCalledWith(path + query + '&page=1&pageSize=50', signal)
-  expect(await client.exportRates(rateRequest.id, filters, signal)).toBe(csv)
-  expect(request).toHaveBeenCalledWith(path + '/export' + query, signal, undefined, 'csv')
+  expect(await client.exportRates(rateRequest.id, filters, page.previousRateVersionId, signal)).toBe(csv)
+  expect(request).toHaveBeenCalledWith(
+    path + '/export' + query + '&expectedPreviousRateVersionId=previous',
+    signal,
+    undefined,
+    'csv',
+  )
 })
 it('refuses non-CSV responses and refreshes access on export denial', async () => {
   const reload = vi.fn()
   const fetchFile = vi
     .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 409 }))
     .mockResolvedValueOnce(Response.json({}))
     .mockResolvedValueOnce(new Response(null, { status: 403 }))
   vi.stubGlobal('fetch', fetchFile)
   const client = rateReviewClient(
     configurationRequest({ getIdToken: vi.fn().mockResolvedValue('test') }, signal, vi.fn(), reload),
   )
-  await expect(client.exportRates(rateRequest.id, emptyFilters, signal)).rejects.toThrow(/CSV/)
-  await expect(client.exportRates(rateRequest.id, emptyFilters, signal)).rejects.toThrow(/Access denied/)
+  await expect(client.exportRates(rateRequest.id, emptyFilters, null, signal)).rejects.toThrow(
+    /Refresh the comparison/,
+  )
+  expect(fetchFile).toHaveBeenCalledWith(
+    '/api/publications/' +
+      rateRequest.id +
+      '/rates/export?expectedPreviousRateVersionId=00000000-0000-0000-0000-000000000000',
+    expect.anything(),
+  )
+  await expect(client.exportRates(rateRequest.id, emptyFilters, null, signal)).rejects.toThrow(/CSV/)
+  await expect(client.exportRates(rateRequest.id, emptyFilters, null, signal)).rejects.toThrow(
+    /Access denied/,
+  )
   expect(reload).toHaveBeenCalledOnce()
 })

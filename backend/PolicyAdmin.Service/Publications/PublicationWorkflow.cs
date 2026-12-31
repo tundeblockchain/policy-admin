@@ -17,7 +17,7 @@ internal sealed class PublicationWorkflow(ApprovalWorkflow approvals)
         var canResubmit = actions.CanResubmit && manager != null && PublicationTimeline.IsWithinProduct(target);
         return new(row.Id, target.Kind, target.VersionId, row.ProductVersionId, target.Start, target.End, row.Status,
             row.Maker, row.Checker, row.Revision, row.Reason, canApprove, independent, independent,
-            canResubmit, actions.CanWithdraw, target.Product, target.Rate);
+            canResubmit, actions.CanWithdraw || actions.CanResubmit, target.Product, target.Rate);
     }
 
     public PublicationDecision Submit(PublicationState state, string subject, PublicationSubmission submission)
@@ -75,7 +75,8 @@ internal sealed class PublicationWorkflow(ApprovalWorkflow approvals)
 
         var input = new ApprovalChange(change.Revision, change.Reason,
             action == ApprovalAction.Resubmit ? target.Description : null);
-        var decision = approvals.Change(new(state.Access, [target.ForReview(row)]), subject, action.Value, input);
+        var decision = approvals.Change(new(state.Access, [target.ForReview(row)]), subject, action.Value, input,
+            allowReferredWithdrawal: true);
         return target.Apply(decision, state);
     }
 

@@ -34,7 +34,7 @@ export function availableActions(row: Publication) {
     approve: row.status === 'Pending' && row.canApprove && (!row.rate || row.product.status === 'Published'),
     reject: row.status === 'Pending' && row.canReject,
     refer: row.status === 'Pending' && row.canRefer,
-    withdraw: row.status === 'Pending' && row.canWithdraw,
+    withdraw: (row.status === 'Pending' || row.status === 'Referred') && row.canWithdraw,
     resubmit: row.status === 'Referred' && row.canResubmit,
   }
   return actions.filter((action) => allowed[action])
