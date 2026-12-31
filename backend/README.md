@@ -96,3 +96,7 @@ Use fictional information throughout. Production routing, applicant exposure cal
 ### Customer relationships
 
 `GET /api/customers/{reference}/relationships` requires customers.fetch. It returns 404 for a missing or inaccessible source. A visible source with no visible related customers returns an empty array. Each shared context contributes one entry per visible related customer with reference, displayName and roles. The same customer may appear in more than one context. The source, context keys, private records and unrelated details are omitted. Context labels, relationship editing and policy linkage await the relevant workflows.
+
+### Database calls
+
+Use only CommandType.StoredProcedure for application calls, including advisory locks. For multi-row outputs Dapper binds named parameters and Npgsql maps PostgreSQL composite arrays to typed rows. Keep result type fields aligned with the registered models. Apply migrations before restarting the API. Integration fixtures use separate administrative connections to verify storage and rollback.

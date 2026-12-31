@@ -32,7 +32,7 @@ internal static class Procedures
         parameters.Add("roles", direction: ParameterDirection.Output);
 
         return new CommandDefinition(
-            "pas.\"Access_f\"",
+            "pas.\"AccessRows_f\"",
             parameters,
             transaction,
             commandType: CommandType.StoredProcedure,

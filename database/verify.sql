@@ -6,7 +6,10 @@ BEGIN
   ASSERT NOT EXISTS (
     SELECT FROM pg_proc p, unnest(p.proallargtypes) t
     WHERE p.pronamespace='pas'::regnamespace AND p.prokind='p'
-      AND t NOT IN ('uuid'::regtype,'numeric'::regtype,'text'::regtype,'text[]'::regtype,'bigint'::regtype,'boolean'::regtype,'date'::regtype,'refcursor'::regtype)
+      AND t NOT IN ('uuid'::regtype,'numeric'::regtype,'text'::regtype,'text[]'::regtype,'bigint'::regtype,'boolean'::regtype,'date'::regtype,'refcursor'::regtype,
+          'pas.manageduser_result[]'::regtype, 'pas.managedrole_result[]'::regtype, 'pas.approvalrow_result[]'::regtype,
+          'pas.authoritylimit_result[]'::regtype, 'pas.customersummary_result[]'::regtype, 'pas.customerrow_result[]'::regtype,
+          'pas.addressrow_result[]'::regtype, 'pas.customerrelationship_result[]'::regtype)
   );
   ASSERT (SELECT count(*) FROM information_schema.columns
     WHERE table_schema='pas' AND column_name IN ('ChangedBy','DateModified')

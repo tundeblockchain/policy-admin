@@ -8,9 +8,6 @@ namespace PolicyAdmin.Repository.Repositories;
 
 internal sealed class AccessRepository(Lazy<NpgsqlDataSource> source) : IAccessRepository
 {
-    // Shared by role, authority and approval writes.
-    internal const string LockAccess = "SELECT pg_advisory_xact_lock(24)";
-
     public async Task<AccessSnapshot> ReadAsync(CancellationToken cancellation)
     {
         await using var connection = await source.Value.OpenConnectionAsync(cancellation);
@@ -23,15 +20,9 @@ internal sealed class AccessRepository(Lazy<NpgsqlDataSource> source) : IAccessR
     internal static async Task<AccessSnapshot> Snapshot(NpgsqlConnection connection,
         NpgsqlTransaction transaction, CancellationToken cancellation)
     {
-        await connection.ExecuteAsync(Procedures.FetchAccess(transaction, cancellation));
-
-        // Cursor names are fixed by Access_f. The transaction owns both cursors.
-        const string rows = "FETCH ALL FROM access_users; FETCH ALL FROM access_roles;";
-        using var results = await connection.QueryMultipleAsync(
-            new CommandDefinition(rows, transaction: transaction, cancellationToken: cancellation));
-        var users = await results.ReadAsync<ManagedUser>();
-        var roles = await results.ReadAsync<ManagedRole>();
-        return new AccessSnapshot(users.ToArray(), roles.ToArray());
+        var command = Procedures.FetchAccess(transaction, cancellation);
+        var rows = await connection.FetchOutputsAsync(command);
+        return new AccessSnapshot(rows.Get<ManagedUser[]>("users"), rows.Get<ManagedRole[]>("roles"));
     }
 
     public async Task<AccessOutcome> ChangeAsync(AccessChange change, Func<AccessSnapshot, Decision> authorize,
@@ -40,8 +31,7 @@ internal sealed class AccessRepository(Lazy<NpgsqlDataSource> source) : IAccessR
         await using var connection = await source.Value.OpenConnectionAsync(cancellation);
         await using var transaction = await connection.BeginTransactionAsync(cancellation);
         // Serialise changes before reading the latest actor grants and last administrator count.
-        await connection.ExecuteAsync(new CommandDefinition(LockAccess,
-            transaction: transaction, cancellationToken: cancellation));
+        await connection.ExecuteAsync(TransactionLocks.Access(transaction, cancellation));
         var current = await Snapshot(connection, transaction, cancellation);
         var decision = authorize(current);
         if (decision.Outcome != AccessOutcome.Allowed)
