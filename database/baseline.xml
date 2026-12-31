@@ -137,4 +137,5 @@
   </changeSet>
   <include file="publication.xml" relativeToChangelogFile="true"/>
   <include file="questionnaires.xml" relativeToChangelogFile="true"/>
+  <include file="simulation.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
