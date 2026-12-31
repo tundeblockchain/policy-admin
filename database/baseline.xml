@@ -127,4 +127,12 @@
       <sqlFile path="Schema/drop-ProductVersion.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <changeSet id="PAS-37-rate-versions" author="pas" dbms="postgresql">
+    <sqlFile path="Schema/RateVersion.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/RateVersion_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/RateVersion_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="Schema/drop-RateVersion.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
 </databaseChangeLog>

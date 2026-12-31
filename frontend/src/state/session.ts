@@ -1,3 +1,4 @@
+import type { RateClient } from '../api/rateClient'
 import type { ProductClient } from '../api/productClient'
 import type { MergeClient } from '../api/mergeClient'
 import type { CustomerClient } from '../api/customerClient'
@@ -16,6 +17,7 @@ export type Session =
       signOut: () => void
       admin?: AdminClient
       products?: ProductClient
+      rates?: RateClient
       approvals?: ApprovalClient
       customers?: CustomerClient
       merges?: MergeClient

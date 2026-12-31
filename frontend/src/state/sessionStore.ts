@@ -1,3 +1,4 @@
+import { rateClient } from '../api/rateClient'
 import { productClient } from '../api/productClient'
 import { configurationRequest } from '../api/configurationRequest'
 import { mergeClient } from '../api/mergeClient'
@@ -64,6 +65,7 @@ export function createSessionStore(client: AuthClient, read = readProfile) {
           signOut,
           admin,
           products: productClient(requestConfiguration),
+          rates: rateClient(requestConfiguration),
           approvals,
           merges: mergeClient(identity, profile, request.signal, signOut, () => load(identity)),
           customers: customerClient(identity, request.signal, signOut, () => load(identity)),

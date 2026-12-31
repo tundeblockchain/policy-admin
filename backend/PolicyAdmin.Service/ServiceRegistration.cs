@@ -12,6 +12,7 @@ public static class ServiceRegistration
     public static void AddPolicyAdminServices(this IServiceCollection services)
     {
         services.AddRepositories();
+        services.AddRateImports();
         services.AddScoped<ILevelTermService, LevelTermService>();
         services.AddScoped<IProductVersionService, ProductVersionService>();
         services.AddScoped<IAuthorityService, AuthorityService>();

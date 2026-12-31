@@ -4,7 +4,7 @@ import { signIn, signOut } from './journeys.mjs'
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const link = (page, name) => page.getByRole('link', { name, exact: true })
 
-export async function grantConfiguration(page, permission, path) {
+export async function grantConfiguration(page, permission, path, ...additional) {
   await page.goto('/login')
   await signIn(page, 'broker', 200)
   await page.goto(path)
@@ -14,7 +14,8 @@ export async function grantConfiguration(page, permission, path) {
   await signIn(page, 'admin', 200)
   await link(page, 'Roles').click()
   await button(page, 'Edit Staff').click()
-  await page.getByRole('checkbox', { name: permission, exact: true }).check()
+  for (const name of [permission, ...additional])
+    await page.getByRole('checkbox', { name, exact: true }).check()
   await button(page, 'Save changes').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await signOut(page)

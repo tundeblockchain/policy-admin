@@ -3,6 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from '@playwright/test'
 import { accountSwitch, denied, recovery } from './journeys.mjs'
 import { administration } from './administration.mjs'
+import { rates } from './rates.mjs'
 import { products } from './products.mjs'
 import { merges } from './merges.mjs'
 import { authority } from './authority.mjs'
@@ -32,7 +33,7 @@ try {
   await server.listen()
   const baseURL = 'http://127.0.0.1:' + server.httpServer.address().port
   browser = await chromium.launch(process.env.PAS_TEST_EDGE === '1' ? { channel: 'msedge' } : {})
-  for (const journey of [denied, accountSwitch, recovery, approvals, decisions, customers, personalLinks, authority, administration, merges, products]) {
+  for (const journey of [denied, accountSwitch, recovery, approvals, decisions, customers, personalLinks, authority, administration, merges, products, rates]) {
     stage = journey.name
     const context = await browser.newContext({ baseURL, serviceWorkers: 'block' })
     try {
@@ -55,7 +56,7 @@ try {
   }
 } catch (error) {
   // Playwright call logs can contain form input, headers or page content.
-  const location = error.stack?.match(/(?:products|personalLinks|merges|authority|administration|journeys|browser|decisions|approvals|customers)\.mjs:\d+:\d+/)?.[0]
+  const location = error.stack?.match(/(?:rates|products|personalLinks|merges|authority|administration|journeys|browser|decisions|approvals|customers)\.mjs:\d+:\d+/)?.[0]
   console.error('Journey failed at', stage, error.name, location ?? 'unknown step')
   process.exitCode = 1
 } finally {
