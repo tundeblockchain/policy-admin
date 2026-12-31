@@ -1,5 +1,6 @@
 import { Button, Chip, Paper, Stack, Typography } from '@mui/material'
 import { useId } from 'react'
+import { QuestionnaireReferences } from './QuestionnaireReferences'
 import { labels } from '../api/approvalActions'
 import { availableActions, type Command, type QuestionnairePublication } from '../api/publications'
 
@@ -31,15 +32,7 @@ export function QuestionnaireReviewCard({ row, open }: Props) {
             {row.checker ? ' · Reviewed by ' + row.checker : ''}
           </Typography>
           {row.reason && <Typography>Reason · {row.reason}</Typography>}
-          <Typography variant="body2" color="text.secondary">
-            Product version {questionnaire.productVersionId}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Questionnaire version {questionnaire.questionnaireVersionId}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Rule version {ruleVersion.ruleVersionId}
-          </Typography>
+          <QuestionnaireReferences row={row} />
         </Stack>
         <Stack spacing={1.5} sx={{ bgcolor: 'background.default', p: 2, borderRadius: 1 }}>
           <Typography variant="subtitle2" component="h4" color="primary.main">
