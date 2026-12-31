@@ -21,16 +21,16 @@ Get-Content -Raw database/verify-schema.sql | docker compose exec -T postgres ps
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect nineteen applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect twenty applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
 
 ## Migration paths
 
 Use `baseline.xml` at the stable Liquibase path `changelog/baseline.xml`. It has two mutually exclusive paths. Liquibase may report a skipped changeset during update due to its preconditions. Check the IDs in databasechangelog to see what was applied.
 
-- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record fourteen changesets without demo or nineteen with demo. No legacy SQL runs.
+- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Check the installation's applied count with `SELECT count(*) FROM databasechangelog` because demo changesets depend on context. No legacy SQL runs.
 - **Existing Sprint 1 databases** at 003 and **PAS-24 databases** at 006 use the same update command. Existing 003 installations first complete the eligible historical steps 004 through 006. Then 007-native-upgrade runs. That transaction rewrites audit columns and installs the same procedures and grants as a new installation. Before the approval and customer migrations, the demo history has seven entries. A non-demo database already at 005 has five. Keep `legacy.xml` and `History/` immutable to preserve the previous checksums. Use the original demo setting. Do not set the reserved legacy context for normal installs or upgrades.
 - Back up the database and stop concurrent writes before upgrading. The audit rewrite takes an exclusive lock and requires free disk space. Deploy the matching .NET callers together with the database. The output signatures are incompatible with the previous API.
-- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=18` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
+- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh disposable demo databases use the applied count for `rollback-count` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
 - Append future changesets after the two paths converge. Preserve the original file contents and paths once applied. Record the date, work item and reason in the Amendments block of each new procedure revision.
 
 Audit values are text. Array fields use PostgreSQL array syntax, flags use true or false, and absent values are SQL NULL. The service supplies an authenticated username for each write. Archived rows retain their original metadata.
@@ -126,6 +126,12 @@ Call QuestionnaireVersion_u with a product ID and fresh questionnaire version ID
 Use only synthetic answers and fictional attachment references. The service controls access, visibility, rule precedence and approval. Each simulation retains its exact definitions, inputs and matched rule codes through immutable links. The audit omits answers and scenario details.
 
 Run [questionnaire assertions](verify-questionnaires.sql) on a disposable database. Rolling back this changeset takes an exclusive lock and refuses to drop any questionnaire history. After writes, retain the migration and apply a forward fix or restore a tested backup.
+
+### Questionnaire publication
+
+Apply the additive migration before restarting the API. Foreign keys briefly lock RuleVersion and Event. QuestionnairePublication_f buffers all attempts and definitions, excluding simulations. Monitor memory as the catalogue grows.
+
+Acquire LockAccess in READ COMMITTED before evaluating a write. QuestionnairePublication_u takes a fresh request ID and null revision for each attempt. Decisions require the matching pair and current event ID. A stale revision raises 40001. Run [publication assertions](verify-questionnaire-publication.sql) on an empty disposable installation. Rollback refuses recorded attempts or archives. Use forward repair or restore a tested backup after writes.
 
 ### Premium simulations
 
