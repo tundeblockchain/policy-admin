@@ -28,6 +28,10 @@ public sealed class DemoApprovals
             AccessPolicy.AuthorizedActor(access, uid, Fetch) is null)
             return null;
 
+        var saved = access.Limits.SingleOrDefault(item => item.Uid == uid);
+        if (saved is not null)
+            limits = new Limits(saved.Underwriting, saved.Claims);
+
         return new AuthorityActor(uid, true,
             AccessPolicy.AuthorizedActor(access, uid, Submit) is null ? None : Transactions,
             AccessPolicy.AuthorizedActor(access, uid, Approve) is null ? None : Transactions,

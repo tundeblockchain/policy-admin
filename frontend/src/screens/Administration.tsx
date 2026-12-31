@@ -10,15 +10,16 @@ import {
 } from '../api/adminClient'
 import { AccessEditor } from '../components/AccessEditor'
 
-type Props = { area: Area; client: AdminClient; editable: boolean }
-export function Administration({ area, client, editable }: Props) {
+import { AuthorityEditor } from '../components/AuthorityEditor'
+type Props = { manageLimits?: boolean; area: Area; client: AdminClient; editable: boolean }
+export function Administration({ area, client, editable, manageLimits }: Props) {
   const [data, setData] = useState<Directory>()
   const [failure, setFailure] = useState<number>()
   const [retry, setRetry] = useState(0)
   const [target, setTarget] = useState<User | Role>()
   const load = useCallback(() => {
     const request = new AbortController()
-    void client.read(area, editable, request.signal).then(
+    void client.read(area, editable, request.signal, manageLimits).then(
       (result) => {
         if (!request.signal.aborted) setData(result)
       },
@@ -27,7 +28,7 @@ export function Administration({ area, client, editable }: Props) {
       },
     )
     return () => request.abort()
-  }, [client, area, editable])
+  }, [client, area, editable, manageLimits])
   return (
     <Stack spacing={2} sx={{ mt: 3 }} key={retry} ref={load}>
       {failure === 403 ? (
@@ -64,6 +65,7 @@ export function Administration({ area, client, editable }: Props) {
           {!data[area].length && <Typography>No {area} found.</Typography>}
           {data[area].map((item) => {
             const user = 'uid' in item
+            const limit = user && manageLimits ? data.limits?.find((row) => row.uid === item.uid) : undefined
             const name = user ? item.displayName : item.name
             return (
               <Stack
@@ -87,6 +89,7 @@ export function Administration({ area, client, editable }: Props) {
                       : item.permissions.join(', ') || 'No permissions'}
                   </Typography>
                 </Stack>
+                {limit && <AuthorityEditor key={limit.revision} limit={limit} name={name} client={client} />}
                 {editable && (
                   <Button variant="outlined" aria-label={'Edit ' + name} onClick={() => setTarget(item)}>
                     Edit

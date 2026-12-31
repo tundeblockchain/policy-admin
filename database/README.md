@@ -19,16 +19,16 @@ The last command uses a POSIX shell. In PowerShell use the following command ins
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect seven applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect eight applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
 
 ## Migration paths
 
 Use `baseline.xml` at the stable Liquibase path `changelog/baseline.xml`. It has two mutually exclusive paths. Liquibase may report a skipped changeset during update due to its preconditions. Check the IDs in databasechangelog to see what was applied.
 
-- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record three changesets without demo or seven with demo. No legacy SQL runs.
+- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record three changesets without demo or eight with demo. No legacy SQL runs.
 - **Existing Sprint 1 databases** at 003 and **PAS-24 databases** at 006 use the same update command. Existing 003 installations first complete the eligible historical steps 004 through 006. Then 007-native-upgrade runs. That transaction rewrites audit columns and installs the same procedures and grants as a new installation. Before the approval and customer migrations, the demo history has seven entries. A non-demo database already at 005 has five. Keep `legacy.xml` and `History/` immutable to preserve the previous checksums. Use the original demo setting. Do not set the reserved legacy context for normal installs or upgrades.
 - Back up the database and stop concurrent writes before upgrading. The audit rewrite takes an exclusive lock and requires free disk space. Deploy the matching .NET callers together with the database. The output signatures are incompatible with the previous API.
-- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=7` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
+- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=8` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
 - Append future changesets after the two paths converge. Preserve the original file contents and paths once applied. Record the date, work item and reason in the Amendments block of each new procedure revision.
 
 Audit values are text. Array fields use PostgreSQL array syntax, flags use true or false, and absent values are SQL NULL. The service supplies an authenticated username for each write. Archived rows retain their original metadata.
@@ -82,3 +82,7 @@ PAS-62 adds one demo changeset after the customer migrations. Stop demo writers 
 A stale EventID raises P0002 without changing history. Updates archive the complete prior state, preserve the maker and record the actor and previous status. Each decision records a Reason entry even if the reason repeats. Transaction and maker stay fixed during amendments. No new indexes are needed because writes still select by primary key.
 
 On a disposable database, rollback-count --count=1 immediately after this migration restores the previous procedures and grants. It refuses to remove reasons or workflow states the earlier version cannot represent, including those in the archive. Use a forward repair or a tested backup for populated environments.
+
+### Authority limits
+
+The demo authority migration adds AuthorityLimit and AuthorityLimit_A. Each first save records differences from the configured defaults. Later saves archive the previous row. Profile deletion archives the override with the same deletion event. The API serialises changes with access updates and approval decisions. Rollback refuses to discard current or archived overrides. Use a tested restore or forward repair once populated.

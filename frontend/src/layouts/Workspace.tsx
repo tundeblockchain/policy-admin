@@ -112,6 +112,9 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
                 key={area}
                 area={area === 'users' ? 'users' : 'roles'}
                 client={session.admin}
+                manageLimits={
+                  session.roles.includes('System Administrator') && session.permissions.includes('users.edit')
+                }
                 editable={roles && session.permissions.includes(area + '.edit')}
               />
             ) : (

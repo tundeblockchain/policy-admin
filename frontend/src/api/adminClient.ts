@@ -1,3 +1,4 @@
+import { validAmount } from './approvals'
 import type { Identity } from './profile'
 export type Area = 'users' | 'roles'
 export type Role = { name: string; permissions: string[]; revision?: number }
@@ -10,7 +11,8 @@ export type User = {
   revision: number
   brokerageId: string | null
 }
-export type Directory = { users: User[]; roles: Role[]; permissions: string[] }
+export type AuthorityLimit = { uid: string; underwriting: number; claims: number; revision: number }
+export type Directory = { limits?: AuthorityLimit[]; users: User[]; roles: Role[]; permissions: string[] }
 export type Change = Role | Pick<User, 'uid' | 'roles' | 'active' | 'revision'>
 export class AdminFailure extends Error {
   constructor(readonly status: number) {
@@ -25,6 +27,20 @@ function text(x: unknown): x is string {
 }
 function list(x: unknown): x is string[] {
   return Array.isArray(x) && x.every(text)
+}
+function money(value: unknown) {
+  return typeof value === 'number' && (value === 0 || validAmount(String(value)))
+}
+function limit(value: unknown): value is AuthorityLimit {
+  return (
+    record(value) &&
+    text(value.uid) &&
+    money(value.underwriting) &&
+    money(value.claims) &&
+    typeof value.revision === 'number' &&
+    Number.isSafeInteger(value.revision) &&
+    value.revision >= 0
+  )
 }
 function role(x: unknown): x is Role {
   return record(x) && text(x.name) && list(x.permissions) && Number.isSafeInteger(x.revision)
@@ -48,7 +64,11 @@ export function adminClient(
   refresh: () => void,
   expire: () => void,
 ) {
-  async function request(area: Area, signal: AbortSignal, change?: Change): Promise<unknown> {
+  async function request(
+    area: Area | 'authority',
+    signal: AbortSignal,
+    change?: Change | AuthorityLimit,
+  ): Promise<unknown> {
     const combined = AbortSignal.any([session, signal, AbortSignal.timeout(15000)])
     for (const fresh of [false, true]) {
       combined.throwIfAborted()
@@ -66,6 +86,7 @@ export function adminClient(
         body: change ? JSON.stringify(change) : undefined,
       })
       combined.throwIfAborted()
+      if (response.status === 401 && change && area === 'authority') break
       if (response.status === 401) continue
       if (response.status !== (change ? 204 : 200)) throw new AdminFailure(response.status)
       if (change) {
@@ -78,12 +99,20 @@ export function adminClient(
     throw new AdminFailure(401)
   }
   return {
-    async read(area: Area, includeRoles: boolean, signal: AbortSignal): Promise<Directory> {
-      const [users, catalog] = await Promise.all([
+    async read(
+      area: Area,
+      includeRoles: boolean,
+      signal: AbortSignal,
+      includeLimits = false,
+    ): Promise<Directory> {
+      const [users, catalog, limits] = await Promise.all([
         area === 'users' ? request('users', signal) : [],
         includeRoles || area === 'roles' ? request('roles', signal) : { roles: [], permissions: [] },
+        includeLimits && area === 'users' ? request('authority', signal) : [],
       ])
       if (
+        !Array.isArray(limits) ||
+        !limits.every(limit) ||
         !Array.isArray(users) ||
         !users.every(user) ||
         !record(catalog) ||
@@ -92,10 +121,19 @@ export function adminClient(
         !list(catalog.permissions)
       )
         throw new AdminFailure(502)
-      return { users, roles: catalog.roles, permissions: catalog.permissions }
+      return {
+        ...(includeLimits ? { limits } : {}),
+        users,
+        roles: catalog.roles,
+        permissions: catalog.permissions,
+      }
     },
-    async save(change: Change) {
-      await request('uid' in change ? 'users' : 'roles', session, change)
+    async save(change: Change | AuthorityLimit) {
+      await request(
+        'underwriting' in change ? 'authority' : 'uid' in change ? 'users' : 'roles',
+        session,
+        change,
+      )
     },
   }
 }

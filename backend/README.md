@@ -63,7 +63,9 @@ An administrator must retain grant and role management access. Delegated editors
 
 ## Synthetic approval queue
 
-Start the API with the local Firebase emulator and migrate with the demo context. The queue is limited to the configured synthetic people. Under DemoApprovals in appsettings.json, People contains separate illustrative underwriting and claims authority in pounds per identity, while RequiresApproval selects the transactions routed to an independent checker. The code always requires an independent human for ClaimPayment. Missing configuration fails closed. Change the illustrative limits before starting the demo to try another authority level.
+Start the API with the local Firebase emulator and migrate with the demo context. The queue is limited to the configured synthetic people. Under DemoApprovals in appsettings.json, People contains separate illustrative underwriting and claims authority in pounds per identity, while RequiresApproval selects the transactions routed to an independent checker. The code always requires an independent human for ClaimPayment. Missing configuration fails closed. These amounts are defaults until a user has saved limits.
+
+In Users, a System Administrator with user read and edit permissions can open Authority limits for another active internal demo participant. Saving both GBP amounts records the actor and previous values. Zero blocks positive amounts in that category. Refresh the queue to see updated actions. Decisions check the current limits again. This does not change permissions, the global request maximum or the independent checker requirement.
 
 ### Maximum request amount
 

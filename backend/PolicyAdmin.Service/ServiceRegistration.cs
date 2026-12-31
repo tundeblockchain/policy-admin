@@ -11,6 +11,7 @@ public static class ServiceRegistration
     public static void AddPolicyAdminServices(this IServiceCollection services)
     {
         services.AddRepositories();
+        services.AddScoped<IAuthorityService, AuthorityService>();
         services.AddScoped<IAuthorityPolicy, AuthorityPolicy>();
         services.AddScoped<IApprovalService, ApprovalService>();
         services.AddScoped<ICustomerService, CustomerService>();

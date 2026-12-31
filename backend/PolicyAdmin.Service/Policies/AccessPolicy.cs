@@ -6,7 +6,7 @@ internal static class AccessPolicy
 {
     internal const string UsersFetch = "users.fetch", UsersEdit = "users.edit";
     internal const string RolesFetch = "roles.fetch", RolesEdit = "roles.edit";
-    private const string Administrator = "System Administrator";
+    internal const string Administrator = "System Administrator";
 
     internal static readonly string[] Permissions =
     [
