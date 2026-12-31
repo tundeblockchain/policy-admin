@@ -8,10 +8,14 @@ internal static class QuestionValues
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
     private const NumberStyles NumericStyle = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
 
+    // Indexed codes can repeat on every expanded field and validation issue.
+    internal const int MaximumCodeBytes = 128;
     internal static bool IsText(string? value) =>
-        !string.IsNullOrWhiteSpace(value) && !value.Contains('\0');
+        value is not null && !value.Contains('\0') &&
+        value.Any(character => !char.IsWhiteSpace(character) && character != '\uFEFF');
 
-    internal static bool IsCode(string? value) => IsText(value) && value == value!.Trim();
+    internal static bool IsCode(string? value) => value is not null && IsText(value) &&
+        value == value.Trim() && System.Text.Encoding.UTF8.GetByteCount(value) <= MaximumCodeBytes;
 
     internal static bool ValidAnswer(QuestionField field, IReadOnlyList<string> values)
     {
