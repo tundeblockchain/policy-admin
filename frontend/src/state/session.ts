@@ -1,3 +1,4 @@
+import type { ProductClient } from '../api/productClient'
 import type { MergeClient } from '../api/mergeClient'
 import type { CustomerClient } from '../api/customerClient'
 import type { ApprovalClient } from '../api/approvalClient'
@@ -14,6 +15,7 @@ export type Session =
       status: 'ready'
       signOut: () => void
       admin?: AdminClient
+      products?: ProductClient
       approvals?: ApprovalClient
       customers?: CustomerClient
       merges?: MergeClient

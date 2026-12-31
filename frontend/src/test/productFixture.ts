@@ -1,0 +1,31 @@
+import type { Version } from '../api/products'
+export const defaults = {
+  minimumEntryAge: 21,
+  maximumEntryAge: 60,
+  maximumExpiryAge: 80,
+  minimumTermYears: 10,
+  maximumTermYears: 30,
+  minimumCoverGbp: 10000,
+  maximumCoverGbp: 500000,
+  minimumCriticalIllnessGbp: null,
+  maximumCriticalIllnessGbp: null,
+  allowSingle: true,
+  allowJointFirstDeath: true,
+  allowAccelerated: true,
+  allowAdditional: true,
+  ratePrecision: 6,
+  allowZeroRates: false,
+  coverBands: [],
+}
+export const version: Version = {
+  ...defaults,
+  productVersionId: 'df005cc7-0085-46c4-809d-13a5d06d725a',
+  effectiveFrom: '2030-01-01',
+  effectiveTo: null,
+  status: 'Draft',
+  coverBands: ['A', 'B'],
+  minimumCriticalIllnessGbp: 500,
+  maximumCriticalIllnessGbp: 10000,
+  changedBy: 'test',
+  dateModified: '2029-01-01T12:00:00Z',
+}

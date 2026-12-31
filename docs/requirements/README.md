@@ -382,15 +382,29 @@ Show background jobs, Direct Debit batches, communication queues, document gener
 | A broker drills into a dashboard count and exports the details | The same permitted population appears in all three views. No other brokerage's records contribute to the total. |
 | An investigator opens a returned collection | The originating receipt, allocations, broker commission and reversals are linked. The access itself requires no MVP activity record. |
 
+## Sprint 5 acceptance examples
+
+For product administrators and testers using synthetic Level Term Assurance data:
+
+| Story | Example | Expected result |
+| --- | --- | --- |
+| PAS-33 | A new quote calculated in June has a proposed start on 1 July when version 2 takes effect. | Use version 2. Preserve unchanged valid quotes and issued terms on their original versions. |
+| PAS-33 | A life born on 29 February reaches a birthday in a non-leap year. | Age increases on 28 February. |
+| PAS-33 | Critical illness cover exceeds the selected version’s configured maximum. | Reject the amount using that version’s limits. |
+| PAS-37 | A rate has nine significant decimal places. | Reject under the default precision of eight. Allow a configurable precision. |
+| PAS-37 | An imported rate is zero. | Accept only if explicitly enabled. A missing rate remains missing. |
+| PAS-37 | A joint rate appears twice with the lives reversed. | Treat as a duplicate under the default order-independent setting. |
+| PAS-37 | A file omits a combination required by the product configuration. | Report the gap against the product-derived grid even when every supplied row is valid. |
+
 ## Open decisions
 
 - How should short receipts be allocated across policies and refunds split across multiple original payers?
 
 - When do application and offer validity periods start? Can a valid offer outlast its application? How should combinations of non-standard joint decisions be resolved?
 
-- What limits apply to critical illness cover? What happens if an accelerated payment exhausts life cover?
+- What happens if an accelerated payment exhausts life cover?
 - What triggers the terminal illness benefit? When should partial settlements adjust benefit balances?
-- Which date selects the product version for a quote or application crossing a version change?
+- How should a submitted application crossing a version change be handled?
 - Which rounding mode and calculation order apply before the final instalment adjustment?
 - When does the rate guarantee end for submitted applications? Which underwriting rule takes priority if several match?
 - Who operates the installation? Within a brokerage, which records can individual brokers see? Which permissions and approval thresholds are enabled by default?

@@ -4,6 +4,7 @@ namespace PolicyAdmin.Service.Policies;
 
 internal static class AccessPolicy
 {
+    internal const string ProductsManage = "products.manage", RatesManage = "rates.manage";
     internal const string UsersFetch = "users.fetch", UsersEdit = "users.edit";
     internal const string RolesFetch = "roles.fetch", RolesEdit = "roles.edit";
     internal const string Administrator = "System Administrator";
@@ -13,12 +14,12 @@ internal static class AccessPolicy
         "dashboard.view", "internal.view", UsersFetch, UsersEdit, "users.approve",
         RolesFetch, RolesEdit, "roles.approve", "customers.fetch", "customers.edit",
         "customers.approve", "brokerage.viewAll", "medical.fetch", "policies.issue",
-        DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve
+        ProductsManage, RatesManage, DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve
     ];
 
     private static readonly string[] AdminGrants = [UsersFetch, UsersEdit, RolesFetch, RolesEdit];
     private static readonly string[] SensitiveGrants =
-        [.. AdminGrants, DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve,
+        [.. AdminGrants, ProductsManage, RatesManage, DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve,
             "customers.fetch", "customers.edit", "customers.approve", "brokerage.viewAll"];
     private static readonly string[] BrokerRoles = ["Broker", "Broker Administrator", "Broker Read-Only"];
 

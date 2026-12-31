@@ -1,20 +1,21 @@
 \set ON_ERROR_STOP on
 BEGIN;
 SET LOCAL plpgsql.check_asserts = on;
-DO $$
-BEGIN
+DO $$ BEGIN
   ASSERT NOT EXISTS (
     SELECT FROM pg_proc p, unnest(p.proallargtypes) t
     WHERE p.pronamespace='pas'::regnamespace AND p.prokind='p'
       AND t NOT IN ('uuid'::regtype,'numeric'::regtype,'text'::regtype,'text[]'::regtype,'bigint'::regtype,'boolean'::regtype,'date'::regtype,'refcursor'::regtype,
+          'pas.product_version_result'::regtype, 'pas.product_version_result[]'::regtype,
           'pas.manageduser_result[]'::regtype, 'pas.managedrole_result[]'::regtype, 'pas.approvalrow_result[]'::regtype,
           'pas.authoritylimit_result[]'::regtype, 'pas.customersummary_result[]'::regtype, 'pas.customerrow_result[]'::regtype,
           'pas.addressrow_result[]'::regtype, 'pas.customerrelationship_result[]'::regtype, 'pas.matchcandidate_result[]'::regtype,
           'pas.mergerow_result[]'::regtype, 'pas.mergecustomer_result[]'::regtype, 'pas.personalrelationship_result[]'::regtype)
   );
-  ASSERT (SELECT count(*) FROM information_schema.columns
-    WHERE table_schema='pas' AND column_name IN ('ChangedBy','DateModified')
-    AND is_nullable='NO') = 44;
+  ASSERT NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='pas'
+    GROUP BY table_name HAVING NOT (
+      array_agg(column_name::text) FILTER (WHERE is_nullable='NO') @> ARRAY['ChangedBy','DateModified']
+    ) IS TRUE);
   ASSERT EXISTS (SELECT FROM pas."Profile" p JOIN pas."Event" e USING ("EventID")
     WHERE p."UID"='pas-staff' AND p."ChangedBy"='demo' AND p."DateModified"=e."ProcessedAt");
   BEGIN CALL pas."Profile_u"('blank','  ','insert','blank',NULL,'Invalid','{}','{}',NULL);
@@ -24,8 +25,7 @@ END $$;
 CALL pas."Profile_u"('disabled','tester','insert','inactive',NULL,'Disabled','{}','{}',NULL,false);
 CALL pas."Profile_u"('empty','tester','insert','empty',NULL,'Empty','{}','{}',NULL);
 SET LOCAL ROLE pas_api;
-DO $$
-DECLARE
+DO $$ DECLARE
   display_name text; assigned text[]; grants text[]; brokerage text;
   users refcursor; roles refcursor; item record;
   staff_revision bigint; role_revision bigint;
@@ -45,14 +45,12 @@ BEGIN
   ASSERT display_name IS NULL AND grants IS NULL;
   CALL pas."Profile_f"('empty',display_name,assigned,grants,brokerage);
   ASSERT grants='{}' AND assigned='{}';
-  BEGIN
-    DELETE FROM pas."Profile" WHERE false;
+  BEGIN DELETE FROM pas."Profile" WHERE false;
     RAISE EXCEPTION 'Unexpected direct access';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN CALL pas."Profile_d"('denied','tester','pas-broker',NULL);
     RAISE EXCEPTION 'Unexpected permission to call a write routine';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-
   CALL pas."Role_u"('create-role','admin@example.test','insert','Reader',NULL,
     ARRAY['dashboard.view','records.fetch']);
   CALL pas."Access_f"(users,roles);
