@@ -2,6 +2,8 @@
 
 Link the issue and list the acceptance examples covered.
 
+For stacked work, give the layer, review order, parent PR and next PR when available. Link the comparison against the immediate base. Retarget to main and verify checks before merging.
+
 ## Verification
 
 List commands, results, skipped checks and independent review findings.
