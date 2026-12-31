@@ -1,3 +1,5 @@
+import { Questionnaires } from '../screens/Questionnaires'
+import { ListChecks } from 'lucide-react'
 import { RateImports } from '../screens/RateImports'
 import { TableProperties } from 'lucide-react'
 import { Layers } from 'lucide-react'
@@ -19,6 +21,14 @@ export function configurationRoutes(session: Extract<Session, { status: 'ready' 
       ? session.publications
       : undefined
   return [
+    configuration(
+      '/questionnaires',
+      'Questionnaires',
+      ListChecks,
+      internal && session.permissions.includes('products.manage') && session.questionnaires && (
+        <Questionnaires client={session.questionnaires} />
+      ),
+    ),
     configuration(
       '/rates',
       'Rate imports',

@@ -1,3 +1,4 @@
+import type { QuestionnaireClient } from '../api/questionnaireClient'
 import type { PublicationClient } from '../api/publicationClient'
 import type { RateReviewClient } from '../api/rateReviewClient'
 import type { RateClient } from '../api/rateClient'
@@ -19,6 +20,7 @@ export type Session =
       signOut: () => void
       admin?: AdminClient
       products?: ProductClient
+      questionnaires?: QuestionnaireClient
       rates?: RateClient
       publications?: PublicationClient
       rateReview?: RateReviewClient

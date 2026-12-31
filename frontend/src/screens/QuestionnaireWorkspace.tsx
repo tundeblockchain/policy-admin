@@ -1,0 +1,147 @@
+import { useQuestionnaire } from '../state/useQuestionnaire'
+import { Alert, Button, Stack, Paper, Typography } from '@mui/material'
+import type { QuestionnaireClient } from '../api/questionnaireClient'
+
+import { QuestionSelect } from '../components/QuestionSelect'
+import { FieldEditor } from '../components/FieldEditor'
+import { RuleEditor } from '../components/RuleEditor'
+import { QuestionPreview } from '../components/QuestionPreview'
+import { SimulationHistory } from '../components/SimulationHistory'
+
+export function QuestionnaireWorkspace({
+  client,
+  product,
+}: {
+  client: QuestionnaireClient
+  product: string
+}) {
+  const {
+    mount,
+    retry,
+    data,
+    busy,
+    failure,
+    reload,
+    mode,
+    edit,
+    questionnaireId,
+    select,
+    ruleId,
+    choose,
+    message,
+    questionnaire,
+    versions,
+    rules,
+    reset,
+    save,
+  } = useQuestionnaire(client, product)
+  return (
+    <Stack ref={mount} key={retry} spacing={2}>
+      {!data && !failure && <p role="status">Loading questionnaires…</p>}
+      {message && (
+        <Alert role="status" severity="success">
+          {message}
+        </Alert>
+      )}
+      {data && (
+        <Paper sx={{ p: { xs: 2, md: 3 } }}>
+          <Stack component="fieldset" disabled={busy} spacing={2} sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}>
+            {mode ? (
+              <>
+                <Button onClick={reset}>Cancel</Button>
+                {mode === 'fields' ? (
+                  <FieldEditor save={(fields) => save({ section: '', body: { fields } })} />
+                ) : (
+                  questionnaire && (
+                    <RuleEditor
+                      fields={questionnaire.fields}
+                      save={(items) =>
+                        save({
+                          section: '/rules',
+                          body: { questionnaireVersionId: questionnaireId, rules: items },
+                        })
+                      }
+                    />
+                  )
+                )}
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    reset()
+                    edit('fields')
+                  }}
+                >
+                  New questionnaire
+                </Button>
+                {data.questionnaires.length ? (
+                  <QuestionSelect
+                    label="Questionnaire version"
+                    options={data.questionnaires.map((q) => ({
+                      value: q.questionnaireVersionId,
+                      label: (q.fields[0]?.label ?? '') + ' · ' + q.questionnaireVersionId,
+                    }))}
+                    value={questionnaireId}
+                    change={(id) => {
+                      reset()
+                      select(id)
+                      choose('')
+                    }}
+                  />
+                ) : (
+                  <Typography>No questionnaires for this product.</Typography>
+                )}
+                {questionnaire && (
+                  <>
+                    <Button
+                      onClick={() => {
+                        reset()
+                        edit('rules')
+                      }}
+                    >
+                      New rule version
+                    </Button>
+                    {versions.length > 0 && (
+                      <QuestionSelect
+                        label="Rule version"
+                        options={versions.map((r) => r.ruleVersionId)}
+                        value={ruleId}
+                        change={(id) => {
+                          reset()
+                          choose(id)
+                        }}
+                      />
+                    )}
+                    {rules?.rules.map((r) => (
+                      <Typography key={r.code}>
+                        {r.code} · {r.fieldCode} {r.operator} {r.operand} → {r.outcome} · {r.reason}
+                      </Typography>
+                    ))}
+                    <QuestionPreview
+                      key={questionnaireId + '-' + ruleId}
+                      questionnaire={questionnaire}
+                      product={product}
+                      rules={ruleId}
+                      client={client}
+                      save={(body) => save({ section: '/simulations', body })}
+                    />
+                    {rules && (
+                      <SimulationHistory items={data.simulations.filter((s) => s.ruleVersionId === ruleId)} />
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </Stack>
+        </Paper>
+      )}
+      {failure && (
+        <Alert severity="error" action={!data && <Button onClick={reload}>Retry</Button>}>
+          {failure}
+        </Alert>
+      )}
+    </Stack>
+  )
+}
