@@ -25,7 +25,11 @@ public sealed class ApprovalMaximumTests
             admin.DefaultRequestHeaders.Add("Origin", origin);
             using var response = await admin.GetAsync(queue);
             Assert.Equal(origin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
-            Assert.Contains("Approval-Maximum-GBP", response.Headers.GetValues("Access-Control-Expose-Headers"));
+            var exposed = response.Headers.GetValues("Access-Control-Expose-Headers")
+                .SelectMany(value => value.Split(',', StringSplitOptions.TrimEntries))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Assert.Contains("Approval-Maximum-GBP", exposed);
+            Assert.Contains("Content-Location", exposed);
             Assert.Equal("120.25", Assert.Single(response.Headers.GetValues("Approval-Maximum-GBP")));
             foreach (var amount in new[] { 0m, -1m, 1.001m, 120.26m })
             {
