@@ -3,4 +3,7 @@
     <ProjectReference Include="../PolicyAdmin.Repository/PolicyAdmin.Repository.csproj" />
     <InternalsVisibleTo Include="PolicyAdmin.Api.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+  </ItemGroup>
 </Project>

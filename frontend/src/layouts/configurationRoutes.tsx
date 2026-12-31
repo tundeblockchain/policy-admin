@@ -1,3 +1,5 @@
+import { RateImports } from '../screens/RateImports'
+import { TableProperties } from 'lucide-react'
 import { Layers } from 'lucide-react'
 import type { Session } from '../state/session'
 import { ProductVersions } from '../screens/ProductVersions'
@@ -13,6 +15,14 @@ function configuration(path: string, label: string, icon: typeof Layers, screen:
 export function configurationRoutes(session: Extract<Session, { status: 'ready' }>) {
   const internal = session.brokerageId === null
   return [
+    configuration(
+      '/rates',
+      'Rate imports',
+      TableProperties,
+      internal && session.permissions.includes('rates.manage') && session.rates && (
+        <RateImports client={session.rates} />
+      ),
+    ),
     configuration(
       '/products',
       'Product versions',

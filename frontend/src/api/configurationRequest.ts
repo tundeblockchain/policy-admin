@@ -1,5 +1,6 @@
 import type { Identity } from './profile'
 const requestTimeoutMs = 30000
+const importTimeoutMs = 120000
 export class ConfigurationFailure extends Error {
   constructor(
     readonly status: number,
@@ -19,7 +20,8 @@ export function configurationRequest(
     signal: AbortSignal,
     body?: string | FormData,
   ): Promise<unknown> {
-    const combined = AbortSignal.any([session, signal, AbortSignal.timeout(requestTimeoutMs)])
+    const timeout = body instanceof FormData ? importTimeoutMs : requestTimeoutMs
+    const combined = AbortSignal.any([session, signal, AbortSignal.timeout(timeout)])
     for (const refresh of [false, true]) {
       combined.throwIfAborted()
       const token = await identity.getIdToken(refresh)
