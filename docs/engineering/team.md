@@ -31,8 +31,10 @@ For work spanning layers, open a small PR per independently testable part. A typ
 
 Skip untouched layers. Split large layers further when useful. Keep each layer compatible with the preceding application and include its own tests. Independent changes can target `main` directly.
 
+- Create the first branch from `main`. Create each subsequent branch from its immediate parent's committed tip and target that parent in the PR. Only the first PR targets `main` initially.
+- Include focused comments in backend and frontend code explaining decisions that are easy to miss, such as permission checks, version selection and state transitions.
 - Show review order, dependencies and the exact comparison in each PR. Check the diff against its immediate base. Run integration checks on the combined stack.
-- Merge from the bottom up. Obtain owner approval for each PR. Never merge a child into a feature branch.
+- Agents open PRs and leave merging to the owner. The owner merges from the bottom up. Never merge a child into a feature branch.
 - After a parent merges, retarget the next PR to `main` before deleting its parent branch. Verify that the diff still contains only that layer. If the parent was squashed or rebased, transplant only the child commits and update dependent branches in order.
 - Recheck the updated diff, independent review and green CI against the current base before merging. Preserve others’ commits and coordinate any history rewrite.
 

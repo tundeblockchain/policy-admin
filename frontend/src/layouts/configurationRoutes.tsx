@@ -18,17 +18,20 @@ function configuration(path: string, label: string, icon: typeof Layers, screen:
 }
 export function configurationRoutes(session: Extract<Session, { status: 'ready' }>) {
   const internal = session.brokerageId === null
-  const publications =
-    session.permissions.includes('approvals.fetch') && session.permissions.includes('approvals.submit')
-      ? session.publications
-      : undefined
+  const canFetch = session.permissions.includes('approvals.fetch')
+  const canSubmit = session.permissions.includes('approvals.submit')
+  const publications = canFetch && canSubmit ? session.publications : undefined
   return [
     configuration(
       '/questionnaires',
       'Questionnaires',
       ListChecks,
       internal && session.permissions.includes('products.manage') && session.questionnaires && (
-        <Questionnaires client={session.questionnaires} />
+        <Questionnaires
+          client={session.questionnaires}
+          approvals={canFetch ? session.questionnairePublications : undefined}
+          canSubmit={canSubmit}
+        />
       ),
     ),
     configuration(

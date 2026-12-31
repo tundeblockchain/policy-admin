@@ -1,6 +1,8 @@
 import { useQuestionnaire } from '../state/useQuestionnaire'
 import { Alert, Button, Stack, Paper, Typography } from '@mui/material'
 import type { QuestionnaireClient } from '../api/questionnaireClient'
+import type { QuestionnairePublicationClient } from '../api/questionnairePublicationClient'
+import { QuestionnaireSubmission } from '../components/QuestionnaireSubmission'
 
 import { QuestionSelect } from '../components/QuestionSelect'
 import { FieldEditor } from '../components/FieldEditor'
@@ -8,13 +10,13 @@ import { RuleEditor } from '../components/RuleEditor'
 import { QuestionPreview } from '../components/QuestionPreview'
 import { SimulationHistory } from '../components/SimulationHistory'
 
-export function QuestionnaireWorkspace({
-  client,
-  product,
-}: {
+export type WorkspaceProps = {
   client: QuestionnaireClient
   product: string
-}) {
+  approvals?: QuestionnairePublicationClient
+  canSubmit?: boolean
+}
+export function QuestionnaireWorkspace({ client, product, approvals, canSubmit }: WorkspaceProps) {
   const {
     mount,
     retry,
@@ -35,6 +37,10 @@ export function QuestionnaireWorkspace({
     reset,
     save,
   } = useQuestionnaire(client, product)
+  function beginEdit(section: 'fields' | 'rules') {
+    reset()
+    edit(section)
+  }
   return (
     <Stack ref={mount} key={retry} spacing={2}>
       {!data && !failure && <p role="status">Loading questionnaires…</p>}
@@ -67,13 +73,7 @@ export function QuestionnaireWorkspace({
               </>
             ) : (
               <>
-                <Button
-                  variant="contained"
-                  onClick={() => {
-                    reset()
-                    edit('fields')
-                  }}
-                >
+                <Button variant="contained" onClick={() => beginEdit('fields')}>
                   New questionnaire
                 </Button>
                 {data.questionnaires.length ? (
@@ -95,14 +95,7 @@ export function QuestionnaireWorkspace({
                 )}
                 {questionnaire && (
                   <>
-                    <Button
-                      onClick={() => {
-                        reset()
-                        edit('rules')
-                      }}
-                    >
-                      New rule version
-                    </Button>
+                    <Button onClick={() => beginEdit('rules')}>New rule version</Button>
                     {versions.length > 0 && (
                       <QuestionSelect
                         label="Rule version"
@@ -119,6 +112,14 @@ export function QuestionnaireWorkspace({
                         {r.code} · {r.fieldCode} {r.operator} {r.operand} → {r.outcome} · {r.reason}
                       </Typography>
                     ))}
+                    {rules && approvals && (
+                      <QuestionnaireSubmission
+                        key={ruleId}
+                        rules={rules}
+                        client={approvals}
+                        canSubmit={canSubmit}
+                      />
+                    )}
                     <QuestionPreview
                       key={questionnaireId + '-' + ruleId}
                       questionnaire={questionnaire}

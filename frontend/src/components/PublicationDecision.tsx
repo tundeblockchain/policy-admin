@@ -11,12 +11,12 @@ import {
   Typography,
 } from '@mui/material'
 import { labels } from '../api/approvalActions'
-import type { Publication, Command } from '../api/publications'
+import type { Review, Command } from '../api/publications'
 import { formatDate } from '../utils/productForm'
 import type { Decision } from '../api/publicationClient'
 
 type Props = {
-  row: Publication
+  row: Review
   action: Command
   busy: boolean
   failure?: string
@@ -48,10 +48,20 @@ export function PublicationDecision({ row, action, busy, failure, cancel, save }
         <DialogTitle id={id}>{labels[action].confirm}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1, overflowWrap: 'anywhere' }}>
-            <Typography>
-              {row.kind} version {row.versionId}
-            </Typography>
-            {action === 'approve' && (
+            {row.kind === 'Questionnaire' ? (
+              <>
+                <Typography>Questionnaire version {row.questionnaire.questionnaireVersionId}</Typography>
+                <Typography>Rule version {row.ruleVersion.ruleVersionId}</Typography>
+                {action === 'approve' && (
+                  <Alert severity="info">Approval publishes these two saved versions together.</Alert>
+                )}
+              </>
+            ) : (
+              <Typography>
+                {row.kind} version {row.versionId}
+              </Typography>
+            )}
+            {action === 'approve' && row.kind !== 'Questionnaire' && (
               <Alert severity="info">
                 Approval publishes this version from {formatDate(row.effectiveFrom)}. Any preceding open-ended{' '}
                 {row.rate ? 'rate version for this product' : 'product version and its open-ended rates'} will

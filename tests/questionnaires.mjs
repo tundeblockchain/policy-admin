@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test'
 import { signOut } from './journeys.mjs'
 import { grantConfiguration, saveProduct } from './products.mjs'
+import { reviewQuestionnaire } from './questionnaireReview.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const select = (page, name) => page.getByRole('combobox', { name })
@@ -27,7 +28,7 @@ async function simulate(page, name, outcome) {
 
 export async function questionnaires(page, step) {
   step('deny broker access and open a separate product as staff')
-  await grantConfiguration(page, 'products.manage', '/questionnaires')
+  await grantConfiguration(page, 'products.manage', '/questionnaires', 'approvals.submit')
   const product = await saveProduct(page, '2032-01-01')
   await page.getByRole('link', { name: 'Questionnaires', exact: true }).click()
   await select(page, 'Product version').selectOption(product)
@@ -83,5 +84,6 @@ export async function questionnaires(page, step) {
   await accepted.locator('summary').click()
   await expect(accepted.getByText('Matched rules · standard')).toBeVisible()
   await expect(accepted.getByText(/extended/)).toHaveCount(0)
+  await reviewQuestionnaire(page, step, product, version, rules)
   await signOut(page)
 }

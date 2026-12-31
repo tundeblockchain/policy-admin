@@ -1,6 +1,7 @@
 import { record, version, date, text, type Version } from './products'
 import { summary, type RateSummary } from './rates'
 import { actions } from './approvalActions'
+import type { Questionnaire, RuleSet } from './questionnaires'
 
 export const commands = {
   approve: 'Approve',
@@ -11,27 +12,39 @@ export const commands = {
 } as const
 export type Command = keyof typeof commands
 export type Target = { kind: 'Product' | 'Rate'; versionId: string }
-export type Publication = Target & {
+export type PublicationReview = {
   id: string
-  productVersionId: string
-  effectiveFrom: string
-  effectiveTo: string | null
   status: string
   maker: string
   checker: string | null
   reason: string | null
   revision: number
-  product: Version
-  rate: RateSummary | null
   canApprove: boolean
   canReject: boolean
   canRefer: boolean
   canWithdraw: boolean
   canResubmit: boolean
 }
-export function availableActions(row: Publication) {
+export type Publication = Target &
+  PublicationReview & {
+    productVersionId: string
+    effectiveFrom: string
+    effectiveTo: string | null
+    product: Version
+    rate: RateSummary | null
+  }
+export type QuestionnairePublication = PublicationReview & {
+  kind: 'Questionnaire'
+  questionnaire: Questionnaire
+  ruleVersion: RuleSet
+}
+export type Review = Publication | QuestionnairePublication
+export function availableActions(row: Review) {
   const allowed: Record<Command, boolean> = {
-    approve: row.status === 'Pending' && row.canApprove && (!row.rate || row.product.status === 'Published'),
+    approve:
+      row.status === 'Pending' &&
+      row.canApprove &&
+      (row.kind !== 'Rate' || row.product.status === 'Published'),
     reject: row.status === 'Pending' && row.canReject,
     refer: row.status === 'Pending' && row.canRefer,
     withdraw: (row.status === 'Pending' || row.status === 'Referred') && row.canWithdraw,
@@ -55,9 +68,15 @@ function publication(value: unknown): value is Publication {
     record(target) &&
     target.effectiveFrom === value.effectiveFrom &&
     target.effectiveTo === value.effectiveTo &&
-    text(value.id) &&
     date(value.effectiveFrom) &&
     (value.effectiveTo === null || date(value.effectiveTo)) &&
+    validReview(value)
+  )
+}
+export function validReview(value: unknown): value is PublicationReview {
+  return (
+    record(value) &&
+    text(value.id) &&
     text(value.status) &&
     text(value.maker) &&
     (value.checker === null || text(value.checker)) &&

@@ -1,4 +1,5 @@
 import { questionnaireClient } from '../api/questionnaireClient'
+import { questionnairePublicationClient } from '../api/questionnairePublicationClient'
 import { publicationClient } from '../api/publicationClient'
 import { rateReviewClient } from '../api/rateReviewClient'
 import { rateClient } from '../api/rateClient'
@@ -70,6 +71,7 @@ export function createSessionStore(client: AuthClient, read = readProfile) {
           admin,
           products: productClient(requestConfiguration),
           questionnaires: questionnaireClient(requestConfiguration),
+          questionnairePublications: questionnairePublicationClient(requestConfiguration),
           rates: rateClient(requestConfiguration),
           formulas: formulaClient(requestConfiguration),
           publications: publicationClient(requestConfiguration),
