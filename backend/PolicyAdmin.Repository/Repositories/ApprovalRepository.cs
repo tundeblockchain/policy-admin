@@ -67,6 +67,9 @@ internal sealed class ApprovalRepository(Lazy<NpgsqlDataSource> source) : IAppro
             action_name = write.Transaction,
             details = write.Description,
             assessed_amount = write.Amount,
-            new_status = write.Status
+            new_status = write.Status,
+            decision_reason = write.Reason,
+            checker_uid = write.CheckerUid,
+            checker_name = write.CheckerName
         }, tx, commandType: CommandType.StoredProcedure, cancellationToken: token);
 }

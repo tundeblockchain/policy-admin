@@ -15,7 +15,22 @@ function setup() {
   return { api: approvalClient(identity, session.signal, expire, vi.fn()), fetch, expire, session, identity }
 }
 const proposal = { transaction: 'ClaimPayment', description: 'Synthetic claim', amount: 149.95 } as const
-const row = { ...proposal, id: 'demo', status: 'Pending', maker: 'maker', checker: null, canApprove: true }
+const row = {
+  ...proposal,
+  id: 'demo',
+  status: 'Pending',
+  maker: 'maker',
+  checker: null,
+  canApprove: true,
+  revision: 4,
+  reason: null,
+  changedBy: 'maker',
+  dateModified: '2026-12-30T20:00:00Z',
+  canReject: false,
+  canRefer: false,
+  canWithdraw: false,
+  canResubmit: false,
+}
 
 it('refreshes a token once on read then clears an expired session', async () => {
   const { api, identity, fetch, expire, session } = setup()
@@ -40,13 +55,15 @@ it('sends the proposal without actor fields and never replays a write after a 40
   expect(expire).toHaveBeenCalledOnce()
 })
 
-it('approves by encoded ID only and propagates stale decisions', async () => {
+it('approves by encoded ID and revision and propagates stale decisions', async () => {
   const { api, fetch } = setup()
   fetch.mockResolvedValue(new Response(null, { status: 409 }))
-  await expect(api.approve('test/id')).rejects.toMatchObject({ status: 409 })
+  await expect(api.decide({ id: 'test/id', revision: 4, action: 'approve' })).rejects.toMatchObject({
+    status: 409,
+  })
   expect(fetch).toHaveBeenCalledExactlyOnceWith(
     '/api/approvals/test%2Fid/approve',
-    expect.objectContaining({ method: 'POST', body: undefined }),
+    expect.objectContaining({ method: 'POST', body: JSON.stringify({ revision: 4 }) }),
   )
 })
 
@@ -89,4 +106,28 @@ it('rejects a missing or imprecise ceiling instead of guessing a limit', async (
   fetch.mockResolvedValueOnce(Response.json([], { headers: { 'Approval-Maximum-GBP': '1.001' } }))
   await expect(api.list(session.signal)).rejects.toMatchObject({ status: 502 })
   await expect(api.list(session.signal)).rejects.toMatchObject({ status: 502 })
+})
+
+it('sends only decision fields and disallows invalid or terminal update flags', async () => {
+  const { api, fetch, session } = setup()
+  fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  await api.decide({ id: 'request', action: 'reject', revision: 4, reason: 'Incorrect amount' })
+  expect(fetch).toHaveBeenCalledExactlyOnceWith(
+    '/api/approvals/request/reject',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ revision: 4, reason: 'Incorrect amount' }),
+    }),
+  )
+  const headers = { 'Approval-Maximum-GBP': '1000.00' }
+  for (const values of [
+    { revision: 0 },
+    { revision: 1.5 },
+    { canWithdraw: 'false' },
+    { dateModified: 'unknown' },
+    { status: 'Withdrawn' },
+  ]) {
+    fetch.mockResolvedValueOnce(Response.json([{ ...row, ...values }], { headers }))
+    await expect(api.list(session.signal)).rejects.toMatchObject({ status: 502 })
+  }
 })

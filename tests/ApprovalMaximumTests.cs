@@ -43,7 +43,7 @@ public sealed class ApprovalMaximumTests
         var pending = Assert.Single((await checker.GetFromJsonAsync<ApprovalItem[]>(queue))!);
         Assert.Equal(proposal.Amount, pending.Amount);
         Assert.False(pending.CanApprove);
-        var decision = await checker.PostAsync($"{queue}/{pending.Id}/approve", null);
+        var decision = await checker.PostAsJsonAsync($"{queue}/{pending.Id}/approve", new { pending.Revision });
         Assert.Equal(HttpStatusCode.Conflict, decision.StatusCode);
     }
 }
