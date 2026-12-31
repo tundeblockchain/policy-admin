@@ -33,7 +33,7 @@ internal static class MergePolicy
             || !state.Records.TryGetValue(survivor, out var first) || !state.Records.TryGetValue(duplicate, out var second))
             return new(AccessOutcome.Missing);
         if (a.BrokerageId != b.BrokerageId || a.AssignedSubject != b.AssignedSubject ||
-            first.Checks != second.Checks)
+            first.Checks != second.Checks || PersonalRelationshipPolicy.ConflictsWithMerge(state, survivor, duplicate))
             return new(AccessOutcome.Conflict);
 
         return new(AccessOutcome.Allowed, new MergeComparison(first, second, Token(a.Revision),

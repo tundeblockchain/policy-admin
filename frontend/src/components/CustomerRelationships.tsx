@@ -17,7 +17,7 @@ export function CustomerRelationships({ rows }: { rows: Relationship[] }) {
   return (
     <Stack component={Paper} spacing={2} sx={{ p: 3 }}>
       <Typography variant="h2" component="h3">
-        Relationships
+        Linked roles
       </Typography>
       {!rows.length && <Typography role="status">No relationships to show.</Typography>}
       {rows.length > 0 && (

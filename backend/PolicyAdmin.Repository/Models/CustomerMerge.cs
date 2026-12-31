@@ -22,6 +22,9 @@ public sealed record MergeRow(long Id, string Survivor, string Duplicate, long S
 }
 
 public sealed record MergeState(AccessSnapshot Access, MergeRow[] Proposals,
-    Dictionary<string, MergeCustomer> Customers, Dictionary<string, CustomerRecord> Records);
+    Dictionary<string, MergeCustomer> Customers, Dictionary<string, CustomerRecord> Records)
+{
+    public Dictionary<string, PersonalRelationshipRow[]> PersonalLinks { get; init; } = [];
+}
 
 public sealed record MergeCommand(string Subject, string Actor, MergeRow Row, string? Decision, string? Reason);

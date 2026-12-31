@@ -112,3 +112,11 @@ After approval, fetching the old reference returns the survivor with a Content-L
 ### Database calls
 
 Use only CommandType.StoredProcedure for application calls, including advisory locks. For multi-row outputs Dapper binds named parameters and Npgsql maps PostgreSQL composite arrays to typed rows. Keep result type fields aligned with the registered models. Apply migrations before restarting the API. Integration fixtures use separate administrative connections to verify storage and rollback.
+
+### Personal relationships
+
+GET /api/customers/{reference}/personal-relationships returns accessible links for both endpoints, including ended and scheduled periods. The type describes the related person from the current customer's perspective. Spouse and Partner are symmetric. Parent and Child are reciprocal, as are Dependant and DependsOn. These labels confer no policy rights.
+
+Internal users with customers.fetch and customers.edit may POST relatedReference, type, effectiveFrom and optional effectiveUntilExclusive. PUT the same fields and revision to /api/customers/{reference}/personal-relationships/{id} to amend or end a relationship. Both views share one identifier and revision. Keep the same related customer. Use the current references for writes. A successful save returns 204. A stale revision, retired reference or overlapping same-type link returns 409.
+
+Merge comparisons include personal link revisions. Direct links between proposed duplicates and overlapping matching links to a third customer block the merge. An approved merge transfers other personal links to the survivor and archives the old endpoints.

@@ -26,6 +26,8 @@ function setup(change?: () => void) {
     move: vi.fn(),
     search: vi.fn(),
     matches: vi.fn(),
+    fetchPersonalRelationships: vi.fn().mockResolvedValue([]),
+    savePersonalRelationship: vi.fn(),
     relationships,
   }
   render(

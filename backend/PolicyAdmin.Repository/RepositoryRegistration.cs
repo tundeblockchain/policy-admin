@@ -21,6 +21,7 @@ public static class RepositoryRegistration
         services.AddScoped<IAuthorityRepository, AuthorityRepository>();
         services.AddScoped<IApprovalRepository, ApprovalRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IPersonalRelationshipRepository, PersonalRelationshipRepository>();
         services.AddScoped<ICustomerMergeRepository, CustomerMergeRepository>();
     }
 
@@ -63,6 +64,7 @@ public static class RepositoryRegistration
         builder.MapComposite<MatchCandidate>("pas.matchcandidate_result", names);
         builder.MapComposite<MergeRow>("pas.mergerow_result", names);
         builder.MapComposite<MergeCustomer>("pas.mergecustomer_result", names);
+        builder.MapComposite<PersonalRelationshipRow>("pas.personalrelationship_result", names);
         return builder.Build();
     }
 }
