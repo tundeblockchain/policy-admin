@@ -3,6 +3,26 @@ import { signIn, signOut } from './journeys.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const link = (page, name) => page.getByRole('link', { name })
+const tab = (page, name) => page.getByRole('tab', { name, exact: true })
+const email = 'rowan@example.test'
+
+async function overview(page) {
+  await expect(page.getByRole('tablist', { name: 'Customer 360°' })).toBeVisible()
+  await expect(tab(page, 'Overview')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByText(email, { exact: true })).toBeVisible()
+  const relationships = page.waitForResponse('**/api/customers/*/relationships')
+  await tab(page, 'Relationships').click()
+  const result = await relationships
+  expect(result.status()).toBe(200)
+  expect(await result.json()).toEqual([])
+  for (const name of ['Relationships', 'Linked records', 'Notes', 'Attachments']) {
+    if (name !== 'Relationships') await tab(page, name).click()
+    await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByText('No ' + name.toLowerCase() + ' to show.')).toBeVisible()
+  }
+  await tab(page, 'Overview').click()
+}
+
 async function address(page, line, start) {
   await page.getByLabel(/Address line 1/).fill(line)
   await page.getByLabel(/Town or city/).fill('London')
@@ -25,11 +45,15 @@ export async function customers(page, step) {
   await page.getByLabel(/Country of birth/).fill('United Kingdom')
   await page.getByLabel(/Country of residence/).fill('United Kingdom')
   await page.getByLabel(/Employment status/).fill('Employed')
+  await page.getByLabel('Email address', { exact: true }).fill(email)
   await address(page, '1 Example Street', '2025-01-01')
   await button(page, 'Save customer').click()
   await expect(page.getByRole('heading', { name: /Rowan Exampleton/ })).toBeVisible()
   const url = page.url()
   expect(url).toMatch(/\/customers\/CUS-\d+$/)
+
+  step('show contact details and empty Customer 360 sections')
+  await overview(page)
 
   step('record a move and verify history after reload')
   await button(page, 'Change address').click()
@@ -37,6 +61,7 @@ export async function customers(page, step) {
   await button(page, 'Save address').click()
   await expect(page.getByText(/2 Example Street/)).toBeVisible()
   await page.reload()
+  await expect(page.getByText(email, { exact: true })).toBeVisible()
   await expect(page.getByText(/1 Example Street/)).toBeVisible()
   await expect(page.getByText(/2 Example Street/)).toBeVisible()
   await link(page, 'Back to search').click()
@@ -53,4 +78,6 @@ export async function customers(page, step) {
   await page.goto(url)
   expect((await response).status()).toBe(404)
   await expect(page.getByText(/Exampleton/)).toHaveCount(0)
+  await expect(page.getByText(email)).toHaveCount(0)
+  await expect(page.getByRole('tablist', { name: 'Customer 360°' })).toHaveCount(0)
 }

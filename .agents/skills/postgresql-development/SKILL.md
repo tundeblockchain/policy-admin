@@ -12,3 +12,5 @@ Separate schema definitions from routines. Give each routine a concise descripti
 ## Verification and handoff
 
 Prove invalid rows fail and report index costs and plan changes.
+
+Expose application reads and locks through named stored procedures. Consume and close cursors inside PostgreSQL. Return typed rows with explicit column names and preserve empty collections. Keep business decisions in the service layer.

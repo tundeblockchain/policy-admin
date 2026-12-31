@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import type { CustomerClient } from '../api/customerClient'
 import { CustomerForm } from '../components/CustomerForm'
-import { CustomerOverview } from '../components/CustomerOverview'
+import { Customer360 } from './Customer360'
 import { CustomerRead } from '../components/CustomerRead'
 
 type Props = { client: CustomerClient; editable: boolean }
@@ -21,7 +21,11 @@ function RecordView({ client, editable, reference }: Props & { reference: string
       ) : (
         <CustomerRead read={get}>
           {(customer) => (
-            <CustomerOverview customer={customer} change={editable ? () => setChanging(true) : undefined} />
+            <Customer360
+              client={client}
+              customer={customer}
+              change={editable ? () => setChanging(true) : undefined}
+            />
           )}
         </CustomerRead>
       )}

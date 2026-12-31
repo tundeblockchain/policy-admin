@@ -1,0 +1,17 @@
+DROP PROCEDURE pas."LockCustomer";
+DROP PROCEDURE pas."LockAccessShared";
+DROP PROCEDURE pas."LockAccess";
+DROP PROCEDURE pas."CustomerRelationshipRows_f";
+DROP PROCEDURE pas."CustomerRows_f";
+DROP PROCEDURE pas."CustomerSearchRows_f";
+DROP PROCEDURE pas."AuthorityLimitRows_f";
+DROP PROCEDURE pas."ApprovalRows_f";
+DROP PROCEDURE pas."AccessRows_f";
+DROP TYPE pas.manageduser_result;
+DROP TYPE pas.managedrole_result;
+DROP TYPE pas.approvalrow_result;
+DROP TYPE pas.authoritylimit_result;
+DROP TYPE pas.customersummary_result;
+DROP TYPE pas.customerrow_result;
+DROP TYPE pas.addressrow_result;
+DROP TYPE pas.customerrelationship_result;

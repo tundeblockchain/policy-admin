@@ -2,6 +2,8 @@ import type { Identity } from './profile'
 import {
   hasReference,
   isCustomer,
+  isRelationship,
+  type Relationship,
   isSummary,
   validReference,
   type Move,
@@ -72,6 +74,16 @@ export function customerClient(
     async get(reference: string, signal: AbortSignal) {
       const data = await request(path(reference), signal, 200)
       if (!isCustomer(data, reference)) throw new CustomerError(502)
+      return data
+    },
+    async relationships(reference: string, signal: AbortSignal): Promise<Relationship[]> {
+      const data = await request(path(reference) + '/relationships', signal, 200)
+      if (
+        !Array.isArray(data) ||
+        !data.every(isRelationship) ||
+        data.some((row) => row.reference === reference)
+      )
+        throw new CustomerError(502)
       return data
     },
     async register(registration: Registration) {

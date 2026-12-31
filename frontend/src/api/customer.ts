@@ -1,5 +1,18 @@
 export type Summary = { reference: string; givenNames: string; surname: string }
 
+export type Relationship = { reference: string; displayName: string; roles: string[] }
+
+export function isRelationship(row: unknown): row is Relationship {
+  return (
+    hasReference(row) &&
+    fields(row, ['displayName']) &&
+    'roles' in row &&
+    Array.isArray(row.roles) &&
+    row.roles.length > 0 &&
+    row.roles.every((role: unknown) => typeof role === 'string' && !!role.trim())
+  )
+}
+
 export const marketing = [
   ['marketingEmail', 'Email'],
   ['marketingSms', 'SMS'],
