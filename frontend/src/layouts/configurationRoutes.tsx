@@ -1,6 +1,8 @@
 import { Questionnaires } from '../screens/Questionnaires'
 import { ListChecks } from 'lucide-react'
 import { RateImports } from '../screens/RateImports'
+import { PremiumFormulas } from '../screens/PremiumFormulas'
+import { Calculator } from 'lucide-react'
 import { TableProperties } from 'lucide-react'
 import { Layers } from 'lucide-react'
 import type { Session } from '../state/session'
@@ -35,6 +37,14 @@ export function configurationRoutes(session: Extract<Session, { status: 'ready' 
       TableProperties,
       internal && session.permissions.includes('rates.manage') && session.rates && (
         <RateImports client={session.rates} publications={publications} />
+      ),
+    ),
+    configuration(
+      '/formulas',
+      'Premium formulas',
+      Calculator,
+      internal && session.permissions.includes('rates.manage') && session.formulas && (
+        <PremiumFormulas client={session.formulas} />
       ),
     ),
     configuration(
