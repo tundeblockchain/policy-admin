@@ -9,25 +9,9 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
     CustomerMatching matching)
     : ICustomerService
 {
-    private static CustomerFilter? Scope(AccessActor actor)
-    {
-        var profile = actor.Profile;
-        if (!profile.Permissions.Contains("customers.fetch") ||
-            !AccessPolicy.ConsistentScope(profile.Roles, profile.BrokerageId))
-            return null;
-
-        if (profile.BrokerageId is null)
-            return new(null, null);
-
-        if (BrokerScope.Resolve(actor.Subject, profile) is null)
-            return null;
-
-        return new(profile.BrokerageId, profile.Permissions.Contains("brokerage.viewAll") ? null : actor.Subject);
-    }
-
     public async Task<AccessResult<CustomerSummary[]>> SearchAsync(AccessActor actor, string? search, CancellationToken token)
     {
-        var scope = Scope(actor);
+        var scope = CustomerAccess.Scope(actor);
         if (scope is null)
             return new(AccessOutcome.Forbidden);
         if (search?.Contains('\0') == true)
@@ -39,7 +23,7 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
     public async Task<AccessResult<CustomerSummary[]>> FindMatchingCustomersAsync(AccessActor actor, CustomerMatch request,
         CancellationToken token)
     {
-        var scope = Scope(actor);
+        var scope = CustomerAccess.Scope(actor);
         if (scope is null)
             return new(AccessOutcome.Forbidden);
         if (!Present(request.GivenNames, request.Surname, request.Postcode) ||
@@ -53,7 +37,7 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
 
     public async Task<AccessResult<CustomerRecord>> FetchAsync(AccessActor actor, string reference, CancellationToken token)
     {
-        var scope = Scope(actor);
+        var scope = CustomerAccess.Scope(actor);
         if (scope is null)
             return new(AccessOutcome.Forbidden);
 
@@ -64,7 +48,7 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
     public async Task<AccessResult<CustomerRelationship[]>> FetchRelationshipsAsync(
         AccessActor actor, string reference, CancellationToken token)
     {
-        var scope = Scope(actor);
+        var scope = CustomerAccess.Scope(actor);
         if (scope is null)
             return new(AccessOutcome.Forbidden);
 
@@ -72,25 +56,16 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
         return related is null ? new(AccessOutcome.Missing) : new(AccessOutcome.Allowed, related);
     }
 
-    private static bool CanEdit(AccessActor actor) =>
-        actor.Profile.BrokerageId is null && actor.Profile.Permissions.Contains("customers.fetch") &&
-        actor.Profile.Permissions.Contains("customers.edit") &&
-        AccessPolicy.ConsistentScope(actor.Profile.Roles, null);
-
-    private static string? Editor(AccessSnapshot snapshot, AccessActor actor) =>
-        AccessPolicy.AuthorizedActor(snapshot, actor.Subject, "customers.fetch") is null
-            ? null : AccessPolicy.AuthorizedActor(snapshot, actor.Subject, "customers.edit")?.Username;
-
     public Task<AccessResult<CustomerReference>> RegisterAsync(AccessActor actor, RegistrationRequest request,
         CancellationToken token)
     {
-        if (!CanEdit(actor))
+        if (!CustomerAccess.CanEdit(actor))
             return Task.FromResult(new AccessResult<CustomerReference>(AccessOutcome.Forbidden));
 
         if (!ValidAddress(request.Address, request.EffectiveFrom) || !ValidDetails(request.Details))
             return Task.FromResult(new AccessResult<CustomerReference>(AccessOutcome.Invalid));
 
-        return repository.RegisterAsync(snapshot => Editor(snapshot, actor),
+        return repository.RegisterAsync(snapshot => CustomerAccess.Editor(snapshot, actor),
             number =>
             {
                 var customer = registration.Register(number, request.Details, new SimulatedChecks("Simulated", "Simulated"));
@@ -102,12 +77,12 @@ internal sealed class CustomerService(ICustomerRepository repository, ICustomerR
 
     public Task<AccessOutcome> ChangeAddressAsync(AccessActor actor, string reference, AddressRequest request, CancellationToken token)
     {
-        if (!CanEdit(actor))
+        if (!CustomerAccess.CanEdit(actor))
             return Task.FromResult(AccessOutcome.Forbidden);
         if (!ValidAddress(request.Address, request.EffectiveFrom))
             return Task.FromResult(AccessOutcome.Invalid);
 
-        return repository.ChangeAddressAsync(snapshot => Editor(snapshot, actor), reference, (addresses, editor) =>
+        return repository.ChangeAddressAsync(snapshot => CustomerAccess.Editor(snapshot, actor), reference, (addresses, editor) =>
         {
             var prior = addresses.SingleOrDefault(a => a.Use == AddressUse.Residential &&
                 a.EffectiveFrom < request.EffectiveFrom &&

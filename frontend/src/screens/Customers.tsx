@@ -4,6 +4,7 @@ import { Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import type { CustomerClient } from '../api/customerClient'
 import { CustomerForm } from '../components/CustomerForm'
 import { Customer360 } from './Customer360'
+import { mergeReviewPath } from '../state/approvalQueues'
 import type { MergeClient } from '../api/mergeClient'
 import { CustomerMerges } from './CustomerMerges'
 import { CustomerRead } from '../components/CustomerRead'
@@ -38,7 +39,7 @@ function RecordView({ client, editable, reference }: Props & { reference: string
 export function Customers({ client, editable, merges }: Props) {
   const { reference } = useParams()
   const navigate = useNavigate()
-  const [mode, setMode] = useState<'propose' | 'review'>()
+  const [proposing, setProposing] = useState(false)
   const [register, setRegister] = useState(false)
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState({ term: '', id: 0 })
@@ -51,8 +52,8 @@ export function Customers({ client, editable, merges }: Props) {
     <Stack spacing={2} sx={{ mt: 3 }}>
       {reference ? (
         <RecordView key={reference} reference={reference} client={client} editable={editable} />
-      ) : mode && merges ? (
-        <CustomerMerges client={merges} mode={mode} back={() => setMode(undefined)} />
+      ) : proposing && merges?.propose ? (
+        <CustomerMerges client={merges} back={() => setProposing(false)} />
       ) : register && editable ? (
         <CustomerForm client={client} cancel={() => setRegister(false)} saved={created} />
       ) : (
@@ -86,12 +87,12 @@ export function Customers({ client, editable, merges }: Props) {
           {merges && (
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
               {merges.propose && (
-                <Button variant="outlined" onClick={() => setMode('propose')}>
+                <Button variant="outlined" onClick={() => setProposing(true)}>
                   Propose merge
                 </Button>
               )}
               {merges.decide && (
-                <Button variant="outlined" onClick={() => setMode('review')}>
+                <Button variant="outlined" component={Link} to={mergeReviewPath}>
                   Review merges
                 </Button>
               )}

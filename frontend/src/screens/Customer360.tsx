@@ -1,10 +1,9 @@
-import { useCallback, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { Box, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
 import type { Customer } from '../api/customer'
 import type { CustomerClient } from '../api/customerClient'
 import { CustomerOverview, date } from '../components/CustomerOverview'
-import { CustomerRead } from '../components/CustomerRead'
-import { CustomerRelationships } from '../components/CustomerRelationships'
+import { Relationships } from './Relationships'
 import { focusHeading } from '../utils/focusHeading'
 import { gradients } from '../styles/theme'
 
@@ -20,19 +19,11 @@ export function Customer360({ customer, client, change }: Props) {
   } = customer
   const [active, setActive] = useState<Section>('Overview')
   const prefix = useId()
-  const read = useCallback(
-    (signal: AbortSignal) => client.relationships(reference, signal),
-    [reference, client],
-  )
   const id = (section: Section) => prefix + section.replaceAll(' ', '-')
   function panel(section: Section) {
     if (section === 'Overview') return <CustomerOverview customer={customer} change={change} />
     if (section === 'Relationships')
-      return (
-        <CustomerRead read={read} subject="relationships">
-          {(rows) => <CustomerRelationships rows={rows} />}
-        </CustomerRead>
-      )
+      return <Relationships key={reference} client={client} reference={reference} editable={!!change} />
     return (
       <Stack component={Paper} spacing={1} sx={{ p: 3 }}>
         <Typography variant="h2" component="h3">

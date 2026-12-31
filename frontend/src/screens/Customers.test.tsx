@@ -11,6 +11,8 @@ function setup(permissions: string[], brokerageId: string | null = null, route =
   const customers = {
     search: vi.fn<CustomerClient['search']>().mockResolvedValue([customer]),
     get: vi.fn<CustomerClient['get']>().mockRejectedValue(new CustomerError(404)),
+    fetchPersonalRelationships: vi.fn(),
+    savePersonalRelationship: vi.fn(),
     relationships: vi.fn<CustomerClient['relationships']>(),
     matches: vi.fn<CustomerClient['matches']>().mockResolvedValue([]),
     register: vi.fn<CustomerClient['register']>(),

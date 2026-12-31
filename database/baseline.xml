@@ -110,4 +110,13 @@
       <sqlFile path="Schema/drop-MergeResults.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <changeSet id="PAS-31-personal-relationships" author="pas" dbms="postgresql">
+    <sqlFile path="Schema/PersonalRelationship.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/PersonalRelationship_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/PersonalRelationship_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/CustomerMergePersonalLinks_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="Schema/drop-PersonalRelationship.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
 </databaseChangeLog>

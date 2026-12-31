@@ -31,26 +31,31 @@ async function address(page, line, start) {
   await page.getByLabel(/Effective from/).fill(start)
 }
 
-export async function customers(page, step) {
-  step('register an individual with a manual address')
-  await page.goto('/login')
-  await signIn(page, 'staff', 200)
-  await link(page, 'Customers').click()
+export async function registerCustomer(page, givenName, contactEmail) {
   await button(page, 'Register customer').click()
   await page.getByLabel(/Title/).selectOption('Dr')
-  await page.getByLabel(/Given names/).fill('Rowan')
+  await page.getByLabel(/Given names/).fill(givenName)
   await page.getByLabel(/Surname/).fill('Exampleton')
   await page.getByLabel(/Date of birth/).fill('1985-03-01')
   await page.getByLabel(/Nationality/).fill('British')
   await page.getByLabel(/Country of birth/).selectOption('United Kingdom')
   await page.getByLabel(/Country of residence/).selectOption('United Kingdom')
   await page.getByLabel(/Employment status/).fill('Employed')
-  await page.getByLabel('Email address', { exact: true }).fill(email)
+  await page.getByLabel('Email address', { exact: true }).fill(contactEmail)
   await address(page, '1 Example Street', '2025-01-01')
   await button(page, 'Save customer').click()
-  await expect(page.getByRole('heading', { name: /Rowan Exampleton/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: givenName + ' Exampleton', exact: true })).toBeVisible()
   const url = page.url()
   expect(url).toMatch(/\/customers\/CUS-\d+$/)
+  return url
+}
+
+export async function customers(page, step) {
+  step('register an individual with a manual address')
+  await page.goto('/login')
+  await signIn(page, 'staff', 200)
+  await link(page, 'Customers').click()
+  const url = await registerCustomer(page, 'Rowan', email)
 
   step('show contact details and empty Customer 360 sections')
   await overview(page)

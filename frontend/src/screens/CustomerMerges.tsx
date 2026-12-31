@@ -1,21 +1,19 @@
 import { useCallback, useState } from 'react'
 import { Alert, Button, Stack, Paper, Typography } from '@mui/material'
 import type { MergeClient } from '../api/mergeClient'
-import type { Pair } from '../api/customerMerge'
+import type { Pair, Proposal } from '../api/customerMerge'
 import { CustomerError } from '../api/customerClient'
 import { CustomerRead } from '../components/CustomerRead'
-import { MergeReviewCard } from '../components/MergeReviewCard'
 import { MergePair } from '../components/MergePair'
 import { MergeProposal } from '../components/MergeProposal'
 import { focusHeading } from '../utils/focusHeading'
 
-type Props = { client: MergeClient; mode: 'propose' | 'review'; back: () => void }
-export function CustomerMerges({ client, mode, back }: Props) {
+type Props = { client: MergeClient; back: () => void }
+export function CustomerMerges({ client, back }: Props) {
   const [pair, setPair] = useState<Pair>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<number>()
-  const [success, setSuccess] = useState('')
-  const list = useCallback((signal: AbortSignal) => client.list(signal), [client])
+  const [submitted, setSubmitted] = useState(false)
   const compare = useCallback(
     (signal: AbortSignal) => {
       if (!pair) throw new Error('Missing references')
@@ -23,14 +21,13 @@ export function CustomerMerges({ client, mode, back }: Props) {
     },
     [client, pair],
   )
-  const proposing = mode === 'propose'
-  async function submit(task: () => Promise<void>, message: string) {
+  async function submitProposal(proposal: Proposal) {
     if (busy || (error && error !== 400)) return
     setBusy(true)
     setError(undefined)
     try {
-      await task()
-      setSuccess(message)
+      await client.submit(proposal)
+      setSubmitted(true)
     } catch (failure) {
       setError(failure instanceof CustomerError ? failure.status : 500)
     } finally {
@@ -44,18 +41,16 @@ export function CustomerMerges({ client, mode, back }: Props) {
         Back to search
       </Button>
       <Typography variant="h2" ref={focusHeading} tabIndex={-1}>
-        {proposing ? 'Propose a customer merge' : 'Review customer merges'}
+        Propose a customer merge
       </Typography>
-      {success ? (
+      {submitted ? (
         <Alert severity="success" role="status">
-          <Typography>{success}</Typography>
-          {proposing && (
-            <Typography>
-              An authorised colleague can review this request under Customers → Review merges.
-            </Typography>
-          )}
+          <Typography>Merge submitted for independent approval.</Typography>
+          <Typography>
+            An authorised colleague can review this request under Approvals → Customer merges.
+          </Typography>
         </Alert>
-      ) : proposing && client.propose ? (
+      ) : client.propose ? (
         <Stack component={Paper} sx={{ p: 3 }} spacing={2}>
           <MergePair
             pair={pair}
@@ -75,38 +70,12 @@ export function CustomerMerges({ client, mode, back }: Props) {
                 <MergeProposal
                   comparison={comparison}
                   busy={blocked}
-                  submit={(proposal) =>
-                    void submit(() => client.submit(proposal), 'Merge submitted for independent approval.')
-                  }
+                  submit={(proposal) => void submitProposal(proposal)}
                 />
               )}
             </CustomerRead>
           )}
         </Stack>
-      ) : !proposing && client.decide ? (
-        <CustomerRead read={list} subject="merge requests">
-          {(rows) =>
-            rows.length ? (
-              <Stack spacing={2}>
-                {rows.map((review) => (
-                  <MergeReviewCard
-                    key={review.id}
-                    review={review}
-                    busy={blocked}
-                    act={(decision) =>
-                      void submit(
-                        () => client.act(decision),
-                        decision.action === 'approve' ? 'Merge approved.' : 'Merge rejected.',
-                      )
-                    }
-                  />
-                ))}
-              </Stack>
-            ) : (
-              <Typography role="status">No merge requests to review.</Typography>
-            )
-          }
-        </CustomerRead>
       ) : (
         <Alert severity="error">Access denied.</Alert>
       )}

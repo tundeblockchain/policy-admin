@@ -62,13 +62,20 @@ internal sealed class CustomerMergeRepository(Lazy<NpgsqlDataSource> source) : I
         var fetch = new MergeProcedures(tx, token).BuildFetchMergeStateCommand(references, id);
         var (proposals, customers) = await FetchMergeMetadataAsync(db, fetch);
         var records = new Dictionary<string, CustomerRecord>();
+        var revisions = new Dictionary<string, MergeCustomer>();
+        var links = new Dictionary<string, PersonalRelationshipRow[]>();
         foreach (var customer in customers)
         {
             var record = await CustomerRepository.FetchCustomerInTransactionAsync(db, tx, new(null, null), customer.Reference, token);
+            var snapshot = await PersonalRelationshipRepository.FetchRelationshipSnapshotAsync(
+                db, tx, new(null, null), customer.Reference, token);
+            links.Add(customer.Reference, snapshot.Rows);
+            var latest = snapshot.Rows.Select(row => row.Revision).Append(customer.Revision).Max();
+            revisions.Add(customer.Reference, customer with { Revision = latest });
             if (record?.Reference == customer.Reference)
                 records.Add(customer.Reference, record);
         }
-        return new(access, proposals, customers.ToDictionary(row => row.Reference), records);
+        return new(access, proposals, revisions, records) { PersonalLinks = links };
     }
 
     private static async Task<(MergeRow[], MergeCustomer[])> FetchMergeMetadataAsync(NpgsqlConnection db,

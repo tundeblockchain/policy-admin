@@ -19,16 +19,16 @@ The last command uses a POSIX shell. In PowerShell use the following command ins
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect thirteen applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect fourteen applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
 
 ## Migration paths
 
 Use `baseline.xml` at the stable Liquibase path `changelog/baseline.xml`. It has two mutually exclusive paths. Liquibase may report a skipped changeset during update due to its preconditions. Check the IDs in databasechangelog to see what was applied.
 
-- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record eight changesets without demo or thirteen with demo. No legacy SQL runs.
+- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record nine changesets without demo or fourteen with demo. No legacy SQL runs.
 - **Existing Sprint 1 databases** at 003 and **PAS-24 databases** at 006 use the same update command. Existing 003 installations first complete the eligible historical steps 004 through 006. Then 007-native-upgrade runs. That transaction rewrites audit columns and installs the same procedures and grants as a new installation. Before the approval and customer migrations, the demo history has seven entries. A non-demo database already at 005 has five. Keep `legacy.xml` and `History/` immutable to preserve the previous checksums. Use the original demo setting. Do not set the reserved legacy context for normal installs or upgrades.
 - Back up the database and stop concurrent writes before upgrading. The audit rewrite takes an exclusive lock and requires free disk space. Deploy the matching .NET callers together with the database. The output signatures are incompatible with the previous API.
-- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=13` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
+- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=14` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
 - Append future changesets after the two paths converge. Preserve the original file contents and paths once applied. Record the date, work item and reason in the Amendments block of each new procedure revision.
 
 Audit values are text. Array fields use PostgreSQL array syntax, flags use true or false, and absent values are SQL NULL. The service supplies an authenticated username for each write. Archived rows retain their original metadata.
@@ -100,3 +100,7 @@ No checker permissions are seeded by this migration. An administrator can grant 
 ### Typed procedure results
 
 Apply the typed results changeset before starting the matching API. Restart the API after migrating so the Npgsql pool loads the new types. Each Rows_f procedure calls its scoped reader, consumes the cursors in order and returns arrays of typed composite rows in one round trip. Empty cursors produce empty arrays. Results are buffered, so measure memory before expanding unbounded searches. LockAccess, LockAccessShared and LockCustomer keep advisory lock keys inside PostgreSQL. Restore the matching previous API before rolling back the result procedures and types.
+
+### Personal relationships
+
+Apply the personal relationship migration before restarting the API. One row stores both endpoints and a half-open business period. Effective end dates retain the row. Amendments archive the previous state, and the event identifies the replacement. The merge writer archives links and moves their endpoints in the same transaction as alias creation. Application writers take customer locks in ordinal reference order. Rollback refuses to remove populated personal relationship tables. Use forward repair or a tested restore after writes.

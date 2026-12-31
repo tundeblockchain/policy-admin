@@ -1,3 +1,9 @@
+import {
+  validRelationshipId,
+  validRelationships,
+  type RelationshipInput,
+  type PersonalRelationship,
+} from './personalRelationship'
 import type { Identity } from './profile'
 import {
   hasReference,
@@ -11,6 +17,7 @@ import {
   type Summary,
 } from './customer'
 
+const requestTimeoutMs = 15_000
 type MatchRequest = {
   givenNames: string
   surname: string
@@ -40,16 +47,17 @@ export function customerClient(
     route: string,
     signal: AbortSignal,
     status: number,
-    body?: Registration | Move | MatchRequest,
+    body?: Registration | Move | MatchRequest | RelationshipInput,
     expectedReference?: string,
+    method = body ? 'POST' : 'GET',
   ): Promise<unknown> {
-    const combined = AbortSignal.any([session, signal, AbortSignal.timeout(15000)])
+    const combined = AbortSignal.any([session, signal, AbortSignal.timeout(requestTimeoutMs)])
     for (const fresh of [false, true]) {
       combined.throwIfAborted()
       const token = await identity.getIdToken(fresh)
       combined.throwIfAborted()
       const response = await fetch('/api/customers' + route, {
-        method: body ? 'POST' : 'GET',
+        method,
         signal: combined,
         redirect: 'error',
         cache: 'no-store',
@@ -106,6 +114,26 @@ export function customerClient(
       )
         throw new CustomerError(502)
       return data
+    },
+    async fetchPersonalRelationships(reference: string, signal: AbortSignal) {
+      const data = await request(path(reference) + '/personal-relationships', signal, 200)
+      if (!validRelationships(data, reference)) throw new CustomerError(502)
+      return data
+    },
+    async savePersonalRelationship(
+      reference: string,
+      input: RelationshipInput,
+      current?: PersonalRelationship,
+    ) {
+      const route = path(reference) + '/personal-relationships'
+      if (!current) {
+        await request(route, session, 204, input)
+        return
+      }
+      if (!validRelationshipId(current.id) || current.relatedReference !== input.relatedReference)
+        throw new CustomerError(400)
+      const body = { ...input, revision: current.revision }
+      await request(route + '/' + current.id, session, 204, body, undefined, 'PUT')
     },
     async register(registration: Registration) {
       const data = await request('', session, 201, registration)

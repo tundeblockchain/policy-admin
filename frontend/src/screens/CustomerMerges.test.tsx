@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi, it, expect } from 'vitest'
+import { MergeReviews } from './MergeReviews'
 import { CustomerMerges } from './CustomerMerges'
 import { CustomerError } from '../api/customerClient'
 import { readDetails } from '../utils/customerForm'
@@ -44,7 +45,9 @@ function setup(mode: 'propose' | 'review', item = review) {
     submit: vi.fn<MergeClient['submit']>().mockResolvedValue(undefined),
     act: vi.fn<MergeClient['act']>().mockResolvedValue(undefined),
   }
-  render(<CustomerMerges client={client} mode={mode} back={vi.fn()} />)
+  render(
+    mode === 'propose' ? <CustomerMerges client={client} back={vi.fn()} /> : <MergeReviews client={client} />,
+  )
   return { user: userEvent.setup(), client }
 }
 const button = (name: string) => screen.getByRole('button', { name })
@@ -65,7 +68,7 @@ it('requires an explicit survivor and a choice for each conflict before preview 
   expect(client.submit).not.toHaveBeenCalled()
   await user.click(button('Submit for approval'))
   expect(client.submit).toHaveBeenCalledWith({ ...pair, ...revisions, choices: review.choices })
-  expect(await screen.findByRole('status')).toHaveTextContent('independent approval')
+  expect(await screen.findByRole('status')).toHaveTextContent('Approvals → Customer merges')
 })
 it('requires a rejection reason and preserves it on stale review without resubmitting', async () => {
   const { client, user } = setup('review')
@@ -89,9 +92,23 @@ it('requires a rejection reason and preserves it on stale review without resubmi
 })
 it('allows an independent reviewer to approve the revision once', async () => {
   const { client, user } = setup('review')
+  client.list.mockResolvedValue([])
   await user.click(await screen.findByRole('button', { name: 'Approve merge' }))
+  expect(await screen.findByText('No merge requests to review.')).toBeVisible()
   expect(client.act).toHaveBeenCalledWith({ id: 'request', revision: '17', action: 'approve' })
-  expect(await screen.findByRole('status')).toHaveTextContent('Merge approved.')
+  expect(await screen.findByText('Merge approved.')).toBeVisible()
+  expect(client.list).toHaveBeenCalledTimes(2)
+})
+it('refreshes the queue after rejecting a proposal with a reason', async () => {
+  const { client, user } = setup('review')
+  await user.click(await screen.findByLabelText('Rejection reason'))
+  await user.paste('Different people')
+  client.list.mockResolvedValue([])
+  await user.click(button('Reject merge'))
+  expect(await screen.findByText('Merge rejected.')).toBeVisible()
+  expect(await screen.findByText('No merge requests to review.')).toBeVisible()
+  expect(client.act).toHaveBeenCalledTimes(1)
+  expect(client.list).toHaveBeenCalledTimes(2)
 })
 it.each([review.comparison, null])('hides actions when the reviewer cannot decide', async (current) => {
   setup('review', { ...review, canDecide: false, comparison: current })

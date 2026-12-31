@@ -1,5 +1,6 @@
 import { WorkspaceHeader } from '../components/WorkspaceHeader'
-import { Approvals } from '../screens/Approvals'
+import { ApprovalCentre } from '../screens/ApprovalCentre'
+import { permittedQueues } from '../state/approvalQueues'
 import { Customers } from '../screens/Customers'
 import { useState } from 'react'
 import { Box, Button, Drawer, Typography } from '@mui/material'
@@ -17,8 +18,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
   const directory = !!useMatch('/customers/:reference?')
   const customers = session.permissions.includes('customers.fetch') && session.customers
   const queue = !!useMatch('/approvals')
-  const approvals =
-    session.brokerageId === null && session.permissions.includes('approvals.fetch') && session.approvals
+  const approvals = permittedQueues(session)
   const account = !!useMatch('/account')
   const dashboard = session.permissions.includes('dashboard.view')
   const internal = session.brokerageId === null && !!session.admin
@@ -131,7 +131,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
             )
           ) : queue ? (
             approvals ? (
-              <Approvals client={approvals} permissions={session.permissions} />
+              <ApprovalCentre queues={approvals} permissions={session.permissions} />
             ) : (
               <p>Contact your administrator to request access.</p>
             )
