@@ -1,3 +1,5 @@
+import { productClient } from '../api/productClient'
+import { configurationRequest } from '../api/configurationRequest'
 import { mergeClient } from '../api/mergeClient'
 import { customerClient } from '../api/customerClient'
 import { approvalClient } from '../api/approvalClient'
@@ -52,12 +54,16 @@ export function createSessionStore(client: AuthClient, read = readProfile) {
         if (profile === 'expired') return signOut()
         if (profile === 'denied') return publish({ status: 'denied', signOut })
         const approvals = approvalClient(identity, request.signal, signOut, () => load(identity))
+        const requestConfiguration = configurationRequest(identity, request.signal, signOut, () =>
+          load(identity),
+        )
         const admin = adminClient(identity, request.signal, () => load(identity), signOut)
         publish({
           status: 'ready',
           ...profile,
           signOut,
           admin,
+          products: productClient(requestConfiguration),
           approvals,
           merges: mergeClient(identity, profile, request.signal, signOut, () => load(identity)),
           customers: customerClient(identity, request.signal, signOut, () => load(identity)),

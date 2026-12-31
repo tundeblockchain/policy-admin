@@ -119,4 +119,12 @@
       <sqlFile path="Schema/drop-PersonalRelationship.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </rollback>
   </changeSet>
+  <changeSet id="PAS-33-product-versions" author="pas" dbms="postgresql">
+    <sqlFile path="Schema/ProductVersion.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/ProductVersion_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/ProductVersion_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="Schema/drop-ProductVersion.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
 </databaseChangeLog>

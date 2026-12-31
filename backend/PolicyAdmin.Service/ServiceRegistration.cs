@@ -3,6 +3,7 @@ using PolicyAdmin.Repository;
 using PolicyAdmin.Service.Interfaces;
 using PolicyAdmin.Service.Policies;
 using PolicyAdmin.Service.Services;
+using PolicyAdmin.Service.Products;
 
 namespace PolicyAdmin.Service;
 
@@ -11,6 +12,8 @@ public static class ServiceRegistration
     public static void AddPolicyAdminServices(this IServiceCollection services)
     {
         services.AddRepositories();
+        services.AddScoped<ILevelTermService, LevelTermService>();
+        services.AddScoped<IProductVersionService, ProductVersionService>();
         services.AddScoped<IAuthorityService, AuthorityService>();
         services.AddScoped<IAuthorityPolicy, AuthorityPolicy>();
         services.AddScoped<IApprovalService, ApprovalService>();

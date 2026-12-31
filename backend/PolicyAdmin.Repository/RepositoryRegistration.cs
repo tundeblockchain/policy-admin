@@ -15,6 +15,7 @@ public static class RepositoryRegistration
         services.AddSingleton(provider => CreateDataSource(provider.GetRequiredService<IConfiguration>()));
         // Resolve inside the service's failure boundary. DI retains ownership of the pool.
         services.AddSingleton(provider => new Lazy<NpgsqlDataSource>(provider.GetRequiredService<NpgsqlDataSource>));
+        services.AddScoped<IProductVersionRepository, ProductVersionRepository>();
         services.AddScoped<IReadinessRepository, ReadinessRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<IAccessRepository, AccessRepository>();
@@ -53,6 +54,7 @@ public static class RepositoryRegistration
     {
         var builder = new NpgsqlDataSourceBuilder(settings.ConnectionString);
         var names = new NpgsqlNullNameTranslator();
+        builder.MapComposite<ProductVersion>("pas.product_version_result", names);
         builder.MapComposite<ManagedUser>("pas.manageduser_result", names);
         builder.MapComposite<ManagedRole>("pas.managedrole_result", names);
         builder.MapComposite<ApprovalRow>("pas.approvalrow_result", names);

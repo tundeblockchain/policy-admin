@@ -1,3 +1,4 @@
+import { configurationRoutes } from './configurationRoutes'
 import { WorkspaceHeader } from '../components/WorkspaceHeader'
 import { ApprovalCentre } from '../screens/ApprovalCentre'
 import { permittedQueues } from '../state/approvalQueues'
@@ -6,7 +7,7 @@ import { useState } from 'react'
 import { Box, Button, Drawer, Typography } from '@mui/material'
 import { LayoutDashboard, ContactRound, ClipboardCheck, UserRound, Users, Shield } from 'lucide-react'
 import { Administration } from '../screens/Administration'
-import { Link, useMatch } from 'react-router'
+import { Link, useMatch, useLocation } from 'react-router'
 import type { Session } from '../state/session'
 import { Wordmark } from '../components/Wordmark'
 import { navigation } from '../styles/theme'
@@ -24,33 +25,27 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
   const internal = session.brokerageId === null && !!session.admin
   const users = internal && session.permissions.includes('users.fetch')
   const roles = internal && session.permissions.includes('roles.fetch')
+  const currentPath = useLocation().pathname.toLowerCase().replace(/\/$/, '')
+  const routes = configurationRoutes(session)
+  const config = routes.find((item) => item.path === currentPath)
   const area = useMatch('/admin/:area')?.params.area?.toLowerCase()
   const allowed = area === 'users' ? users : roles
-  const title = area
-    ? allowed
-      ? area === 'users'
-        ? 'Users'
-        : 'Roles'
-      : 'Access denied'
-    : directory
-      ? customers
-        ? 'Customers'
-        : 'Access denied'
-      : queue
-        ? approvals
-          ? 'Approvals'
-          : 'Access denied'
-        : account
-          ? 'My account'
-          : dashboard
-            ? 'Dashboard'
-            : 'Workspace access'
+  function getTitle() {
+    if (config) return config.title
+    if (area) return allowed ? (area === 'users' ? 'Users' : 'Roles') : 'Access denied'
+    if (directory) return customers ? 'Customers' : 'Access denied'
+    if (queue) return approvals ? 'Approvals' : 'Access denied'
+    if (account) return 'My account'
+    return dashboard ? 'Dashboard' : 'Workspace access'
+  }
+  const title = getTitle()
   const links = [
     ['/dashboard', 'Dashboard', LayoutDashboard],
     ['/customers', 'Customers', ContactRound],
     ['/admin/users', 'Users', Users],
     ['/admin/roles', 'Roles', Shield],
     ['/approvals', 'Approvals', ClipboardCheck],
+    ...routes.flatMap((item) => (item.link ? [item.link] : [])),
     ['/account', 'My account', UserRound],
   ] as const
   const nav = (
@@ -105,7 +100,9 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
           <Typography key={title} variant="h1" ref={focusHeading} tabIndex={-1}>
             {title}
           </Typography>
-          {area ? (
+          {config ? (
+            config.screen
+          ) : area ? (
             allowed && session.admin ? (
               <Administration
                 key={area}

@@ -42,6 +42,7 @@ export function App({ session }: { session: Session }) {
             '/admin/roles',
             '/admin/users',
             '/approvals',
+            '/products',
             '/customers/:reference?',
           ].map((path) => <Route key={path} path={path} element={<Workspace session={session} />} />)
         ) : (
