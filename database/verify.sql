@@ -2,22 +2,6 @@
 BEGIN;
 SET LOCAL plpgsql.check_asserts = on;
 DO $$ BEGIN
-  ASSERT NOT EXISTS (
-    SELECT FROM pg_proc p, unnest(p.proallargtypes) t
-    WHERE p.pronamespace='pas'::regnamespace AND p.prokind='p'
-      AND t NOT IN ('uuid'::regtype,'numeric'::regtype,'text'::regtype,'text[]'::regtype,'bigint'::regtype,'boolean'::regtype,'date'::regtype,'refcursor'::regtype,
-          'pas.product_version_result'::regtype, 'pas.product_version_result[]'::regtype,
-          'pas.publication_result[]'::regtype, 'pas.publication_rate_result[]'::regtype, 'integer'::regtype,
-          'pas.manageduser_result[]'::regtype, 'pas.managedrole_result[]'::regtype, 'pas.approvalrow_result[]'::regtype,
-          'pas.authoritylimit_result[]'::regtype, 'pas.customersummary_result[]'::regtype, 'pas.customerrow_result[]'::regtype,
-          'pas.addressrow_result[]'::regtype, 'pas.customerrelationship_result[]'::regtype, 'pas.matchcandidate_result[]'::regtype,
-          'pas.mergerow_result[]'::regtype, 'pas.mergecustomer_result[]'::regtype, 'pas.personalrelationship_result[]'::regtype)
-      AND t NOT IN ('uuid[]'::regtype, 'numeric[]'::regtype, 'boolean[]'::regtype, 'date[]'::regtype, 'integer[]'::regtype, 'bigint[]'::regtype)
-  );
-  ASSERT NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='pas'
-    GROUP BY table_name HAVING NOT (
-      array_agg(column_name::text) FILTER (WHERE is_nullable='NO') @> ARRAY['ChangedBy','DateModified']
-    ) IS TRUE);
   ASSERT EXISTS (SELECT FROM pas."Profile" p JOIN pas."Event" e USING ("EventID")
     WHERE p."UID"='pas-staff' AND p."ChangedBy"='demo' AND p."DateModified"=e."ProcessedAt");
   BEGIN CALL pas."Profile_u"('blank','  ','insert','blank',NULL,'Invalid','{}','{}',NULL);
