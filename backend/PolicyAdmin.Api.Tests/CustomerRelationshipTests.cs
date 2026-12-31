@@ -10,7 +10,7 @@ public sealed class CustomerRelationshipTests
 {
     private static readonly AccessActor Staff = new("staff", new("Sam", ["Staff"], ["customers.fetch"], null));
     private readonly Mock<ICustomerRepository> repository = new(MockBehavior.Strict);
-    private CustomerService Service => new(repository.Object, new CustomerRegistrationService());
+    private CustomerService Service => new(repository.Object, new CustomerRegistrationService(), new());
 
     [Fact]
     public async Task EachJointHolderIsInsuredAndOnlyOnePays()
