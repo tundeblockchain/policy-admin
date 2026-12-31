@@ -29,6 +29,14 @@ async function open() {
   await screen.findByRole('button', { name: 'New formula' })
   return { client, user }
 }
+it('shows version and comparison references without the editors’ identities', async () => {
+  await open()
+  expect(screen.getByText(formula.formulaVersionId)).toBeVisible()
+  expect(screen.getByText(batch.batchId)).toBeVisible()
+  expect(screen.getByText('Half away from zero')).toBeVisible()
+  expect(document.body).not.toHaveTextContent(formula.changedBy)
+  expect(document.body).not.toHaveTextContent(batch.changedBy)
+})
 const formTimeout = 30000
 it('denies broker access even when the profile includes the permission', () => {
   const formulas = setup()
