@@ -1,7 +1,7 @@
 # Repository and application checks
 
 The **Quality** workflow runs one required job, **Repository quality**, on pull
-requests targeting `main` and pushes to `main`. Every step must pass. The job
+requests targeting `main` or `stack/**` and pushes to `main`. Every step must pass. The job
 checks out the proposed merge on a PR and the pushed commit on `main`.
 
 | Step | What blocks the job |

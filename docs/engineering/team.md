@@ -19,6 +19,23 @@ Use Atlassian MCP when connected. Confirm the PAS project and read permissions b
 
 For implementation, branch from the agreed base, use the PR template and ask an independent reviewer to examine the exact revision. Recheck after new commits. Record the owner decision separately for each release target.
 
+## Stacked pull requests
+
+For work spanning layers, open a small PR per independently testable part. A typical stack looks like this.
+
+| Review order | Branch | Initial PR base |
+| --- | --- | --- |
+| 1. Database and migration tests | `stack/PAS-123/database` | `main` |
+| 2. Backend and API tests | `stack/PAS-123/backend` | `stack/PAS-123/database` |
+| 3. Frontend and browser tests | `stack/PAS-123/frontend` | `stack/PAS-123/backend` |
+
+Skip untouched layers. Split large layers further when useful. Keep each layer compatible with the preceding application and include its own tests. Independent changes can target `main` directly.
+
+- Show review order, dependencies and the exact comparison in each PR. Check the diff against its immediate base. Run integration checks on the combined stack.
+- Merge from the bottom up. Obtain owner approval for each PR. Never merge a child into a feature branch.
+- After a parent merges, retarget the next PR to `main` before deleting its parent branch. Verify that the diff still contains only that layer. If the parent was squashed or rebased, transplant only the child commits and update dependent branches in order.
+- Recheck the updated diff, independent review and green CI against the current base before merging. Preserve others’ commits and coordinate any history rewrite.
+
 ## Progressive autonomy
 
 1. **Current** — Agents prepare changes and review evidence. The owner controls merges and deployments. See [repository checks](checks.md).
