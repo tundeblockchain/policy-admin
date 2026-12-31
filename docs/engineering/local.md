@@ -52,3 +52,5 @@ Use Firebase project demo-policy-admin and the email/password provider on 127.0.
 Rebuild the local Auth image after fixture changes. Use an unmodified demo database for the role seed migration. Never reset a populated database to apply demo fixtures.
 
 These are fictional demo grants. The API must resolve scope from PostgreSQL after verifying identity. The pas_local bootstrap user is for local database setup only. PAS-15 adds Liquibase, application roles and mappings. PAS-7 does not start the API or UI.
+
+For the maker and checker roles, see [reviewing a product or rate version](../requirements/publication-review.md).

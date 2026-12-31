@@ -3,16 +3,21 @@ import { Alert, Box, Stack, Tab, Tabs } from '@mui/material'
 import { useSearchParams } from 'react-router'
 import type { ApprovalQueues } from '../state/approvalQueues'
 import { Approvals } from './Approvals'
+import { Publications } from './Publications'
 import { MergeReviews } from './MergeReviews'
 
 type Props = { queues: ApprovalQueues; permissions: string[] }
-export function ApprovalCentre({ queues: { requests, reviews }, permissions }: Props) {
+export function ApprovalCentre({
+  queues: { requests, reviews, publications, rateReview },
+  permissions,
+}: Props) {
   const [params, setParams] = useSearchParams()
   const prefix = useId()
-  const selected = params.get('queue') ?? (requests ? 'requests' : 'merges')
+  const selected = params.get('queue') ?? (requests ? 'requests' : reviews ? 'merges' : 'publications')
   const available = [
     ...(requests ? [{ value: 'requests', label: 'Requests' }] : []),
     ...(reviews ? [{ value: 'merges', label: 'Customer merges' }] : []),
+    ...(publications ? [{ value: 'publications', label: 'Publications' }] : []),
   ]
   const allowed = available.some(({ value }) => value === selected)
   return (
@@ -49,6 +54,9 @@ export function ApprovalCentre({ queues: { requests, reviews }, permissions }: P
             <Approvals client={requests} permissions={permissions} />
           )}
           {value === selected && value === 'merges' && reviews && <MergeReviews client={reviews} />}
+          {value === selected && value === 'publications' && publications && (
+            <Publications client={publications} rateReview={rateReview} />
+          )}
         </Box>
       ))}
     </Stack>

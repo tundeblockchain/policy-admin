@@ -90,7 +90,7 @@ public sealed class ApprovalTests
             ("UnderwritingDecision", 500000m, true),
             ("UnderwritingDecision", 500001m, false),
             ("ClaimDecision", 100001m, false),
-            ("ProductPublication", null, true)
+            ("BackdatedPolicyChange", null, true)
         })
         {
             var input = new ApprovalInput(transaction, "Test decision", amount);

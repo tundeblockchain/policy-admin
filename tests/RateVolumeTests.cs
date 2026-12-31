@@ -28,7 +28,7 @@ public sealed class RateVolumeTests
         staff.Timeout = TimeSpan.FromMinutes(2);
         const string users = "/api/admin/users";
         var user = (await admin.GetFromJsonAsync<ManagedUser[]>(users))!.Single(u => u.Uid == "pas-staff");
-        var role = new RoleChange("Configuration", ["products.manage", "rates.manage"], null);
+        var role = new RoleChange("Configuration", ["products.manage", "rates.manage", "approvals.submit"], null);
         (await admin.PostAsJsonAsync("/api/admin/roles", role)).EnsureSuccessStatusCode();
         var assignment = new Assignment(user.Uid, ["Staff", "Configuration"], true, user.Revision);
         (await admin.PutAsJsonAsync(users, assignment)).EnsureSuccessStatusCode();
@@ -56,6 +56,32 @@ public sealed class RateVolumeTests
         Assert.Equal(id, saved.GetProperty("productVersionId").GetGuid());
         Assert.Equal(ExpectedRows, saved.GetProperty("rowCount").GetInt32());
         Assert.Equal(JsonValueKind.Null, saved.GetProperty("effectiveTo").ValueKind);
+        await VerifyExportAsync(staff, saved.GetProperty("rateVersionId").GetGuid());
+    }
+
+    private static async Task VerifyExportAsync(HttpClient manager, Guid versionId)
+    {
+        const string queue = "/api/publications";
+        var submit = await manager.PostAsJsonAsync(queue, new { kind = "Rate", versionId });
+        Assert.Equal(HttpStatusCode.NoContent, submit.StatusCode);
+        var request = Assert.Single((await manager.GetFromJsonAsync<JsonElement[]>(queue))!);
+        var id = request.GetProperty("id").GetGuid();
+        var path = $"{queue}/{id}/rates";
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        using var response = await manager.GetAsync($"{path}/export", HttpCompletionOption.ResponseHeadersRead,
+            timeout.Token);
+        response.EnsureSuccessStatusCode();
+        Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
+        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(timeout.Token));
+        Assert.NotNull(await reader.ReadLineAsync(timeout.Token));
+        var count = 0;
+        while (await reader.ReadLineAsync(timeout.Token) is { } line)
+        {
+            Assert.NotEmpty(line);
+            count++;
+        }
+        Assert.Equal(ExpectedRows, count);
     }
 
     private static byte[] CreateCsv(ProductDraft draft)

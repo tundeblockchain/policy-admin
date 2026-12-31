@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { signOut } from './journeys.mjs'
+import { reviewDrafts } from './publications.mjs'
 import { grantConfiguration, saveProduct } from './products.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -24,7 +24,7 @@ async function preview(page, rows) {
 
 export async function rates(page, step) {
   step('deny broker access and configure a small single and joint grid')
-  await grantConfiguration(page, 'rates.manage', '/rates', 'products.manage')
+  await grantConfiguration(page, 'rates.manage', '/rates', 'products.manage', 'approvals.submit')
   const product = await saveProduct(page, '2031-01-01')
   await page.getByRole('link', { name: 'Rate imports', exact: true }).click()
   await page.getByLabel(/Product version/).selectOption(product)
@@ -51,5 +51,5 @@ export async function rates(page, step) {
   await expect(page.getByText('Draft · 5 rates', { exact: true })).toBeVisible()
   await expect(page.getByText('Product version ' + product, { exact: true })).toBeVisible()
   await expect(page.getByText('Rate version ' + rateVersionId, { exact: true })).toBeVisible()
-  await signOut(page)
+  await reviewDrafts(page, step, product)
 }

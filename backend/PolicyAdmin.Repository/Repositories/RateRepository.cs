@@ -11,12 +11,18 @@ public sealed class RateRepository(Lazy<NpgsqlDataSource> source) : IRateReposit
     public async Task<RateVersionSummary[]> FetchRateVersionsAsync(CancellationToken token)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
+        return await FetchRateVersionsAsync(db, null, token);
+    }
+
+    internal static async Task<RateVersionSummary[]> FetchRateVersionsAsync(NpgsqlConnection db,
+        NpgsqlTransaction? tx, CancellationToken token)
+    {
         var parameters = new DynamicParameters();
         string[] outputs = ["RateVersionIds", "ProductVersionIds", "EffectiveFroms", "EffectiveTos", "Statuses", "RowCounts"];
         foreach (var name in outputs)
             parameters.Add(name, direction: ParameterDirection.Output);
 
-        var command = new CommandDefinition("pas.\"RateVersion_f\"", parameters,
+        var command = new CommandDefinition("pas.\"RateVersion_f\"", parameters, tx,
             commandType: CommandType.StoredProcedure, cancellationToken: token);
         var rows = await db.FetchOutputsAsync(command);
         var ids = rows.Get<Guid[]>("RateVersionIds");

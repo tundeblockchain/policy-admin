@@ -28,6 +28,9 @@ internal sealed class ApprovalService(IApprovalRepository repository, IAuthority
     public Task<AccessOutcome> SubmitAsync(AccessActor actor, ApprovalInput input, CancellationToken token) =>
         Execute(actor, DemoApprovals.Submit, outcome => outcome, ct =>
         {
+            if (input.Transaction is nameof(ApprovalTransaction.ProductPublication) or nameof(ApprovalTransaction.RateChange))
+                return Task.FromResult(AccessOutcome.Invalid);
+
             var id = Guid.NewGuid();
             return repository.ChangeAsync(id, state => workflow.Submit(state, id, actor.Subject, input), ct);
         }, token);

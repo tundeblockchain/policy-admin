@@ -1,3 +1,5 @@
+import type { PublicationClient } from '../api/publicationClient'
+import type { RateReviewClient } from '../api/rateReviewClient'
 import type { RateClient } from '../api/rateClient'
 import type { ProductClient } from '../api/productClient'
 import type { MergeClient } from '../api/mergeClient'
@@ -18,6 +20,8 @@ export type Session =
       admin?: AdminClient
       products?: ProductClient
       rates?: RateClient
+      publications?: PublicationClient
+      rateReview?: RateReviewClient
       approvals?: ApprovalClient
       customers?: CustomerClient
       merges?: MergeClient

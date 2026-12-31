@@ -19,8 +19,9 @@ export function configurationRequest(
     path: string,
     signal: AbortSignal,
     body?: string | FormData,
+    responseType: 'json' | 'csv' = 'json',
   ): Promise<unknown> {
-    const timeout = body instanceof FormData ? importTimeoutMs : requestTimeoutMs
+    const timeout = body instanceof FormData || responseType === 'csv' ? importTimeoutMs : requestTimeoutMs
     const combined = AbortSignal.any([session, signal, AbortSignal.timeout(timeout)])
     for (const refresh of [false, true]) {
       combined.throwIfAborted()
@@ -60,7 +61,13 @@ export function configurationRequest(
           response.status,
           'Request failed. Check the saved versions before trying again.',
         )
-      const result: unknown = await response.json()
+      if (response.status === 204) return undefined
+      if (
+        responseType === 'csv' &&
+        response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'text/csv'
+      )
+        throw new ConfigurationFailure(502, 'The download was not a CSV file.')
+      const result: unknown = responseType === 'csv' ? await response.blob() : await response.json()
       combined.throwIfAborted()
       return result
     }

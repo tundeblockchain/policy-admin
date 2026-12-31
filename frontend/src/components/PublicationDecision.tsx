@@ -1,0 +1,86 @@
+import { useId, useRef, useState } from 'react'
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material'
+import { labels } from '../api/approvalActions'
+import type { Publication, Command } from '../api/publications'
+import { formatDate } from '../utils/productForm'
+import type { Decision } from '../api/publicationClient'
+
+type Props = {
+  row: Publication
+  action: Command
+  busy: boolean
+  failure?: string
+  cancel: () => void
+  save: (decision: Decision) => void
+}
+export function PublicationDecision({ row, action, busy, failure, cancel, save }: Props) {
+  const id = useId()
+  const field = useRef<HTMLInputElement>(null)
+  const [reason, setReason] = useState('')
+  const [attempted, setAttempted] = useState(false)
+  const required = action === 'reject'
+  const invalid = required && !reason.trim()
+  function submit() {
+    if (busy) return
+    setAttempted(true)
+    if (invalid) return field.current?.focus()
+    save({ id: row.id, revision: row.revision, action, reason: reason.trim() || null })
+  }
+  return (
+    <Dialog open fullWidth aria-labelledby={id} onClose={busy ? undefined : cancel}>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+      >
+        <DialogTitle id={id}>{labels[action].confirm}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1, overflowWrap: 'anywhere' }}>
+            <Typography>
+              {row.kind} version {row.versionId}
+            </Typography>
+            {action === 'approve' && (
+              <Alert severity="info">
+                Approval publishes this version from {formatDate(row.effectiveFrom)}. Any preceding open-ended{' '}
+                {row.rate ? 'rate version for this product' : 'product version and its open-ended rates'} will
+                end on that date. Existing valid quotes and issued terms stay unchanged. New quotes require a
+                published product and rates for the proposed start date.
+              </Alert>
+            )}
+            <TextField
+              label="Reason"
+              value={reason}
+              required={required}
+              disabled={busy}
+              inputRef={field}
+              onChange={(e) => setReason(e.target.value)}
+              error={attempted && invalid}
+              helperText={attempted && invalid ? 'Enter a reason for rejection.' : undefined}
+            />
+            {failure && <Alert severity="error">{failure}</Alert>}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={busy} onClick={cancel}>
+            Cancel
+          </Button>
+          <Button variant="contained" type="submit" disabled={busy}>
+            {labels[action].confirm}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  )
+}
