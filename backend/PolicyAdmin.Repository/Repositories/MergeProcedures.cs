@@ -15,7 +15,7 @@ internal sealed class MergeProcedures(NpgsqlTransaction transaction, Cancellatio
         var parameters = new DynamicParameters(new { refs = references, proposal_id = id });
         parameters.Add("proposals", direction: ParameterDirection.Output);
         parameters.Add("customers", direction: ParameterDirection.Output);
-        return Call("pas.\"CustomerMerge_f\"", parameters);
+        return Call("pas.\"CustomerMergeRows_f\"", parameters);
     }
 
     public CommandDefinition BuildSaveMergeCommand(MergeCommand command)

@@ -15,7 +15,7 @@ public class DatabaseTests
         await using var db = await stack.Open();
         const string history = "SELECT id || dateexecuted::text FROM databasechangelog ORDER BY orderexecuted";
         var applied = (await db.QueryAsync<string>(history)).ToArray();
-        const int demoChangesets = 11;
+        const int demoChangesets = 13;
         Assert.Equal(demoChangesets, applied.Length);
         await stack.Migrate("update");
         Assert.Equal(applied, await db.QueryAsync<string>(history));

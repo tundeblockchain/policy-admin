@@ -8,18 +8,14 @@ namespace PolicyAdmin.Repository.Repositories;
 
 internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICustomerRepository
 {
-    // Namespace 28 is shared by customer moves, relationships and merges.
-    internal const string LockCustomer = "SELECT pg_advisory_xact_lock(28, hashtext(@reference))";
-
     public async Task<CustomerSummary[]> SearchAsync(CustomerFilter filter, string search, CancellationToken token)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(token);
-        await db.ExecuteAsync(new CustomerProcedures(tx, token).BuildSearchCommand(filter, search));
-        var rows = await db.QueryAsync<CustomerSummary>(new CommandDefinition(
-            "FETCH ALL FROM customer_results", transaction: tx, cancellationToken: token));
+        var command = new CustomerProcedures(tx, token).BuildSearchCommand(filter, search);
+        var rows = await db.FetchOutputsAsync(command);
         await tx.CommitAsync(token);
-        return rows.ToArray();
+        return rows.Get<CustomerSummary[]>("customers");
     }
 
     public async Task<CustomerRelationship[]?> FetchRelationshipsAsync(
@@ -28,25 +24,19 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         await using var db = await source.Value.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
         var calls = new CustomerProcedures(tx, token);
-        var visible = await db.QuerySingleAsync<bool>(calls.BuildFetchRelationshipsCommand(filter, reference));
-        if (!visible)
-            return null;
-
-        var rows = await db.QueryAsync<CustomerRelationship>(new CommandDefinition(
-            "FETCH ALL FROM customer_relationships", transaction: tx, cancellationToken: token));
+        var rows = await db.FetchOutputsAsync(calls.BuildFetchRelationshipsCommand(filter, reference));
         await tx.CommitAsync(token);
-        return rows.ToArray();
+        return rows.Get<bool>("source_visible") ? rows.Get<CustomerRelationship[]>("relationships") : null;
     }
 
     public async Task<MatchCandidate[]> FetchMatchCandidatesAsync(MatchFilter filter, CancellationToken token)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(token);
-        await db.ExecuteAsync(new CustomerProcedures(tx, token).BuildFetchMatchCandidatesCommand(filter));
-        var rows = await db.QueryAsync<MatchCandidate>(new CommandDefinition(
-            "FETCH ALL FROM customer_candidates", transaction: tx, cancellationToken: token));
+        var command = new CustomerProcedures(tx, token).BuildFetchMatchCandidatesCommand(filter);
+        var rows = await db.FetchOutputsAsync(command);
         await tx.CommitAsync(token);
-        return rows.ToArray();
+        return rows.Get<MatchCandidate[]>("candidates");
     }
 
     public async Task<CustomerRecord?> FetchAsync(CustomerFilter filter, string reference, CancellationToken token)
@@ -61,11 +51,10 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
     internal static async Task<CustomerRecord?> FetchCustomerInTransactionAsync(NpgsqlConnection db, NpgsqlTransaction tx,
         CustomerFilter filter, string reference, CancellationToken token)
     {
-        await db.ExecuteAsync(new CustomerProcedures(tx, token).BuildFetchCustomerCommand(filter, reference));
-        using var result = await db.QueryMultipleAsync(new CommandDefinition(
-            "FETCH ALL FROM customer_record; FETCH ALL FROM customer_addresses; CLOSE customer_record; CLOSE customer_addresses", transaction: tx, cancellationToken: token));
-        var row = await result.ReadSingleOrDefaultAsync<CustomerRow>();
-        var addresses = await result.ReadAsync<AddressRow>();
+        var command = new CustomerProcedures(tx, token).BuildFetchCustomerCommand(filter, reference);
+        var rows = await db.FetchOutputsAsync(command);
+        var row = rows.Get<CustomerRow[]>("customer").SingleOrDefault();
+        var addresses = rows.Get<AddressRow[]>("addresses");
         return row?.ToRecord(addresses.Select(address => address.ToAddress()).ToArray());
     }
 
@@ -73,8 +62,7 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         Func<AccessSnapshot, string?> authorize, CancellationToken token)
     {
         // Keep role changes out of the transaction while determining the authenticated actor.
-        await db.ExecuteAsync(new CommandDefinition("SELECT pg_advisory_xact_lock_shared(24)",
-            transaction: tx, cancellationToken: token));
+        await db.ExecuteAsync(TransactionLocks.SharedAccess(tx, token));
         return authorize(await AccessRepository.Snapshot(db, tx, token));
     }
 
@@ -104,8 +92,7 @@ internal sealed class CustomerRepository(Lazy<NpgsqlDataSource> source) : ICusto
         if (actor is null)
             return AccessOutcome.Forbidden;
 
-        await db.ExecuteAsync(new CommandDefinition(LockCustomer,
-            new { reference }, tx, cancellationToken: token));
+        await db.ExecuteAsync(TransactionLocks.Customer(reference, tx, token));
         var record = await FetchCustomerInTransactionAsync(db, tx, new(null, null), reference, token);
         if (record is null)
             return AccessOutcome.Missing;

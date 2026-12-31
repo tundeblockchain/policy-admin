@@ -23,7 +23,7 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         var parameters = Scope(filter);
         parameters.Add("search_text", search);
         parameters.Add("customers", direction: ParameterDirection.Output);
-        return Call("pas.\"CustomerSearch_f\"", parameters);
+        return Call("pas.\"CustomerSearchRows_f\"", parameters);
     }
 
     public CommandDefinition BuildFetchMatchCandidatesCommand(MatchFilter filter)
@@ -33,7 +33,7 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         parameters.Add("effective_date", filter.EffectiveFrom.ToDateTime(TimeOnly.MinValue), DbType.Date);
         parameters.Add("address_use", filter.Use.ToString());
         parameters.Add("candidates", direction: ParameterDirection.Output);
-        return Call("pas.\"CustomerMatches_f\"", parameters);
+        return Call("pas.\"CustomerMatchesRows_f\"", parameters);
     }
 
     public CommandDefinition BuildFetchCustomerCommand(CustomerFilter filter, string reference)
@@ -42,7 +42,7 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         parameters.Add("customer_reference", reference);
         parameters.Add("customer", direction: ParameterDirection.Output);
         parameters.Add("addresses", direction: ParameterDirection.Output);
-        return Call("pas.\"Customer_f\"", parameters);
+        return Call("pas.\"CustomerRows_f\"", parameters);
     }
 
     public CommandDefinition BuildFetchRelationshipsCommand(CustomerFilter filter, string reference)
@@ -51,7 +51,7 @@ internal sealed class CustomerProcedures(NpgsqlTransaction transaction, Cancella
         parameters.Add("customer_reference", reference);
         parameters.Add("source_visible", direction: ParameterDirection.Output);
         parameters.Add("relationships", direction: ParameterDirection.Output);
-        return Call("pas.\"CustomerRelationship_f\"", parameters);
+        return Call("pas.\"CustomerRelationshipRows_f\"", parameters);
     }
 
     public CommandDefinition BuildAllocateReferenceCommand()

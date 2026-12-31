@@ -14,11 +14,9 @@ internal sealed class AuthorityRepository(Lazy<NpgsqlDataSource> source) : IAuth
         var access = await AccessRepository.Snapshot(db, tx, token);
         var parameters = new DynamicParameters();
         parameters.Add("limits", direction: ParameterDirection.Output);
-        await db.ExecuteAsync(new CommandDefinition("pas.\"AuthorityLimit_f\"", parameters, tx,
+        await db.ExecuteAsync(new CommandDefinition("pas.\"AuthorityLimitRows_f\"", parameters, tx,
             commandType: CommandType.StoredProcedure, cancellationToken: token));
-        var limits = await db.QueryAsync<AuthorityLimit>(new CommandDefinition("FETCH ALL FROM authority_limits",
-            transaction: tx, cancellationToken: token));
-        return access with { Limits = limits.ToArray() };
+        return access with { Limits = parameters.Get<AuthorityLimit[]>("limits") };
     }
 
     public async Task<AccessSnapshot> ReadAsync(CancellationToken token)
@@ -35,7 +33,7 @@ internal sealed class AuthorityRepository(Lazy<NpgsqlDataSource> source) : IAuth
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(token);
-        await db.ExecuteAsync(new CommandDefinition(AccessRepository.LockAccess, transaction: tx, cancellationToken: token));
+        await db.ExecuteAsync(TransactionLocks.Access(tx, token));
         var decision = authorize(await Snapshot(db, tx, token));
         if (decision.Outcome != AccessOutcome.Allowed)
             return decision.Outcome;

@@ -23,8 +23,7 @@ internal sealed class ApprovalRepository(Lazy<NpgsqlDataSource> source) : IAppro
         await using var db = await source.Value.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(token);
         // Share the administration lock so concurrent role revocations precede or follow the entire decision.
-        await db.ExecuteAsync(new CommandDefinition(AccessRepository.LockAccess,
-            transaction: tx, cancellationToken: token));
+        await db.ExecuteAsync(TransactionLocks.Access(tx, token));
         var decision = decide(await Snapshot(db, tx, id, token));
         if (decision.Outcome != AccessOutcome.Allowed)
             return decision.Outcome;
@@ -49,11 +48,9 @@ internal sealed class ApprovalRepository(Lazy<NpgsqlDataSource> source) : IAppro
         var parameters = new DynamicParameters();
         parameters.Add("approval_id", id, DbType.Guid);
         parameters.Add("approvals", direction: ParameterDirection.Output);
-        await db.ExecuteAsync(new CommandDefinition("pas.\"Approval_f\"", parameters, tx,
+        await db.ExecuteAsync(new CommandDefinition("pas.\"ApprovalRows_f\"", parameters, tx,
             commandType: CommandType.StoredProcedure, cancellationToken: token));
-        var rows = await db.QueryAsync<ApprovalRow>(new CommandDefinition("FETCH ALL FROM approval_rows",
-            transaction: tx, cancellationToken: token));
-        return new ApprovalState(access, rows.ToArray());
+        return new ApprovalState(access, parameters.Get<ApprovalRow[]>("approvals"));
     }
 
     private static CommandDefinition Save(ApprovalWrite write, NpgsqlTransaction tx, CancellationToken token) =>

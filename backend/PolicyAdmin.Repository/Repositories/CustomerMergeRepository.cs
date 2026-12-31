@@ -23,11 +23,11 @@ internal sealed class CustomerMergeRepository(Lazy<NpgsqlDataSource> source) : I
         await using var db = await source.Value.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(token);
         // Serialise role changes, proposals and decisions. Re-read both records after acquiring their locks.
-        await db.ExecuteAsync(new CommandDefinition(AccessRepository.LockAccess, transaction: tx, cancellationToken: token));
+        await db.ExecuteAsync(TransactionLocks.Access(tx, token));
         var calls = new MergeProcedures(tx, token);
         if (references is null)
         {
-            var (proposals, _) = await FetchMergeMetadataAsync(db, tx, calls.BuildFetchMergeStateCommand(null, id), token);
+            var (proposals, _) = await FetchMergeMetadataAsync(db, calls.BuildFetchMergeStateCommand(null, id));
             if (proposals.SingleOrDefault() is not { } pending)
                 return AccessOutcome.Missing;
 
@@ -35,8 +35,7 @@ internal sealed class CustomerMergeRepository(Lazy<NpgsqlDataSource> source) : I
         }
 
         foreach (var reference in references.Order(StringComparer.Ordinal))
-            await db.ExecuteAsync(new CommandDefinition(CustomerRepository.LockCustomer,
-                new { reference }, tx, cancellationToken: token));
+            await db.ExecuteAsync(TransactionLocks.Customer(reference, tx, token));
 
         var state = await FetchMergeSnapshotAsync(db, tx, id is null ? references : null, id, token);
         var result = validate(state);
@@ -61,7 +60,7 @@ internal sealed class CustomerMergeRepository(Lazy<NpgsqlDataSource> source) : I
     {
         var access = await AccessRepository.Snapshot(db, tx, token);
         var fetch = new MergeProcedures(tx, token).BuildFetchMergeStateCommand(references, id);
-        var (proposals, customers) = await FetchMergeMetadataAsync(db, tx, fetch, token);
+        var (proposals, customers) = await FetchMergeMetadataAsync(db, fetch);
         var records = new Dictionary<string, CustomerRecord>();
         foreach (var customer in customers)
         {
@@ -73,13 +72,9 @@ internal sealed class CustomerMergeRepository(Lazy<NpgsqlDataSource> source) : I
     }
 
     private static async Task<(MergeRow[], MergeCustomer[])> FetchMergeMetadataAsync(NpgsqlConnection db,
-        NpgsqlTransaction tx, CommandDefinition fetch, CancellationToken token)
+        CommandDefinition fetch)
     {
-        await db.ExecuteAsync(fetch);
-        const string sql = "FETCH ALL FROM proposals; FETCH ALL FROM merge_customers; CLOSE proposals; CLOSE merge_customers";
-        using var result = await db.QueryMultipleAsync(new CommandDefinition(sql, transaction: tx, cancellationToken: token));
-        var proposals = await result.ReadAsync<MergeRow>();
-        var customers = await result.ReadAsync<MergeCustomer>();
-        return (proposals.ToArray(), customers.ToArray());
+        var rows = await db.FetchOutputsAsync(fetch);
+        return (rows.Get<MergeRow[]>("proposals"), rows.Get<MergeCustomer[]>("customers"));
     }
 }

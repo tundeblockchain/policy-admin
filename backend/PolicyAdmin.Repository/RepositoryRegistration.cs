@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Npgsql.NameTranslation;
+using PolicyAdmin.Repository.Models;
 using PolicyAdmin.Repository.Interfaces;
 using PolicyAdmin.Repository.Repositories;
 
@@ -35,7 +37,7 @@ public static class RepositoryRegistration
                 LogParameters = false
             };
             if (!string.IsNullOrWhiteSpace(settings.Host))
-                return NpgsqlDataSource.Create(settings);
+                return BuildDataSource(settings);
         }
         catch (Exception error) when (error is ArgumentException or FormatException or InvalidOperationException
                                      or OverflowException or NotSupportedException)
@@ -44,5 +46,23 @@ public static class RepositoryRegistration
         }
 
         throw new NpgsqlException("Database configuration is unavailable.");
+    }
+
+    private static NpgsqlDataSource BuildDataSource(NpgsqlConnectionStringBuilder settings)
+    {
+        var builder = new NpgsqlDataSourceBuilder(settings.ConnectionString);
+        var names = new NpgsqlNullNameTranslator();
+        builder.MapComposite<ManagedUser>("pas.manageduser_result", names);
+        builder.MapComposite<ManagedRole>("pas.managedrole_result", names);
+        builder.MapComposite<ApprovalRow>("pas.approvalrow_result", names);
+        builder.MapComposite<AuthorityLimit>("pas.authoritylimit_result", names);
+        builder.MapComposite<CustomerSummary>("pas.customersummary_result", names);
+        builder.MapComposite<CustomerRow>("pas.customerrow_result", names);
+        builder.MapComposite<AddressRow>("pas.addressrow_result", names);
+        builder.MapComposite<CustomerRelationship>("pas.customerrelationship_result", names);
+        builder.MapComposite<MatchCandidate>("pas.matchcandidate_result", names);
+        builder.MapComposite<MergeRow>("pas.mergerow_result", names);
+        builder.MapComposite<MergeCustomer>("pas.mergecustomer_result", names);
+        return builder.Build();
     }
 }

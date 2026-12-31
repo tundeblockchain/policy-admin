@@ -108,3 +108,7 @@ Internal System Administrators with customers.fetch and customers.edit can compa
 An independent internal reviewer needs customers.fetch and customers.approve. Grant the latter explicitly through Roles for the reviewer in a disposable demonstration. Fetch pending proposals with GET /api/customers/merges. POST the proposal revision string to /api/customers/merges/{id}/approve or /reject with a reason for rejection. The API checks current authorisation and both revisions under transaction locks. Conflicts return 409. A stale proposal cannot be decided. Recompare and submit a new proposal if needed.
 
 After approval, fetching the old reference returns the survivor with a Content-Location header subject to the same access checks. Updates must target the survivor. History and old references remain available to the database. Merge reversal is outside this workflow. Test only with fictional data on a disposable stack.
+
+### Database calls
+
+Use only CommandType.StoredProcedure for application calls, including advisory locks. For multi-row outputs Dapper binds named parameters and Npgsql maps PostgreSQL composite arrays to typed rows. Keep result type fields aligned with the registered models. Apply migrations before restarting the API. Integration fixtures use separate administrative connections to verify storage and rollback.
