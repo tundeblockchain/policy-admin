@@ -43,8 +43,10 @@ internal sealed class Database : IAsyncDisposable
             .WithEnvironment("POSTGRES_USER", "pas_local")
             .WithEnvironment("POSTGRES_DB", "policy_admin")
             .WithEnvironment("POSTGRES_PASSWORD", password)
+            .WithResourceMapping(FilePath.Of(Path.Combine(Root, "database/verify-schema.sql")), DirectoryPath.Of("/tmp/"))
             .WithResourceMapping(FilePath.Of(Path.Combine(Root, "database/verify.sql")), DirectoryPath.Of("/tmp/"))
             .WithResourceMapping(FilePath.Of(Path.Combine(Root, "database/verify-publication.sql")), DirectoryPath.Of("/tmp/"))
+            .WithResourceMapping(FilePath.Of(Path.Combine(Root, "database/verify-questionnaires.sql")), DirectoryPath.Of("/tmp/"))
             .WithWaitStrategy(Wait.ForUnixContainer()
                 .UntilCommandIsCompleted("pg_isready", "-h", "127.0.0.1", "-U", "pas_local", "-d", "policy_admin"))
             .Build();

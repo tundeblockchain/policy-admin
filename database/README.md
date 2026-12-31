@@ -10,25 +10,27 @@ Use the project root and the local environment variables from PAS-7. Start Postg
 docker compose up -d --wait postgres
 docker compose run --rm --no-deps migrate update
 docker compose run --rm --no-deps migrate update
+docker compose exec -T postgres psql -U pas_local -d policy_admin < database/verify-schema.sql
 docker compose exec -T postgres psql -U pas_local -d policy_admin < database/verify.sql
 ```
 
 The last command uses a POSIX shell. In PowerShell use the following command instead.
 
 ```powershell
+Get-Content -Raw database/verify-schema.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect fourteen applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect eighteen applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
 
 ## Migration paths
 
 Use `baseline.xml` at the stable Liquibase path `changelog/baseline.xml`. It has two mutually exclusive paths. Liquibase may report a skipped changeset during update due to its preconditions. Check the IDs in databasechangelog to see what was applied.
 
-- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record nine changesets without demo or fourteen with demo. No legacy SQL runs.
+- **New databases** use `Schema/` for the tables and indexes, `StoredProcedures/` for the routines, and optional `Fixtures/` for the demo. Fresh installations record thirteen changesets without demo or eighteen with demo. No legacy SQL runs.
 - **Existing Sprint 1 databases** at 003 and **PAS-24 databases** at 006 use the same update command. Existing 003 installations first complete the eligible historical steps 004 through 006. Then 007-native-upgrade runs. That transaction rewrites audit columns and installs the same procedures and grants as a new installation. Before the approval and customer migrations, the demo history has seven entries. A non-demo database already at 005 has five. Keep `legacy.xml` and `History/` immutable to preserve the previous checksums. Use the original demo setting. Do not set the reserved legacy context for normal installs or upgrades.
 - Back up the database and stop concurrent writes before upgrading. The audit rewrite takes an exclusive lock and requires free disk space. Deploy the matching .NET callers together with the database. The output signatures are incompatible with the previous API.
-- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=14` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
+- On a disposable upgraded database, `rollback-count --count=1` immediately after 007 restores the previous routines, grants and audit types. For fresh demo databases use `rollback-count --count=18` only with pristine seed data. For a populated database prefer a tested backup or forward repair.
 - Append future changesets after the two paths converge. Preserve the original file contents and paths once applied. Record the date, work item and reason in the Amendments block of each new procedure revision.
 
 Audit values are text. Array fields use PostgreSQL array syntax, flags use true or false, and absent values are SQL NULL. The service supplies an authenticated username for each write. Archived rows retain their original metadata.
@@ -114,3 +116,13 @@ For writes acquire LockAccess before reading the access and version snapshots in
 Use [the publication assertions](verify-publication.sql) only on a fresh disposable database. The script rolls back synthetic requests, decisions and audit entries. Migration rollback restores the previous readers only when the publication and archive tables are empty. After decisions have been recorded, use a forward repair or a tested backup restore.
 
 PublicationRates_f pages the immutable import by its existing unique key. The service supplies both version IDs and authorises the caller. A missing comparison key returns a null previous rate. Keep both IDs and filters fixed throughout an export. Unfiltered totals come from RateVersion, while filtered totals require a count per page. Large offsets require scanning earlier keys, so use larger batches for exports than for screen views.
+
+### Questionnaire and underwriting simulations
+
+PAS-35 adds immutable definitions and synthetic simulations. It leaves existing procedure signatures unchanged. Creating foreign keys briefly locks the referenced tables, including ProductVersion and Event, so schedule the migration away from long-running writers.
+
+Call QuestionnaireVersion_u with a product ID and fresh questionnaire version ID. Call RuleVersion_u with that questionnaire ID and a fresh rule version ID. RuleSimulation_u takes the three version IDs, a fresh simulation ID and the .NET evaluation result. Map the typed arrays with Npgsql. Each corresponding fetch returns newest first within a single parent ID. Each write creates a separate event and rejects duplicate identities.
+
+Use only synthetic answers and fictional attachment references. The service controls access, visibility, rule precedence and approval. Each simulation retains its exact definitions, inputs and matched rule codes through immutable links. The audit omits answers and scenario details.
+
+Run [questionnaire assertions](verify-questionnaires.sql) on a disposable database. Rolling back this changeset takes an exclusive lock and refuses to drop any questionnaire history. After writes, retain the migration and apply a forward fix or restore a tested backup.
