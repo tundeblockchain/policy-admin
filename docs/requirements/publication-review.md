@@ -1,8 +1,19 @@
-# Reviewing a product or rate version
+# Reviewing product configuration
 
-This walkthrough uses fictional rates and two separate internal accounts. It applies to PAS-33 and PAS-37.
+This walkthrough uses fictional data and two separate internal accounts. It covers PAS-33, PAS-35 and PAS-37.
 
-## Prepare a request
+## Review a questionnaire and its rules
+
+1. As a maker with `products.manage`, `approvals.fetch` and `approvals.submit`, open **Questionnaires**. Select a product, a saved questionnaire and a rule version linked to it.
+2. Run synthetic cases to check conditional questions and outcomes. A decline takes precedence over referral, then acceptance. No match means referral. The simulations remain separate from publication.
+3. Choose **Submit for approval**. Open **View questionnaire approvals** and check the request is pending. The submitter and the authors of either version cannot approve it.
+4. Sign in as an independent internal checker with `approvals.fetch` and `approvals.approve`. Open **Approvals → Questionnaires**. Inspect the version references, question order, conditions, exact answers and rule outcomes.
+5. Reject with a reason. As the maker, reopen the pair, check the reason and submit again. The rejected attempt remains visible. A referral instead lets the maker resubmit the pending work through the approval queue.
+6. As the checker, approve the new request. Reload and verify the exact pair is published together and the rejection remains in history. Later edits create separate versions.
+
+Both accounts must be configured for approvals. This workflow uses product publication authority. It does not assess a live application.
+
+## Prepare a product or rate request
 
 1. The maker needs `approvals.fetch`, `approvals.submit` and the relevant management permission (`products.manage` or `rates.manage`). The checker needs `approvals.fetch` and `approvals.approve`. Both must be configured for approvals.
 2. Save a draft in Product versions or Rate imports and submit that version for approval. A generic request cannot publish a version.

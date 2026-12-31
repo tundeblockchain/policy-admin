@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Alert, Button, Stack, Paper, Typography } from '@mui/material'
-import type { QuestionnaireClient } from '../api/questionnaireClient'
 import { useConfiguration } from '../state/useConfiguration'
 import { QuestionSelect } from '../components/QuestionSelect'
 import { gradients } from '../styles/theme'
 import { formatDate } from '../utils/productForm'
-import { QuestionnaireWorkspace } from './QuestionnaireWorkspace'
+import { QuestionnaireWorkspace, type WorkspaceProps } from './QuestionnaireWorkspace'
 
-export function Questionnaires({ client }: { client: QuestionnaireClient }) {
+export function Questionnaires({ client, ...approval }: Omit<WorkspaceProps, 'product'>) {
   const { mount, retry, data, failure, reload } = useConfiguration(client.fetchProducts)
   const [product, select] = useState('')
   return (
@@ -38,7 +37,7 @@ export function Questionnaires({ client }: { client: QuestionnaireClient }) {
           change={select}
         />
       )}
-      {product && <QuestionnaireWorkspace key={product} product={product} client={client} />}
+      {product && <QuestionnaireWorkspace key={product} product={product} client={client} {...approval} />}
     </Stack>
   )
 }

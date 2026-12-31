@@ -1,4 +1,5 @@
 import type { QuestionnaireClient } from '../api/questionnaireClient'
+import type { QuestionnairePublicationClient } from '../api/questionnairePublicationClient'
 import type { PublicationClient } from '../api/publicationClient'
 import type { RateReviewClient } from '../api/rateReviewClient'
 import type { RateClient } from '../api/rateClient'
@@ -22,6 +23,7 @@ export type Session =
       admin?: AdminClient
       products?: ProductClient
       questionnaires?: QuestionnaireClient
+      questionnairePublications?: QuestionnairePublicationClient
       rates?: RateClient
       formulas?: FormulaClient
       publications?: PublicationClient
