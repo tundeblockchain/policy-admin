@@ -1,3 +1,4 @@
+import { labels, type Decision } from '../api/approvalActions'
 import { useCallback, useRef, useState } from 'react'
 import { Alert, Button, Stack, Typography } from '@mui/material'
 import { ApprovalFailure, type Queue, type ApprovalClient } from '../api/approvalClient'
@@ -51,16 +52,16 @@ export function Approvals({ client, permissions }: Props) {
     setSuccess(message)
     setRevision((n) => n + 1)
   }
-  async function save(change: Proposal | string) {
+  async function save(change: Proposal | Decision) {
     if (writing.current) return
     writing.current = true
     setBusy(true)
     setError('')
     setSuccess('')
     try {
-      if (typeof change === 'string') {
-        await client.approve(change)
-        refresh('Request approved.')
+      if ('action' in change) {
+        await client.decide(change)
+        refresh(labels[change.action].success)
       } else {
         await client.submit(change)
         setSubmitted((n) => n + 1)
@@ -112,11 +113,15 @@ export function Approvals({ client, permissions }: Props) {
           </Stack>
         )}
         <Stack key={revision} ref={load} sx={{ flex: 3, minWidth: 0 }}>
-          {rows ? (
+          {queue ? (
             <ApprovalQueue
-              rows={rows}
+              rows={queue.rows}
               busy={busy}
-              approve={permissions.includes('approvals.approve') ? (id) => void save(id) : undefined}
+              permissions={permissions}
+              maximum={queue.maximum}
+              decide={(decision) => void save(decision)}
+              error={error}
+              clearError={() => setError('')}
             />
           ) : (
             !loadError && <Typography role="status">Loading requests…</Typography>

@@ -12,7 +12,15 @@ export type Transaction = keyof typeof transactions
 export type Proposal = { transaction: Transaction; description: string; amount: number | null }
 export type Approval = Proposal & {
   id: string
-  status: 'Pending' | 'Approved'
+  status: 'Pending' | 'Approved' | 'Rejected' | 'Referred' | 'Withdrawn'
+  revision: number
+  changedBy: string
+  dateModified: string
+  reason: string | null
+  canRefer: boolean
+  canReject: boolean
+  canWithdraw: boolean
+  canResubmit: boolean
   maker: string
   checker: string | null
   canApprove: boolean
@@ -78,9 +86,33 @@ export function isApproval(row: unknown): row is Approval {
       : typeof row.amount === 'number' && validAmount(String(row.amount))) &&
     'status' in row &&
     'checker' in row &&
+    'revision' in row &&
+    typeof row.revision === 'number' &&
+    Number.isSafeInteger(row.revision) &&
+    row.revision > 0 &&
+    'changedBy' in row &&
+    text(row.changedBy) &&
+    'dateModified' in row &&
+    text(row.dateModified) &&
+    Number.isFinite(Date.parse(row.dateModified)) &&
+    'reason' in row &&
+    (row.reason === null || text(row.reason)) &&
+    'canRefer' in row &&
+    typeof row.canRefer === 'boolean' &&
+    'canReject' in row &&
+    typeof row.canReject === 'boolean' &&
+    'canWithdraw' in row &&
+    typeof row.canWithdraw === 'boolean' &&
+    'canResubmit' in row &&
+    typeof row.canResubmit === 'boolean' &&
     'canApprove' in row &&
     typeof row.canApprove === 'boolean' &&
+    (row.status === 'Pending' || !(row.canApprove || row.canReject || row.canRefer || row.canWithdraw)) &&
+    (row.status === 'Referred' || !row.canResubmit) &&
     ((row.status === 'Pending' && row.checker === null) ||
-      (row.status === 'Approved' && (row.checker === null || text(row.checker)) && !row.canApprove))
+      (row.status === 'Withdrawn' && row.checker === null) ||
+      (row.status === 'Rejected' && text(row.reason) && text(row.checker)) ||
+      (row.status === 'Referred' && text(row.checker)) ||
+      (row.status === 'Approved' && (row.checker === null || text(row.checker))))
   )
 }

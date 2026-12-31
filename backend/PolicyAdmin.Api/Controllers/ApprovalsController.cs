@@ -32,8 +32,24 @@ public sealed class ApprovalsController(IApprovalService service) : ControllerBa
         Respond(await service.SubmitAsync(Actor, input, token));
 
     [HttpPost("{id:guid}/approve")]
-    public async Task<IActionResult> Approve(Guid id, CancellationToken token) =>
-        Respond(await service.ReviewAsync(Actor, id, token));
+    public async Task<IActionResult> Approve(Guid id, ApprovalChange change, CancellationToken token) =>
+        Respond(await service.ChangeAsync(Actor, id, ApprovalAction.Approve, change, token));
+
+    [HttpPost("{id:guid}/reject")]
+    public async Task<IActionResult> Reject(Guid id, ApprovalChange change, CancellationToken token) =>
+        Respond(await service.ChangeAsync(Actor, id, ApprovalAction.Reject, change, token));
+
+    [HttpPost("{id:guid}/refer")]
+    public async Task<IActionResult> Refer(Guid id, ApprovalChange change, CancellationToken token) =>
+        Respond(await service.ChangeAsync(Actor, id, ApprovalAction.Refer, change, token));
+
+    [HttpPost("{id:guid}/withdraw")]
+    public async Task<IActionResult> Withdraw(Guid id, ApprovalChange change, CancellationToken token) =>
+        Respond(await service.ChangeAsync(Actor, id, ApprovalAction.Withdraw, change, token));
+
+    [HttpPost("{id:guid}/resubmit")]
+    public async Task<IActionResult> Resubmit(Guid id, ApprovalChange change, CancellationToken token) =>
+        Respond(await service.ChangeAsync(Actor, id, ApprovalAction.Resubmit, change, token));
 
     private IActionResult Respond(AccessOutcome outcome) => outcome switch
     {

@@ -10,7 +10,8 @@ namespace PolicyAdmin.Service.Services;
 internal sealed class ApprovalService(IApprovalRepository repository, IAuthorityPolicy policy, DemoApprovals demo)
     : IApprovalService
 {
-    private const int MaxDescriptionLength = 500;
+    private readonly ApprovalWorkflow workflow = new(policy, demo);
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
     public decimal MaximumAmount => demo.MaximumAmount;
 
     public Task<AccessResult<ApprovalItem[]>> ListAsync(AccessActor actor, CancellationToken token) =>
@@ -21,74 +22,20 @@ internal sealed class ApprovalService(IApprovalRepository repository, IAuthority
             if (viewer is null)
                 return new(AccessOutcome.Forbidden);
 
-            return new(AccessOutcome.Allowed, state.Rows.Select(row => new ApprovalItem(row.Id, row.Transaction,
-                row.Description, row.Amount, row.Status, row.Maker, row.Checker,
-                row.Status == "Pending" && Check(row, viewer) == AuthorityOutcome.Permitted)).ToArray());
+            return new(AccessOutcome.Allowed, state.Rows.Select(row => workflow.Describe(row, viewer)).ToArray());
         }, token);
 
     public Task<AccessOutcome> SubmitAsync(AccessActor actor, ApprovalInput input, CancellationToken token) =>
         Execute(actor, DemoApprovals.Submit, outcome => outcome, ct =>
         {
-            if (!Enum.TryParse<ApprovalTransaction>(input.Transaction, out var action) ||
-                !Enum.IsDefined(action) || action.ToString() != input.Transaction ||
-                string.IsNullOrWhiteSpace(input.Description) || input.Description.Length > MaxDescriptionLength ||
-                input.Description.Any(char.IsControl) ||
-                (input.Amount is decimal amount && (amount <= 0 || amount > MaximumAmount || !GbpPrecision.IsRepresentable(amount))) ||
-                (input.Amount is null && action is ApprovalTransaction.UnderwritingDecision or
-                    ApprovalTransaction.UnderwritingOverride or ApprovalTransaction.ClaimPayment or
-                    ApprovalTransaction.ClaimDecision or ApprovalTransaction.LargeRefund))
-                return Task.FromResult(AccessOutcome.Invalid);
-
             var id = Guid.NewGuid();
-            return repository.ChangeAsync(id, state =>
-            {
-                var maker = demo.Resolve(state.Access, actor.Subject);
-                if (maker is null)
-                    return new(AccessOutcome.Forbidden);
-
-                var request = new AuthorityRequest(action, maker.Subject, input.Amount);
-                var outcome = policy.Submit(request, maker, demo.RequiresApproval);
-                if (outcome != AuthorityOutcome.AwaitingApproval)
-                    return new(AccessOutcome.Forbidden);
-
-                // Only independent review requests belong in this queue. No transaction is executed.
-                var username = state.Access.Users.Single(user => user.Uid == maker.Subject).Username;
-                return new(AccessOutcome.Allowed, new(id, input.Transaction, input.Description.Trim(),
-                    input.Amount, "Pending", null, maker.Subject, username));
-            }, ct);
+            return repository.ChangeAsync(id, state => workflow.Submit(state, id, actor.Subject, input), ct);
         }, token);
 
-    public Task<AccessOutcome> ReviewAsync(AccessActor actor, Guid id, CancellationToken token) =>
-        Execute(actor, DemoApprovals.Approve, outcome => outcome, ct => repository.ChangeAsync(id, state =>
-        {
-            var checker = demo.Resolve(state.Access, actor.Subject);
-            if (checker is null || checker.MayApprove.Count == 0)
-                return new(AccessOutcome.Forbidden);
-
-            var row = state.Rows.SingleOrDefault();
-            if (row is null)
-                return new(AccessOutcome.Missing);
-            if (row.Status != "Pending")
-                return new(AccessOutcome.Conflict);
-
-            var outcome = Check(row, checker);
-            if (outcome != AuthorityOutcome.Permitted)
-                return new(outcome == AuthorityOutcome.Escalate ? AccessOutcome.Conflict : AccessOutcome.Forbidden);
-
-            var username = state.Access.Users.Single(user => user.Uid == checker.Subject).Username;
-            return new(AccessOutcome.Allowed, new(row.Id, row.Transaction, row.Description, row.Amount,
-                "Approved", row.Revision, checker.Subject, username));
-        }, ct), token);
-
-    private AuthorityOutcome Check(ApprovalRow row, AuthorityActor checker)
-    {
-        if (row.Amount > MaximumAmount)
-            return AuthorityOutcome.Escalate;
-
-        return Enum.TryParse<ApprovalTransaction>(row.Transaction, out var action) && action.ToString() == row.Transaction
-            ? policy.Review(new(action, row.MakerUid, row.Amount), checker)
-            : AuthorityOutcome.Denied;
-    }
+    public Task<AccessOutcome> ChangeAsync(AccessActor actor, Guid id, ApprovalAction action, ApprovalChange change,
+        CancellationToken token) =>
+        Execute(actor, ApprovalWorkflow.Permission(action), outcome => outcome,
+            ct => repository.ChangeAsync(id, state => workflow.Change(state, actor.Subject, action, change), ct), token);
 
     private async Task<T> Execute<T>(AccessActor actor, string permission, Func<AccessOutcome, T> failure,
         Func<CancellationToken, Task<T>> operation, CancellationToken token)
@@ -98,7 +45,7 @@ internal sealed class ApprovalService(IApprovalRepository repository, IAuthority
             return failure(AccessOutcome.Forbidden);
 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(8));
+        deadline.CancelAfter(RequestTimeout);
         try
         {
             return await operation(deadline.Token);

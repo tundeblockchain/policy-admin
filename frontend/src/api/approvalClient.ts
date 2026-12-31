@@ -1,6 +1,8 @@
+import type { Decision } from './approvalActions'
 import { validAmount, isApproval, type Approval, type Proposal } from './approvals'
 import type { Identity } from './profile'
 
+const requestTimeoutMs = 15_000
 export type Queue = { rows: Approval[]; maximum: number }
 
 export class ApprovalFailure extends Error {
@@ -15,16 +17,15 @@ export function approvalClient(
   expire: () => void,
   recheck: () => void,
 ) {
-  async function request(signal: AbortSignal, write?: Proposal | string) {
-    const combined = AbortSignal.any([session, signal, AbortSignal.timeout(15000)])
-    const action = typeof write === 'string' ? '/' + encodeURIComponent(write) + '/approve' : ''
+  async function request(signal: AbortSignal, write?: Proposal | Omit<Decision, 'id' | 'action'>, path = '') {
+    const combined = AbortSignal.any([session, signal, AbortSignal.timeout(requestTimeoutMs)])
     const body = typeof write === 'object' ? JSON.stringify(write) : undefined
     // Retry only reads. A dropped response may already have committed a decision.
     for (const fresh of write === undefined ? [false, true] : [false]) {
       combined.throwIfAborted()
       const token = await identity.getIdToken(fresh)
       combined.throwIfAborted()
-      const response = await fetch('/api/approvals' + action, {
+      const response = await fetch('/api/approvals' + path, {
         signal: combined,
         method: write === undefined ? 'GET' : 'POST',
         headers: {
@@ -65,8 +66,8 @@ export function approvalClient(
     async submit(proposal: Proposal) {
       await request(session, proposal)
     },
-    async approve(id: string) {
-      await request(session, id)
+    async decide({ id, action, ...body }: Decision) {
+      await request(session, body, '/' + encodeURIComponent(id) + '/' + action)
     },
   }
 }

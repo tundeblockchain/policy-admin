@@ -75,6 +75,18 @@ The authenticated queue response carries the ceiling in the `Approval-Maximum-GB
 
 1. Sign in as admin@example.test and submit a synthetic request through POST /api/approvals. Supply transaction, description and amount. The amount represents an already assessed exposure. No aggregation of benefits or lives is assumed.
 2. Sign in as staff@example.test and fetch GET /api/approvals. The demo checker can review an underwriting decision at £500,000 or a claim payment at £100,000. Higher values stay pending for a checker with sufficient authority. A direct attempt above the limit returns HTTP 409.
-3. POST /api/approvals/{id}/approve as staff. The checker must be different from the maker even when the maker also holds approval permissions. Only the first valid approval succeeds. The action records an approval without executing a payment or changing a domain record.
+3. POST to the desired action below with the current numeric revision from GET /api/approvals. For example, send `{"revision":42,"reason":"Evidence missing"}` to `/api/approvals/{id}/reject`. Only the first valid change to that revision succeeds. Fetch the queue again after any conflict.
+
+| Action under /api/approvals/{id} | Who can act | Result |
+| --- | --- | --- |
+| approve | Independent authorised checker on a pending request | Approved |
+| reject | Same checker rules, with mandatory nonblank reason | Rejected |
+| refer | Same checker rules | Referred to original maker |
+| withdraw | Original maker with current submission access on a pending request | Withdrawn |
+| resubmit | Original maker with current submission access on a referred request | Pending with a fresh revision, replacement description and applicable amount |
+
+All actions require a positive revision. Include a reason of up to 500 characters on any action. Only rejection requires it. Only resubmission accepts description and amount changes. The transaction type and original maker remain fixed. Check the available actions on the returned row and use changedBy and dateModified for the last update. These operations record decisions without executing any payment.
+
+The PAS-62 migration, API and UI must be updated together. Older bodyless approval calls no longer work. Stop writes before updating and keep a tested backup for recovery.
 
 Use fictional information throughout. Production routing, applicant exposure calculations and domain transactions remain separate work.

@@ -36,18 +36,25 @@ public sealed class ApprovalTests
         Assert.Equal("admin@example.test", first.Maker);
         Assert.Equal("Pending", first.Status);
         var review = $"{Queue}/{first.Id}/approve";
-        Assert.Equal(HttpStatusCode.Forbidden, (await broker.PostAsync(review, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await broker.PostAsJsonAsync(review, new { first.Revision })).StatusCode);
 
         // Grant the maker both roles, proving denial is independent of permissions.
         const string users = "/api/admin/users";
         var maker = (await admin.GetFromJsonAsync<ManagedUser[]>(users))!.Single(u => u.Uid == "pas-admin");
         var change = new Assignment(maker.Uid, ["System Administrator", "Staff"], true, maker.Revision);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync(users, change)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsync(review, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(review, new { first.Revision })).StatusCode);
+        foreach (var action in new[] { "reject", "refer" })
+        {
+            var self = await admin.PostAsJsonAsync($"{Queue}/{first.Id}/{action}",
+                new { first.Revision, Reason = "Self-review" });
+            Assert.Equal(HttpStatusCode.Forbidden, self.StatusCode);
+        }
         var pending = Assert.Single((await staff.GetFromJsonAsync<ApprovalItem[]>(Queue))!);
         Assert.True(pending.CanApprove);
 
-        var both = await Task.WhenAll(staff.PostAsync(review, null), staff.PostAsync(review, null));
+        var decision = new { first.Revision };
+        var both = await Task.WhenAll(staff.PostAsJsonAsync(review, decision), staff.PostAsJsonAsync(review, decision));
         Assert.Single(both, response => response.StatusCode == HttpStatusCode.NoContent);
         Assert.Single(both, response => response.StatusCode == HttpStatusCode.Conflict);
         var approved = Assert.Single((await staff.GetFromJsonAsync<ApprovalItem[]>(Queue))!);
@@ -73,7 +80,7 @@ public sealed class ApprovalTests
         var remove = new Assignment(person.Uid, [], true, person.Revision);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync(users, remove)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync(Queue)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await staff.PostAsync(review, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await staff.PostAsJsonAsync(review, new { first.Revision })).StatusCode);
     }
 
     private static async Task CheckLimits(HttpClient admin, HttpClient staff)
@@ -90,7 +97,7 @@ public sealed class ApprovalTests
             Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsJsonAsync(Queue, input)).StatusCode);
             var item = (await staff.GetFromJsonAsync<ApprovalItem[]>(Queue))!.First();
             Assert.Equal(expected, item.CanApprove);
-            var response = await staff.PostAsync($"{Queue}/{item.Id}/approve", null);
+            var response = await staff.PostAsJsonAsync($"{Queue}/{item.Id}/approve", new { item.Revision });
             Assert.Equal(expected ? HttpStatusCode.NoContent : HttpStatusCode.Conflict, response.StatusCode);
         }
     }
