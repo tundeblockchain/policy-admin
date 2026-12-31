@@ -73,11 +73,20 @@ export function Relationships({ client, reference, editable }: Props) {
                   </Typography>
                   {editable && (
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                      <Button variant="outlined" onClick={() => open({ current: row, ending: false })}>
+                      <Button
+                        aria-label={'Amend relationship with ' + row.displayName}
+                        variant="outlined"
+                        onClick={() => open({ current: row, ending: false })}
+                      >
                         Amend relationship
                       </Button>
                       {!row.effectiveUntilExclusive && (
-                        <Button onClick={() => open({ current: row, ending: true })}>End relationship</Button>
+                        <Button
+                          aria-label={'End relationship with ' + row.displayName}
+                          onClick={() => open({ current: row, ending: true })}
+                        >
+                          End relationship
+                        </Button>
                       )}
                     </Stack>
                   )}

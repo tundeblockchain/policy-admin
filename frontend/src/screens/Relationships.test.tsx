@@ -72,7 +72,7 @@ it('excludes the current customer from search and refreshes after saving a relat
 })
 it('requires a later exclusive end date and keeps ended links visible', async () => {
   const { client, user } = setup([link])
-  await user.click(await button('End relationship'))
+  await user.click(await button('End relationship with Jamie Shaw'))
   const end = screen.getByLabelText(/End date/)
   expect(end).toBeRequired()
   await user.type(end, link.effectiveFrom)
@@ -85,7 +85,7 @@ it('requires a later exclusive end date and keeps ended links visible', async ()
   client.fetchPersonalRelationships.mockResolvedValueOnce([{ ...link, effectiveUntilExclusive }])
   await user.click(await button('Save relationship'))
   expect(await screen.findByText(/Ends 1 July 2025/)).toBeVisible()
-  expect(screen.queryByRole('button', { name: 'End relationship' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'End relationship with Jamie Shaw' })).toBeNull()
   expect(client.savePersonalRelationship).toHaveBeenCalledWith(
     reference,
     expect.objectContaining({ effectiveUntilExclusive }),
@@ -95,7 +95,7 @@ it('requires a later exclusive end date and keeps ended links visible', async ()
 it('preserves a stale edit until reload and blocks replay', async () => {
   const { client, user } = setup([link])
   client.savePersonalRelationship.mockRejectedValueOnce(new CustomerError(409))
-  await user.click(await button('Amend relationship'))
+  await user.click(await button('Amend relationship with Jamie Shaw'))
   const type = screen.getByLabelText(/Relationship type/)
   await user.selectOptions(type, 'Partner')
   await user.click(await button('Save relationship'))

@@ -42,11 +42,11 @@ export async function personalLinks(page, step) {
   step('amend the reciprocal child link from the other customer')
   await tab(page).click()
   await expect(page.getByText('Child', { exact: true })).toBeVisible()
-  await button(page, 'Amend relationship').click()
+  await button(page, 'Amend relationship with Pat Exampleton').click()
   await dialog(page).getByLabel(/Effective from/).fill('2025-02-01')
   await save(page, 'PUT')
   await expect(page.getByText(/From 1 February 2025/)).toBeVisible()
-  await button(page, 'End relationship').click()
+  await button(page, 'End relationship with Pat Exampleton').click()
   await dialog(page).getByLabel(/End date/).fill('2026-01-01')
   await save(page, 'PUT')
 
