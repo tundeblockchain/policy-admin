@@ -5,6 +5,7 @@ import { signIn, signOut } from './journeys.mjs'
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const tab = (page) => page.getByRole('tab', { name: 'Relationships', exact: true })
 const link = (page, name) => page.getByRole('link', { name })
+const phoneViewport = { width: 360, height: 800 }
 const dialog = (page) => page.getByRole('dialog')
 
 async function save(page, method) {
@@ -28,13 +29,19 @@ export async function personalLinks(page, step) {
 
   step('search for a parent and add a dated link')
   await tab(page).click()
+  const desktop = page.viewportSize()
+  await page.setViewportSize(phoneViewport)
   await button(page, 'Add relationship').click()
   await dialog(page).getByLabel(/Find a customer/).fill(parentReference)
   await button(dialog(page), 'Search').click()
   await button(dialog(page), 'Select Alex Exampleton · ' + parentReference).click()
   await dialog(page).getByLabel(/Relationship type/).selectOption('Parent')
   await dialog(page).getByLabel(/Effective from/).fill('2025-01-01')
+  await expect(dialog(page)).toBeInViewport()
+  const fits = await dialog(page).evaluate((element) => element.scrollWidth <= element.clientWidth)
+  expect(fits).toBe(true)
   await save(page, 'POST')
+  await page.setViewportSize(desktop)
   await expect(page.getByText('Parent', { exact: true })).toBeVisible()
   await link(page, /Alex Exampleton/).click()
   await expect(page).toHaveURL(parent)
