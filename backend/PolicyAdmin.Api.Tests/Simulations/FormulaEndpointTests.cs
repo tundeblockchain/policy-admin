@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Hosting;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,7 +55,8 @@ public sealed class FormulaEndpointTests
                 It.IsAny<Func<AccessSnapshot, string?>>(), It.IsAny<CancellationToken>()))
             .Returns((FormulaVersion row, Func<AccessSnapshot, string?> verify, CancellationToken _) =>
                 Task.FromResult(verify(live) is { } actor ? row with { ChangedBy = actor } : null));
-        using var app = host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        using var app = host.WithWebHostBuilder(builder => builder.UseSetting("Simulations:MaxScenarios", "1")
+            .ConfigureTestServices(services =>
         {
             services.AddSingleton(repository.Object);
             services.AddSingleton(products.Object);
@@ -64,6 +66,7 @@ public sealed class FormulaEndpointTests
         client.DefaultRequestHeaders.Authorization = ProfileHost.Token(Maker);
         var defaults = await client.GetFromJsonAsync<FormulaRequest>($"{Path}/defaults?productVersionId={ProductId}");
         Assert.Equal("AwayFromZero", defaults!.Rounding);
+        Assert.Equal(1, defaults.MaxScenarios);
         var invalid = defaults with { Benefits = [defaults.Benefits.First(), defaults.Benefits.First()] };
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Path, invalid)).StatusCode);
         using var saved = await client.PostAsJsonAsync(Path, defaults);
@@ -84,6 +87,8 @@ public sealed class FormulaEndpointTests
             formula.FormulaVersionId, RateId, [scenario]);
         var duplicate = request with { Scenarios = [scenario with { Covers = [.. scenario.Covers, .. scenario.Covers] }] };
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(simulate, duplicate)).StatusCode);
+        var oversized = request with { Scenarios = [scenario, scenario] };
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(simulate, oversized)).StatusCode);
         using var response = await client.PostAsJsonAsync(simulate, request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.True(response.Headers.CacheControl!.NoStore);

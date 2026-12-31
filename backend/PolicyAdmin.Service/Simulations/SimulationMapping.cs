@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using PolicyAdmin.Repository.Models;
 using PolicyAdmin.Service.Products;
 using PolicyAdmin.Service.Rates;
@@ -27,6 +28,14 @@ internal static class SimulationMapping
             ? formula : null;
     }
 
+    // PostgreSQL orders UUIDs by network bytes. Keep the random suffix unique across batches.
+    private static Guid CreateScenarioId(int ordinal)
+    {
+        var bytes = Guid.NewGuid().ToByteArray(bigEndian: true);
+        BinaryPrimitives.WriteInt32BigEndian(bytes, ordinal);
+        return new Guid(bytes, bigEndian: true);
+    }
+
     internal static PremiumScenario[]? ReadScenarios(ScenarioRequest[] inputs)
     {
         if (inputs is not { Length: > 0 })
@@ -50,7 +59,7 @@ internal static class SimulationMapping
             }
 
             RateLife? second = input.SecondAge is int age ? new(age, input.SecondSmoker!.Value) : null;
-            var scenario = new PremiumScenario(Guid.NewGuid(), input.ProposedStartDate,
+            var scenario = new PremiumScenario(CreateScenarioId(scenarios.Count), input.ProposedStartDate,
                 new(input.FirstAge, input.FirstSmoker), second, input.TermYears, frequency, benefits);
             if (!SimulationValidation.IsValidScenario(scenario))
                 return null;

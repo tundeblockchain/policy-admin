@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace PolicyAdmin.Repository.Models;
 
 public sealed record FormulaTerm(string BenefitCode, decimal RateMultiplier, decimal MedicalLoadingPercent,
@@ -36,7 +38,9 @@ public sealed record PremiumRow(Guid ScenarioId, bool IsProposed, string? Failur
     private PremiumRow() : this(default, default, default, default, default, default, default) { }
 }
 
-public sealed record BreakdownRow(Guid ScenarioId, bool IsProposed, string BenefitCode, decimal AnnualRate, decimal BaseGbp,
+public sealed record BreakdownRow(Guid ScenarioId, bool IsProposed, string BenefitCode,
+    [property: JsonNumberHandling(JsonNumberHandling.WriteAsString | JsonNumberHandling.AllowReadingFromString)]
+    decimal AnnualRate, decimal BaseGbp,
     decimal MedicalLoadingGbp, decimal OccupationalLoadingGbp, decimal FeeGbp,
     decimal MinimumAdjustmentGbp, decimal TotalGbp)
 {

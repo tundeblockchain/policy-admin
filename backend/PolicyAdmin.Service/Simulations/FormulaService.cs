@@ -1,4 +1,5 @@
 using System.Data;
+using Microsoft.Extensions.Configuration;
 using System.Data.Common;
 using PolicyAdmin.Repository.Interfaces;
 using PolicyAdmin.Repository.Models;
@@ -10,8 +11,21 @@ using PolicyAdmin.Service.Rates;
 namespace PolicyAdmin.Service.Simulations;
 
 internal sealed class FormulaService(IFormulaRepository repository, IProductVersionRepository products,
-    IRateRepository rates, IPremiumSimulationService simulator) : IFormulaService
+    IRateRepository rates, IPremiumSimulationService simulator, IConfiguration configuration) : IFormulaService
 {
+    private const int DefaultScenarioLimit = 1_000;
+    private readonly int maxScenarios = ReadScenarioLimit(configuration);
+
+    private static int ReadScenarioLimit(IConfiguration configuration)
+    {
+        if (configuration["Simulations:MaxScenarios"] is not { } configured)
+            return DefaultScenarioLimit;
+        if (int.TryParse(configured, out var limit) && limit > 0)
+            return limit;
+
+        throw new InvalidOperationException("Simulations:MaxScenarios must be a positive integer.");
+    }
+
     private static string? Authorize(AccessSnapshot state, AccessActor actor) =>
         AccessPolicy.AuthorizedActor(state, actor.Subject, AccessPolicy.RatesManage)?.Username;
 
@@ -64,7 +78,7 @@ internal sealed class FormulaService(IFormulaRepository repository, IProductVers
         var terms = defaults.Select(t => new FormulaTerm(t.BenefitCode.ToString(), t.RateMultiplier,
             t.MedicalLoadingPercent, t.OccupationalLoadingPercent, t.AnnualFeeGbp, t.MinimumAnnualGbp)).ToArray();
         return new(AccessOutcome.Allowed, new(productId, formula.AnnualFeeGbp, formula.MinimumAnnualGbp,
-            formula.Rounding.ToString(), terms));
+            formula.Rounding.ToString(), terms, maxScenarios));
     });
 
     public Task<AccessResult<FormulaVersion>> CreateFormulaAsync(AccessActor actor, FormulaRequest input,
@@ -88,6 +102,9 @@ internal sealed class FormulaService(IFormulaRepository repository, IProductVers
     public Task<AccessResult<SimulationDetail>> SimulatePremiumsAsync(AccessActor actor, SimulationRequest input,
         CancellationToken token) => ExecuteAsync<SimulationDetail>(actor, input.ProductVersionId, async () =>
     {
+        if (input.Scenarios is null || input.Scenarios.Length > maxScenarios)
+            return new(AccessOutcome.Invalid);
+
         var scenarios = SimulationMapping.ReadScenarios(input.Scenarios);
         if (scenarios is null)
             return new(AccessOutcome.Invalid);

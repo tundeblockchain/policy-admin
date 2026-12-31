@@ -5,7 +5,7 @@ namespace PolicyAdmin.Service.Simulations;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FormulaRequest(Guid ProductVersionId, decimal PolicyFeeGbp, decimal MinimumAnnualGbp,
-    string Rounding, FormulaTerm[] Benefits);
+    string Rounding, FormulaTerm[] Benefits, int? MaxScenarios = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SimulationRequest(Guid ProductVersionId, Guid CurrentFormulaVersionId, Guid CurrentRateVersionId,

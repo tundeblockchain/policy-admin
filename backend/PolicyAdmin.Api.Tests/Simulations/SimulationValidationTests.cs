@@ -1,3 +1,5 @@
+using System.Text.Json;
+using PolicyAdmin.Repository.Models;
 using PolicyAdmin.Service.Products;
 using PolicyAdmin.Service.Simulations;
 using Xunit;
@@ -8,6 +10,38 @@ namespace PolicyAdmin.Api.Tests.Simulations;
 public sealed class SimulationValidationTests
 {
     private readonly PremiumSimulationService service = new();
+
+    [Fact]
+    public void BlocksPositiveBaseUnderflowBeforeApplyingLoadings()
+    {
+        var basis = Basis(1e-27m) with
+        {
+            Formula = new(Product, Guid.NewGuid(), [new(BenefitCode.Life, 0.04m, 7e28m)])
+        };
+        var scenario = SingleLife with { Benefits = [Life with { CoverGbp = 1000m }] };
+        var row = Assert.Single(service.ComparePremiums(Batch(basis, scenario)).Comparisons);
+        Assert.Equal(SimulationFailure.AmountOutOfRange, row.Proposed.Failure);
+        Assert.Null(row.Proposed.Premium);
+    }
+
+    [Fact]
+    public void PreservesExactAnnualRateInJson()
+    {
+        var row = new BreakdownRow(Guid.NewGuid(), true, "Life", 0.1234567890123456789012345678m, 1, 0, 0, 0, 0, 1);
+        var json = JsonSerializer.SerializeToElement(row, JsonSerializerOptions.Web);
+        Assert.Equal("0.1234567890123456789012345678", json.GetProperty("annualRate").GetString());
+        Assert.Equal(row, json.Deserialize<BreakdownRow>(JsonSerializerOptions.Web));
+    }
+
+    [Fact]
+    public void ScenarioIdsFollowInputOrderAcrossByteBoundaries()
+    {
+        var input = new ScenarioRequest(new DateOnly(2030, 1, 1), 30, false, null, null, 10,
+            "Annual", [new("Life", "A", 10000)]);
+        var rows = SimulationMapping.ReadScenarios(Enumerable.Repeat(input, 257).ToArray())!;
+        Assert.Equal(rows, rows.OrderBy(r => r.ScenarioId).ToArray());
+        Assert.Equal(rows.Length, rows.Select(r => r.ScenarioId).Distinct().Count());
+    }
 
     [Fact]
     public void MissingCriticalIllnessRateBlocksWholePremiumForThatScenario()

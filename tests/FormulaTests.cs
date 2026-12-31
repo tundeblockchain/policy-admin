@@ -58,6 +58,8 @@ public sealed class FormulaTests
         using var comparison = await admin.PostAsJsonAsync(Simulations, request);
         Assert.Equal(HttpStatusCode.Created, comparison.StatusCode);
         var detail = (await comparison.Content.ReadFromJsonAsync<SimulationDetail>())!;
+        Assert.Null(detail.Scenarios[0].SecondAge);
+        Assert.Equal(36, detail.Scenarios[1].SecondAge);
         var singleId = detail.Scenarios.Single(s => s.SecondAge == null).ScenarioId;
         var result = detail.Results.Single(r => r.ScenarioId == singleId && !r.IsProposed);
         Assert.Equal(350m, result.AnnualGbp);

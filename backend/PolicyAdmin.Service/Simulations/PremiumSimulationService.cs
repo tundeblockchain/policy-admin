@@ -81,6 +81,10 @@ internal sealed class PremiumSimulationService : IPremiumSimulationService
     private static BenefitBreakdown CalculateBenefit(BenefitFormula terms, decimal coverGbp, decimal rate)
     {
         var premium = coverGbp / RateUnitGbp * rate * terms.RateMultiplier;
+        // A positive rate can underflow before later loading factors would make the charge material.
+        if (rate > 0 && premium == 0)
+            throw new OverflowException("Base premium is below decimal precision.");
+
         var medical = premium * terms.MedicalLoadingPercent / PercentPerUnit;
         var occupational = premium * terms.OccupationalLoadingPercent / PercentPerUnit;
         var subtotal = premium + medical + occupational + terms.AnnualFeeGbp;
