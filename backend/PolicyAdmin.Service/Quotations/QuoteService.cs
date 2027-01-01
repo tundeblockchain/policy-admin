@@ -9,8 +9,12 @@ using PolicyAdmin.Service.Simulations;
 
 namespace PolicyAdmin.Service.Quotations;
 
-internal sealed class QuoteService(IQuoteRepository repository, ILevelTermService products) : IQuoteService
+internal sealed partial class QuoteService(IQuoteRepository repository, ILevelTermService products,
+    QuoteSettings? settings = null, TimeProvider? clock = null) : IQuoteService
 {
+    private readonly TimeProvider time = clock ?? TimeProvider.System;
+    private readonly int validityDays = settings?.ValidityDays ?? QuoteValidity.DefaultValidityDays;
+
     public async Task<QuoteResult> CalculateQuoteAsync(AccessActor actor, QuoteRequest request, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -51,7 +55,7 @@ internal sealed class QuoteService(IQuoteRepository repository, ILevelTermServic
     }
 
     private async Task<QuoteResult> CalculateLockedAsync(AccessActor actor, QuoteRequest request,
-        PublicationState state, IQuoteTransaction tx, CancellationToken token)
+        PublicationState state, IQuoteTransaction tx, CancellationToken token, QuoteOrigin? origin = null)
     {
         var access = QuoteAccess.Resolve(state.Access, actor, request.Kind == "Full");
         if (access is null)
@@ -59,6 +63,12 @@ internal sealed class QuoteService(IQuoteRepository repository, ILevelTermServic
 
         var lives = await ResolveLivesAsync(request, access.Scope, tx);
         if (lives is null)
+            return new(AccessOutcome.Missing);
+
+        // Staff and brokerage-wide viewers cannot add lives outside the original broker assignment.
+        if (origin?.Parent is { BrokerageId: { } brokerage } parent && request.Kind == "Full" &&
+            access.Scope != new CustomerFilter(brokerage, parent.AssignedSubject) &&
+            await ResolveLivesAsync(request, new(brokerage, parent.AssignedSubject), tx) is null)
             return new(AccessOutcome.Missing);
 
         var start = request.ProposedStartDate;
@@ -85,7 +95,7 @@ internal sealed class QuoteService(IQuoteRepository repository, ILevelTermServic
 
         token.ThrowIfCancellationRequested();
         var saved = await QuoteSnapshot.SaveAsync(actor, access, tx, request, lives, scenario, configuration,
-            outcome.Premium);
+            outcome.Premium, origin ?? new(QuoteValidity.CalculateExpiry(time.GetUtcNow(), validityDays)));
         return new(AccessOutcome.Allowed, saved);
     }
 

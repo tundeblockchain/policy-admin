@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using PolicyAdmin.Api.Controllers;
 using PolicyAdmin.Repository.Models;
 using PolicyAdmin.Service;
+using PolicyAdmin.Service.Quotations;
 using PolicyAdmin.Service.Interfaces;
 using PolicyAdmin.Service.Policies;
 
@@ -24,6 +25,9 @@ public static class ProfileAccess
                 options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter<AddressSource>());
             });
         builder.Services.AddPolicyAdminServices();
+        var quotes = builder.Configuration.GetSection("Quotes").Get<QuoteSettings>() ?? new();
+        quotes.Validate(TimeProvider.System.GetUtcNow());
+        builder.Services.AddSingleton(quotes);
         var matching = builder.Configuration.GetSection("CustomerMatching").Get<CustomerMatching>() ?? new();
         matching.Validate();
         builder.Services.AddSingleton(matching);
