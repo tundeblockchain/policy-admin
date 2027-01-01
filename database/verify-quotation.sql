@@ -16,6 +16,10 @@ DECLARE
     snapshot pas.quote_input;
     covers pas.simulation_cover[];
     benefits pas.simulation_benefit[];
+    history pas.stored_quote_result[];
+    child_id uuid := gen_random_uuid();
+    expiry timestamptz := now() + interval '7 days';
+    app_number bigint;
 BEGIN
     BEGIN
         PERFORM 1 FROM pas."Quotation";
@@ -52,6 +56,40 @@ BEGIN
         RAISE EXCEPTION 'Unmatched covers accepted';
     EXCEPTION WHEN check_violation THEN NULL; END;
     CALL pas."Quotation_u"(snapshot, covers, benefits);
+    -- History checks also exercise legacy quotes without metadata.
+    CALL pas."Quotation_f"(NULL, 'test-subject', history);
+    ASSERT (history[1])."ExpiresAt" IS NULL;
+    ASSERT ((history[1])."Quote")."Reference" = snapshot."Reference";
+    ASSERT cardinality((history[1])."Actions") = 0;
+    ASSERT ((history[1])."Benefits"[1])."AnnualRate" = 0.92;
+    CALL pas."Quotation_f"('other-broker', NULL, history);
+    ASSERT cardinality(history) = 0;
+    CALL pas."Quotation_f"(NULL, 'other-subject', history);
+    ASSERT cardinality(history) = 0;
+
+    CALL pas."QuoteRevision_u"(id, NULL, 'Root', expiry, actor);
+    snapshot."QuoteId" := child_id;
+    snapshot."Reference" := 'QUO-TEST-' || number_two;
+    covers := ARRAY[ROW(child_id,'Life','A',250000)]::pas.simulation_cover[];
+    benefits := ARRAY[ROW(child_id,false,'Life',0.92,230,0,0,0,0,230)]::pas.simulation_benefit[];
+    CALL pas."Quotation_u"(snapshot, covers, benefits);
+    CALL pas."QuoteRevision_u"(child_id, id, 'Revision', expiry, actor);
+    CALL pas."ApplicationNumber_f"(app_number);
+    CALL pas."QuoteAction_u"(child_id, 'Accepted', NULL, actor);
+    CALL pas."QuoteAction_u"(child_id, 'Converted', 'APP-' || app_number, actor);
+    BEGIN
+        CALL pas."QuoteAction_u"(child_id, 'Another', 'APP-OTHER', actor);
+        RAISE EXCEPTION 'Duplicate application handoff accepted';
+    EXCEPTION WHEN unique_violation THEN NULL; END;
+    BEGIN
+        CALL pas."QuoteAction_u"(id, 'Converted', 'APP-' || app_number, actor);
+        RAISE EXCEPTION 'Reused application reference accepted';
+    EXCEPTION WHEN unique_violation THEN NULL; END;
+    CALL pas."Quotation_f"(NULL, 'test-subject', history);
+    ASSERT (history[1])."ParentId" = id AND (history[1])."ExpiresAt" = expiry;
+    ASSERT ((history[1])."Actions"[1])."Action" = 'Accepted';
+    ASSERT ((history[1])."Actions"[2])."ApplicationReference" = 'APP-' || app_number;
+    ASSERT cardinality((history[1])."Actions") = 2 AND cardinality((history[2])."Actions") = 0;
 END $$;
 RESET ROLE;
 DO $$ BEGIN

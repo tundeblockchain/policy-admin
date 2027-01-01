@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+  <changeSet id="PAS-23-25-quote-history" author="pas" dbms="postgresql">
+    <sqlFile path="Schema/QuoteHistory.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/Quotation_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/ApplicationNumber_f.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/QuoteRevision_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <sqlFile path="StoredProcedures/QuoteAction_u.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    <rollback>
+      <sqlFile path="Schema/drop-QuoteHistory.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </rollback>
+  </changeSet>
+</databaseChangeLog>

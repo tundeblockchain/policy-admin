@@ -7,6 +7,7 @@ DO $$ BEGIN
     WHERE p.pronamespace='pas'::regnamespace AND p.prokind='p'
       AND t NOT IN ('uuid'::regtype,'numeric'::regtype,'text'::regtype,'text[]'::regtype,'bigint'::regtype,'boolean'::regtype,'date'::regtype,'refcursor'::regtype,
           'pas.quote_input'::regtype, 'pas.cover_band_result[]'::regtype,
+          'pas.stored_quote_result[]'::regtype, 'timestamptz'::regtype,
           'pas.product_version_result'::regtype, 'pas.product_version_result[]'::regtype,
           'pas.publication_result[]'::regtype, 'pas.publication_rate_result[]'::regtype, 'integer'::regtype,
           'pas.questionnaire_field[]'::regtype, 'pas.questionnaire_version_result[]'::regtype,

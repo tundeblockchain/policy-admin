@@ -21,7 +21,7 @@ Get-Content -Raw database/verify-schema.sql | docker compose exec -T postgres ps
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect twenty-two applied changesets through PAS-22 on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect twenty-three applied changesets through PAS-23/25 on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
 
 ## Migration paths
 
@@ -146,4 +146,4 @@ The service must verify permissions before exposing any history. Use verified us
 
 Run the [schema](verify-schema.sql) and [simulation](verify-simulation.sql) checks on a disposable database through DatabaseTests. Roll back only an empty migration. After the first saved formula, retain the tables and use a forward repair or restore a tested backup.
 
-See [formula approval and quotation storage](../docs/architecture/quotation-storage.md) for the PAS-64 and PAS-22 migrations and verification steps.
+See [formula approval and quotation storage](../docs/architecture/quotation-storage.md) for PAS-64 and PAS-22, and [quote history](quote-history.md) for PAS-23 and PAS-25.

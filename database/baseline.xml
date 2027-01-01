@@ -141,4 +141,5 @@
   <include file="questionnaire-publication.xml" relativeToChangelogFile="true"/>
   <include file="formula-publication.xml" relativeToChangelogFile="true"/>
   <include file="quotation.xml" relativeToChangelogFile="true"/>
+  <include file="quote-history.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
