@@ -140,4 +140,5 @@
   <include file="simulation.xml" relativeToChangelogFile="true"/>
   <include file="questionnaire-publication.xml" relativeToChangelogFile="true"/>
   <include file="formula-publication.xml" relativeToChangelogFile="true"/>
+  <include file="quotation.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
