@@ -120,6 +120,8 @@ public sealed class QuestionnaireService : IQuestionnaireService
         if (matched.Length == 0 || matched.Any(rule => rule.Outcome == SimulationOutcome.Refer))
             return SimulationOutcome.Refer;
 
-        return SimulationOutcome.Accept;
+        // Conflicting recommendations require human review. Keep every match in the snapshot.
+        var first = matched[0].Outcome;
+        return matched.All(rule => rule.Outcome == first) ? first : SimulationOutcome.Refer;
     }
 }

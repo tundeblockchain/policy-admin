@@ -79,6 +79,9 @@ public static class RepositoryRegistration
         builder.MapComposite<RuleRow>("pas.underwriting_rule", names);
         builder.MapComposite<RuleVersionRow>("pas.rule_version_result", names);
         builder.MapComposite<SimulationAnswerRow>("pas.simulation_answer", names);
+        builder.MapComposite<ApplicationRevisionRow>("pas.application_revision", names);
+        builder.MapComposite<ApplicationLifeRow>("pas.application_life", names);
+        builder.MapComposite<ApplicationMatchRow>("pas.application_match", names);
         builder.MapComposite<SimulationRow>("pas.rule_simulation_result", names);
         builder.MapComposite<FormulaPublicationRow>("pas.formula_publication_result", names);
         builder.MapComposite<PublicationRow>("pas.publication_result", names);

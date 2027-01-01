@@ -8,7 +8,8 @@ internal sealed record VisibleQuote(StoredQuote Saved, QuoteRevision Revision, b
 internal static class QuoteRegister
 {
     internal static async Task<VisibleQuote[]> FetchVisibleAsync(AccessActor actor, QuoteAccess access,
-        PublicationState state, IQuoteTransaction tx, TimeProvider time, string? customerReference = null)
+        PublicationState state, IQuoteTransaction tx, TimeProvider time, string? customerReference = null,
+        string? applicationReference = null)
     {
         var full = QuoteAccess.Resolve(state.Access, actor, true);
         var scope = access.QuoteScope;
@@ -16,10 +17,13 @@ internal static class QuoteRegister
             (scope.BrokerageId is null || q.Quote.BrokerageId == scope.BrokerageId) &&
             (scope.AssignedSubject is null || q.Quote.AssignedSubject == scope.AssignedSubject)).ToArray();
 
-        // Customer 360 needs both lives checked, but never load customers from unrelated cases.
+        // Check both lives but avoid locking unrelated customers when opening one application or Customer 360.
         var matching = customerReference is null ? saved : saved.Where(s =>
             s.Quote.FirstCustomerReference == customerReference || s.Quote.SecondCustomerReference == customerReference)
             .ToArray();
+        if (applicationReference is not null)
+            matching = matching.Where(s => s.Actions.Any(a => a.ApplicationReference == applicationReference &&
+                a.ReadAction() == QuoteStatus.Converted)).ToArray();
         var customers = new Dictionary<string, DateOnly>(StringComparer.Ordinal);
         if (full?.Scope is { } customerScope)
         {

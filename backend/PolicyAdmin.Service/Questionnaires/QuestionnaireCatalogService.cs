@@ -95,7 +95,7 @@ internal sealed class QuestionnaireCatalogService(IQuestionnaireRepository repos
         catalog.Questionnaires.SingleOrDefault(q => q.QuestionnaireVersionId == id) is { } row
             ? MapFields(row.ProductVersionId, id, row.Fields) : null;
 
-    private static QuestionnaireVersion? MapFields(Guid product, Guid id, QuestionFieldRow[] fields)
+    internal static QuestionnaireVersion? MapFields(Guid product, Guid id, QuestionFieldRow[] fields)
     {
         if (fields == null || fields.Any(f => f == null || !ValidName<QuestionKind>(f.Kind)))
             return null;
@@ -105,7 +105,7 @@ internal sealed class QuestionnaireCatalogService(IQuestionnaireRepository repos
             f.VisibleWhenValue)).ToArray());
     }
 
-    private static RuleVersion? MapRules(Guid questionnaire, Guid id, RuleRow[] rules)
+    internal static RuleVersion? MapRules(Guid questionnaire, Guid id, RuleRow[] rules)
     {
         if (rules == null || rules.Any(r => r == null || !ValidName<RuleOperator>(r.Operator) ||
             !ValidName<SimulationOutcome>(r.Outcome)))
