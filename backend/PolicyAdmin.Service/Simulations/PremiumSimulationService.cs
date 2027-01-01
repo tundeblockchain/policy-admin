@@ -31,6 +31,10 @@ internal sealed class PremiumSimulationService : IPremiumSimulationService
         return new(batch.BatchId, batch.ProductVersionId, null, results);
     }
 
+    // Live quotations and comparison scenarios must apply exactly the same fee and rounding rules.
+    internal static SimulationOutcome CalculatePremium(PremiumScenario scenario, SimulationBasis basis) =>
+        EvaluateScenario(scenario, basis, SimulationValidation.IsValidScenario(scenario));
+
     private static SimulationOutcome EvaluateScenario(PremiumScenario scenario, SimulationBasis basis, bool valid)
     {
         var formula = basis.Formula;

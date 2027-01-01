@@ -16,6 +16,7 @@ public static class RepositoryRegistration
         // Resolve inside the service's failure boundary. DI retains ownership of the pool.
         services.AddSingleton(provider => new Lazy<NpgsqlDataSource>(provider.GetRequiredService<NpgsqlDataSource>));
         services.AddScoped<IProductVersionRepository, ProductVersionRepository>();
+        services.AddScoped<IQuoteRepository, QuoteRepository>();
         services.AddScoped<IQuestionnaireRepository, QuestionnaireRepository>();
         services.AddScoped<IQuestionnairePublicationRepository, QuestionnairePublicationRepository>();
         services.AddScoped<IFormulaRepository, FormulaRepository>();
@@ -69,6 +70,8 @@ public static class RepositoryRegistration
         builder.MapComposite<SimulationKey>("pas.simulation_rate_key", names);
         builder.MapComposite<SimulationRate>("pas.simulation_rate_result", names);
         builder.MapComposite<ProductVersion>("pas.product_version_result", names);
+        builder.MapComposite<CoverBandRow>("pas.cover_band_result", names);
+        builder.MapComposite<QuoteRow>("pas.quote_input", names);
         builder.MapComposite<QuestionFieldRow>("pas.questionnaire_field", names);
         builder.MapComposite<QuestionnaireRow>("pas.questionnaire_version_result", names);
         builder.MapComposite<RuleRow>("pas.underwriting_rule", names);

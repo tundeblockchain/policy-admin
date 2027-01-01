@@ -26,6 +26,8 @@ public sealed record ProductDraft(
     bool AllowZeroRates,
     string[] CoverBands)
 {
+    public decimal[] BandUpperLimitsGbp { get; init; } = [];
+
     private const int DefaultRatePrecision = 8;
     // System.Decimal stores at most 28 fractional decimal places.
     private const int DecimalScaleLimit = 28;
@@ -45,7 +47,8 @@ public sealed record ProductDraft(
             EffectiveFrom == DateOnly.MaxValue || EffectiveTo == DateOnly.MaxValue ||
             RatePrecision is < 0 or > DecimalScaleLimit || CoverBands is not { Length: > 0 } ||
             CoverBands.Any(code => string.IsNullOrWhiteSpace(code) || code != code.Trim() || code.Contains('\0')) ||
-            CoverBands.Distinct(StringComparer.Ordinal).Count() != CoverBands.Length)
+            CoverBands.Distinct(StringComparer.Ordinal).Count() != CoverBands.Length ||
+            !CoverBandSelection.ValidLimits(CoverBands, BandUpperLimitsGbp))
             return false;
 
         var config = new LevelTermConfiguration(MinimumEntryAge, MaximumEntryAge, MaximumExpiryAge,
@@ -58,5 +61,8 @@ public sealed record ProductDraft(
         new(Guid.NewGuid(), EffectiveFrom!.Value, EffectiveTo, "Draft", MinimumEntryAge, MaximumEntryAge,
             MaximumExpiryAge, MinimumTermYears, MaximumTermYears, MinimumCoverGbp, MaximumCoverGbp, AllowSingle,
             AllowJointFirstDeath, AllowAccelerated, AllowAdditional, MinimumCriticalIllnessGbp, MaximumCriticalIllnessGbp,
-            RatePrecision, AllowZeroRates, CoverBands, username, DateTime.UnixEpoch);
+            RatePrecision, AllowZeroRates, CoverBands, username, DateTime.UnixEpoch)
+        {
+            BandUpperLimitsGbp = BandUpperLimitsGbp
+        };
 }

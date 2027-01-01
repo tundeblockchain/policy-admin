@@ -5,6 +5,7 @@ namespace PolicyAdmin.Service.Policies;
 internal static class AccessPolicy
 {
     internal const string ProductsManage = "products.manage", RatesManage = "rates.manage";
+    internal const string QuotesCalculate = "quotes.calculate", QuotesBreakdown = "quotes.breakdown";
     internal const string UsersFetch = "users.fetch", UsersEdit = "users.edit";
     internal const string RolesFetch = "roles.fetch", RolesEdit = "roles.edit";
     internal const string Administrator = "System Administrator";
@@ -14,13 +15,14 @@ internal static class AccessPolicy
         "dashboard.view", "internal.view", UsersFetch, UsersEdit, "users.approve",
         RolesFetch, RolesEdit, "roles.approve", "customers.fetch", "customers.edit",
         "customers.approve", "brokerage.viewAll", "medical.fetch", "policies.issue",
-        ProductsManage, RatesManage, DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve
+        ProductsManage, RatesManage, QuotesCalculate, QuotesBreakdown,
+        DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve
     ];
 
     private static readonly string[] AdminGrants = [UsersFetch, UsersEdit, RolesFetch, RolesEdit];
     private static readonly string[] SensitiveGrants =
         [.. AdminGrants, ProductsManage, RatesManage, DemoApprovals.Fetch, DemoApprovals.Submit, DemoApprovals.Approve,
-            "customers.fetch", "customers.edit", "customers.approve", "brokerage.viewAll"];
+            "customers.fetch", "customers.edit", "customers.approve", "brokerage.viewAll", QuotesCalculate, QuotesBreakdown];
     private static readonly string[] BrokerRoles = ["Broker", "Broker Administrator", "Broker Read-Only"];
 
     internal static bool IsBroker(string role) =>
@@ -28,7 +30,8 @@ internal static class AccessPolicy
 
     internal static bool IsBrokerGrant(string permission, bool readOnly) =>
         permission is "dashboard.view" or "customers.fetch" or "brokerage.viewAll" or "medical.fetch" ||
-        (!readOnly && permission is "customers.edit" or "customers.approve" or "policies.issue");
+        (!readOnly && permission is "customers.edit" or "customers.approve" or "policies.issue" or
+            QuotesCalculate or QuotesBreakdown);
 
     internal static bool ConsistentScope(string[] roles, string? brokerage) =>
         brokerage is null ? !roles.Any(IsBroker)
