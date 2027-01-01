@@ -1,5 +1,6 @@
 import { ConfigurationFailure, type ConfigurationRequest } from './configurationRequest'
 import { validQuote, type QuoteInput } from './quotes'
+import { quoteHistory } from './quoteHistory'
 
 const messages: Record<string, string> = {
   MissingConfiguration: 'No published product, rate table and formula combination covers this start date.',
@@ -20,6 +21,7 @@ const messages: Record<string, string> = {
 }
 export function quoteClient(request: ConfigurationRequest) {
   return {
+    ...quoteHistory(request, messages),
     async calculate(input: QuoteInput, signal: AbortSignal) {
       try {
         const data = await request('quotes', signal, JSON.stringify(input))
