@@ -15,7 +15,7 @@ import { SavedQuotes } from './SavedQuotes'
 type Props = { client: QuoteClient; customers?: CustomerClient; breakdown: boolean }
 export function Quotations(props: Props) {
   const [params] = useSearchParams()
-  if (params.has('quote') || params.get('view') === 'saved')
+  if (params.has('quote') || params.get('view') !== 'new')
     return <SavedQuotes {...props} reference={params.get('quote')} />
   return <QuoteCalculator {...props} />
 }
@@ -55,8 +55,8 @@ function QuoteCalculator({ client, customers, breakdown }: Props) {
   return (
     <Stack spacing={3} ref={mount} sx={{ mt: 3 }}>
       <Stack direction="row" spacing={1}>
-        <Button component={Link} variant="outlined" to="/quotes?view=saved">
-          Saved quotes
+        <Button component={Link} to="/quotes">
+          Back to saved quotes
         </Button>
         {result && (
           <Button component={Link} to={'/quotes?quote=' + result.quote.reference}>

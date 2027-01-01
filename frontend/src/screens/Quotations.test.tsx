@@ -38,7 +38,7 @@ function setup(permissions: string[], role = 'Broker') {
     .fn()
     .mockResolvedValue([{ reference: 'CUS-000001', givenNames: 'Sam', surname: 'Taylor' }])
   render(
-    <MemoryRouter initialEntries={['/quotes']}>
+    <MemoryRouter initialEntries={['/quotes?view=new']}>
       <App
         session={{
           status: 'ready',

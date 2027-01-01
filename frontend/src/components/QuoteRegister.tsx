@@ -1,8 +1,8 @@
-import { Link } from 'react-router'
-import { Button, Checkbox, Chip, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Button, Paper, Stack, TextField, Typography } from '@mui/material'
+import { QuoteCard } from './QuoteCard'
 import type { Revision } from '../api/quoteHistory'
 import { QuoteStatus, statuses } from '../api/quoteCodes'
-import { customerReferences, expiryTime, pounds } from '../state/savedQuotes'
+import { customerReferences } from '../state/savedQuotes'
 import { gradients } from '../styles/theme'
 import { focusHeading } from '../utils/focusHeading'
 import { FormulaSelect } from './FormulaFields'
@@ -70,50 +70,23 @@ export function QuoteRegister({ rows, filters, update, compare, busy }: Props) {
             {rows.length ? 'No matching quotes.' : 'No saved quotes yet.'}
           </Typography>
         )}
-        {results.map(({ quote, input, revision, status, expiresAt }) => {
-          const ref = quote.reference
+        {results.map((row) => {
+          const ref = row.quote.reference
           const checked = selected.includes(ref)
           return (
-            <Stack
+            <QuoteCard
               key={ref}
-              direction="row"
-              alignItems="center"
-              spacing={1}
-              sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}
-            >
-              <Checkbox
-                checked={checked}
-                disabled={busy || (!checked && selected.length >= maxScenarios)}
-                slotProps={{ input: { 'aria-label': 'Compare ' + ref } }}
-                onChange={() =>
-                  update({
-                    ...filters,
-                    selected: checked ? selected.filter((id) => id !== ref) : [...selected, ref],
-                  })
-                }
-              />
-              <Stack flex={1} minWidth={0} sx={{ overflowWrap: 'anywhere' }}>
-                <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} alignItems="center">
-                  <Button component={Link} disabled={busy} to={'/quotes?quote=' + ref}>
-                    {ref}
-                  </Button>
-                  <Chip
-                    label={QuoteStatus[status]}
-                    color={status === QuoteStatus.Expired ? 'warning' : 'primary'}
-                    variant="outlined"
-                    size="small"
-                  />
-                  <Typography fontWeight={700}>{pounds(quote.annualGbp)} annually</Typography>
-                </Stack>
-                <Typography variant="body2">
-                  {input.kind} · Revision {revision} · {pounds(input.lifeCoverGbp)} life cover ·{' '}
-                  {input.termYears} years
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Expiry · {expiryTime(new Date(expiresAt))} UK time
-                </Typography>
-              </Stack>
-            </Stack>
+              row={row}
+              checked={checked}
+              busy={busy}
+              limitReached={selected.length >= maxScenarios}
+              toggle={() =>
+                update({
+                  ...filters,
+                  selected: checked ? selected.filter((id) => id !== ref) : [...selected, ref],
+                })
+              }
+            />
           )
         })}
       </Stack>
