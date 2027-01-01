@@ -93,6 +93,7 @@ public sealed partial class FormulaTests
         Assert.Equal(detail.Results, history.Results);
         Assert.Equal(detail.Benefits, history.Benefits);
         await VerifyFormulaPublicationAsync(admin, checker, broker, current, proposed);
+        await VerifyExpiryAsync(stack, admin);
     }
 
     private static async Task<Guid> SaveFormulaAsync(HttpClient client, FormulaRequest request)
