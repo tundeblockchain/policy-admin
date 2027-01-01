@@ -7,8 +7,9 @@ export function qualityScope(event, paths) {
     if (path.startsWith('docs/') || ['README.md', 'AGENTS.md', 'tests/README.md'].includes(path)) continue
     if (path.startsWith('frontend/')) layers.add('frontend')
     else if (/^tests\/[^/]+\.mjs$/.test(path) || path === 'tests/BrowserTests.cs') layers.add('browser')
-    else if (path.startsWith('database/') || ['tests/DatabaseTests.cs', 'tests/Database.cs'].includes(path))
+    else if (path.startsWith('database/') || path === 'tests/DatabaseTests.cs')
       layers.add('database')
+    // Database.cs also provisions API logins and grants, exercised by integration tests.
     else if (path.startsWith('backend/') || /^tests\/[^/]+\.cs$/.test(path)) layers.add('backend')
     // Build tooling and unrecognised paths may affect the whole stack.
     else return 'full'

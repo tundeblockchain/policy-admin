@@ -10,10 +10,11 @@ counts both its old and new paths. The job summary records the selected scope.
 | Only docs, root README or AGENTS, or tests README | None |
 | `frontend/` | Frontend checks only |
 | `backend/` or non-browser C# tests | .NET build, unit and integration tests, including database checks |
-| `database/`, Database.cs or DatabaseTests.cs | Database migration, concurrency and restore tests using the .NET harness |
+| `database/` or DatabaseTests.cs | Database migration, concurrency and restore tests using the .NET harness |
 | Playwright scripts in tests or BrowserTests.cs | Browser journeys using the .NET harness, Vite and Chromium. Include frontend checks if frontend code changed |
 | Frontend or browser plus backend or database, shared tooling, unknown paths or empty diff | Full suite |
 
+Changes to the shared Database.cs fixture also run backend integration tests for API grants.
 Documentation can accompany a layer without widening its scope. Pushes to `main`
 always run the full suite. Separate frontend and backend PRs can therefore reveal
 integration failures after merge. Run the full suite locally before merging contract
