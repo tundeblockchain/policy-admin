@@ -26,7 +26,8 @@ export function useDisclosures({ client, summary, lock }: Props) {
     lock(!!next)
     setFailure(undefined)
     notify('')
-    check(false)
+    // Masked lives have no saved validation state. Validate new input before confirming.
+    check(!!next && !data?.canViewAnswers)
   }
   function perform(operation: Operation, input?: DisclosureInput) {
     if (!data) return

@@ -123,6 +123,7 @@ it('previews a conditional question, saves, submits once and resets confirmation
 it('does not display stored answers or assessments without medical access', async () => {
   const { click } = setup(vi.fn<ConfigurationRequest>().mockResolvedValue(submitted), false)
   await click('Replace life 1 disclosures')
+  for (const box of screen.getAllByRole('checkbox')) expect(box).toBeDisabled()
   expect(screen.queryByText(/Manual review required/)).toBeNull()
   expect(screen.getByRole('combobox')).toHaveValue('')
   expect(screen.queryByRole('textbox')).toBeNull()
