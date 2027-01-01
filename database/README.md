@@ -146,4 +146,4 @@ The service must verify permissions before exposing any history. Use verified us
 
 Run the [schema](verify-schema.sql) and [simulation](verify-simulation.sql) checks on a disposable database through DatabaseTests. Roll back only an empty migration. After the first saved formula, retain the tables and use a forward repair or restore a tested backup.
 
-See [formula approval and quotation storage](../docs/architecture/quotation-storage.md) for PAS-64 and PAS-22, and [quote history](quote-history.md) for PAS-23 and PAS-25.
+See [formula approval and quotation storage](../docs/architecture/quotation-storage.md) for PAS-64 and PAS-22, [quote history](quote-history.md) for PAS-23 and PAS-25 and [application drafts](application-draft.md) for PAS-29.

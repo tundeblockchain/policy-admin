@@ -25,6 +25,12 @@ DECLARE
     child_id uuid := gen_random_uuid();
     expiry timestamptz := now() + interval '7 days';
     app_number bigint;
+    form_id uuid := gen_random_uuid();
+    app_ref text;
+    pinned uuid;
+    expires timestamptz;
+    creator text;
+    created timestamptz;
 BEGIN
     BEGIN
         PERFORM 1 FROM pas."Quotation";
@@ -104,9 +110,32 @@ BEGIN
     ASSERT ((history[1])."Actions"[1])."Action" = accepted_code;
     ASSERT ((history[1])."Actions"[2])."ApplicationReference" = 'APP-' || app_number;
     ASSERT cardinality((history[1])."Actions") = 2 AND cardinality((history[2])."Actions") = 0;
+
+    BEGIN
+        PERFORM 1 FROM pas."ApplicationDraft";
+        RAISE EXCEPTION 'Unexpected direct draft access';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    CALL pas."QuestionnaireVersion_u"(product, form_id, '{}', actor);
+    CALL pas."ApplicationDraft_f"(child_id, app_ref, pinned, expires, creator, created);
+    ASSERT app_ref IS NULL;
+    BEGIN
+        CALL pas."ApplicationDraft_u"(id, 'APP-' || app_number, form_id, expiry, actor);
+        RAISE EXCEPTION 'Wrong quote linked';
+    EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+    CALL pas."ApplicationDraft_u"(child_id, 'APP-' || app_number, form_id, expiry, actor);
+    BEGIN
+        CALL pas."ApplicationDraft_u"(child_id, 'APP-' || app_number, form_id, now(), actor);
+        RAISE EXCEPTION 'Duplicate draft created';
+    EXCEPTION WHEN unique_violation THEN NULL; END;
+    CALL pas."ApplicationDraft_f"(child_id, app_ref, pinned, expires, creator, created);
+    ASSERT app_ref = 'APP-' || app_number AND pinned = form_id;
+    ASSERT expires = expiry AND creator = actor AND created = now();
 END $$;
 RESET ROLE;
 DO $$ BEGIN
+    ASSERT EXISTS (SELECT FROM pas."ApplicationDraft" d JOIN pas."Audit" a USING ("EventID")
+        WHERE d."ChangedBy" = 'synthetic-quotation' AND a."Field" = 'QuestionnaireVersionId'
+        AND a."After" = d."QuestionnaireVersionId"::text);
     ASSERT EXISTS (
         SELECT FROM pas."Quotation" q JOIN pas."QuotationBenefit" b USING ("QuoteId")
           JOIN pas."Event" e USING ("EventID")

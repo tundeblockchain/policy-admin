@@ -51,6 +51,7 @@ internal sealed class Database : IAsyncDisposable
             .WithResourceMapping(FilePath.Of(Path.Combine(Root, "database/verify-simulation.sql")), DirectoryPath.Of("/tmp/"))
             .WithResourceMapping(FilePath.Of(Path.Combine(Root, "database/verify-formula-publication.sql")), DirectoryPath.Of("/tmp/"))
             .WithResourceMapping(FilePath.Of(Path.Combine(Root, "database/verify-quotation.sql")), DirectoryPath.Of("/tmp/"))
+            .WithResourceMapping(FilePath.Of(Path.Combine(Root, "database/verify-application.sql")), DirectoryPath.Of("/tmp/"))
             .WithWaitStrategy(Wait.ForUnixContainer()
                 .UntilCommandIsCompleted("pg_isready", "-h", "127.0.0.1", "-U", "pas_local", "-d", "policy_admin"))
             .Build();
