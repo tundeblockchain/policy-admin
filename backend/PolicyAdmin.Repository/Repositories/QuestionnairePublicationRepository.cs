@@ -43,7 +43,7 @@ internal sealed class QuestionnairePublicationRepository(Lazy<NpgsqlDataSource> 
         }
     }
 
-    private static async Task<QuestionnairePublicationState> FetchSnapshotAsync(NpgsqlConnection db,
+    internal static async Task<QuestionnairePublicationState> FetchSnapshotAsync(NpgsqlConnection db,
         NpgsqlTransaction tx, CancellationToken token)
     {
         var access = await AuthorityRepository.Snapshot(db, tx, token);

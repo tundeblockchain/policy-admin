@@ -28,7 +28,7 @@ internal sealed class QuoteRepository(Lazy<NpgsqlDataSource> source) : IQuoteRep
     }
 }
 
-internal sealed class QuoteTransaction(NpgsqlConnection db, NpgsqlTransaction tx, CancellationToken token)
+internal sealed partial class QuoteTransaction(NpgsqlConnection db, NpgsqlTransaction tx, CancellationToken token)
     : IQuoteTransaction
 {
     private CommandDefinition Procedure(string name, object parameters) =>

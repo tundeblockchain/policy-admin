@@ -4,6 +4,7 @@ using PolicyAdmin.Api.Controllers;
 using PolicyAdmin.Repository.Models;
 using PolicyAdmin.Service;
 using PolicyAdmin.Service.Quotations;
+using PolicyAdmin.Service.Applications;
 using PolicyAdmin.Service.Interfaces;
 using PolicyAdmin.Service.Policies;
 
@@ -28,6 +29,9 @@ public static class ProfileAccess
         var quotes = builder.Configuration.GetSection("Quotes").Get<QuoteSettings>() ?? new();
         quotes.Validate(TimeProvider.System.GetUtcNow());
         builder.Services.AddSingleton(quotes);
+        var applications = builder.Configuration.GetSection("Applications").Get<ApplicationSettings>() ?? new();
+        applications.Validate(TimeProvider.System.GetUtcNow());
+        builder.Services.AddSingleton(applications);
         var matching = builder.Configuration.GetSection("CustomerMatching").Get<CustomerMatching>() ?? new();
         matching.Validate();
         builder.Services.AddSingleton(matching);

@@ -12,4 +12,11 @@ public interface IQuoteTransaction
     Task SaveRevisionAsync(Guid quoteId, Guid? parentId, QuoteRelation relation, DateTimeOffset expiresAt, string changedBy);
     Task SaveActionAsync(Guid quoteId, QuoteStatus action, string? applicationReference, string changedBy);
     Task<long> AllocateApplicationNumberAsync();
+    Task<ApplicationDraftRow?> FetchApplicationDraftAsync(Guid quoteId);
+    Task SaveApplicationDraftAsync(Guid quoteId, string applicationReference, Guid questionnaireVersionId,
+        DateTimeOffset expiresAt, string changedBy);
+    Task<QuestionnairePublicationState> FetchQuestionnairePublicationsAsync();
+    Task<ApplicationRevisionRow[]> FetchApplicationRevisionsAsync(Guid quoteId);
+    Task SaveApplicationRevisionAsync(Guid quoteId, int expectedRevision, Guid? submissionId,
+        ApplicationLifeRow[] lives, string changedBy);
 }

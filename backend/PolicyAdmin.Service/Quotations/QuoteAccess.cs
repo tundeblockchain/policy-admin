@@ -5,6 +5,8 @@ namespace PolicyAdmin.Service.Quotations;
 
 internal sealed record QuoteAccess(string Username, CustomerFilter? Scope, bool ShowBreakdown, CustomerFilter QuoteScope)
 {
+    internal bool CanViewMedical { get; init; }
+
     internal static bool CanCalculate(AccessActor actor, bool full)
     {
         var profile = actor.Profile;
@@ -15,7 +17,8 @@ internal sealed record QuoteAccess(string Username, CustomerFilter? Scope, bool 
             (!full || CustomerAccess.Scope(actor) is not null);
     }
 
-    internal static QuoteAccess? Resolve(AccessSnapshot snapshot, AccessActor actor, bool full)
+    internal static QuoteAccess? Resolve(AccessSnapshot snapshot, AccessActor actor, bool full,
+        string? additionalGrant = null)
     {
         var user = snapshot.Users.SingleOrDefault(u => u.Uid == actor.Subject);
         if (user is not { Active: true } || user.BrokerageId != actor.Profile.BrokerageId ||
@@ -26,10 +29,13 @@ internal sealed record QuoteAccess(string Username, CustomerFilter? Scope, bool 
         var permissions = snapshot.Roles.Where(role => user.Roles.Contains(role.Name))
             .SelectMany(role => role.Permissions).Intersect(actor.Profile.Permissions).ToArray();
         var current = new AccessActor(actor.Subject, new(user.DisplayName, user.Roles, permissions, user.BrokerageId));
-        if (!CanCalculate(current, full))
+        if (!CanCalculate(current, full) || additionalGrant is not null && !permissions.Contains(additionalGrant))
             return null;
         var assigned = user.BrokerageId is null || permissions.Contains("brokerage.viewAll") ? null : actor.Subject;
         return new(user.Username, full ? CustomerAccess.Scope(current) : null,
-            permissions.Contains(AccessPolicy.QuotesBreakdown), new(user.BrokerageId, assigned));
+            permissions.Contains(AccessPolicy.QuotesBreakdown), new(user.BrokerageId, assigned))
+        {
+            CanViewMedical = user.BrokerageId is null && permissions.Contains("medical.fetch")
+        };
     }
 }

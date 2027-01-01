@@ -7,7 +7,11 @@ public enum QuestionKind
 
 public enum RuleOperator { Equal, LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual }
 
-public enum SimulationOutcome { Accept, Refer, Decline }
+// Keep the original three values and wire names compatible with saved authoring scenarios.
+public enum SimulationOutcome
+{
+    Accept = 0, Refer = 1, Decline = 2, Rated = 3, Excluded = 4, EvidenceRequired = 5, Postponed = 6
+}
 
 public sealed record QuestionnaireVersion(Guid ProductVersionId, Guid QuestionnaireVersionId,
     IReadOnlyList<QuestionField> Fields);
