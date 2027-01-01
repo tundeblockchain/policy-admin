@@ -21,7 +21,7 @@ Get-Content -Raw database/verify-schema.sql | docker compose exec -T postgres ps
 Get-Content -Raw database/verify.sql | docker compose exec -T postgres psql -U pas_local -d policy_admin
 ```
 
-Expect twenty applied changesets on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
+Expect twenty-one applied changesets through PAS-64 on a fresh cluster with the demo context, then no pending changes. The SQL assertions run in a transaction that rolls back. PostgreSQL sequence gaps are expected. Demo profiles are gated by the explicit demo context in Compose. Never enable it on a hosted installation.
 
 ## Migration paths
 
@@ -145,3 +145,5 @@ PAS-38 adds new routines and tables without replacing the existing API. Creating
 The service must verify permissions before exposing any history. Use verified usernames for ChangedBy and unique identifiers for each append. Keep calculation and rounding in the service. Existing drafts, rates and published versions remain unchanged.
 
 Run the [schema](verify-schema.sql) and [simulation](verify-simulation.sql) checks on a disposable database through DatabaseTests. Roll back only an empty migration. After the first saved formula, retain the tables and use a forward repair or restore a tested backup.
+
+See [formula approval storage](../docs/architecture/quotation-storage.md) for the PAS-64 migration and verification steps.

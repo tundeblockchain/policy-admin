@@ -10,6 +10,7 @@ DO $$ BEGIN
           'pas.publication_result[]'::regtype, 'pas.publication_rate_result[]'::regtype, 'integer'::regtype,
           'pas.questionnaire_field[]'::regtype, 'pas.questionnaire_version_result[]'::regtype,
           'pas.questionnaire_publication_result[]'::regtype,
+          'pas.formula_publication_result[]'::regtype,
           'pas.underwriting_rule[]'::regtype, 'pas.rule_version_result[]'::regtype,
           'pas.simulation_answer[]'::regtype, 'pas.rule_simulation_result[]'::regtype,
           'pas.formula_version_result[]'::regtype, 'pas.formula_benefit[]'::regtype,
