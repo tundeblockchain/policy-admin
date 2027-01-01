@@ -40,7 +40,8 @@ export function quoteClient(request: ConfigurationRequest) {
               code && Object.hasOwn(messages, code)
                 ? messages[code]
                 : 'Unable to calculate a premium. Check the quotation details.'
-            throw new ConfigurationFailure(400, message)
+            // The server uses the product effective on the proposed start date, including for linked lives.
+            throw new ConfigurationFailure(400, error.eligibilityMessage ?? message)
           }
           if (error.status === 403) throw error
         }

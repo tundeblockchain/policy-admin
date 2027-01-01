@@ -6,6 +6,7 @@ export class ConfigurationFailure extends Error {
     readonly status: number,
     message: string,
     readonly failureCode?: string,
+    readonly eligibilityMessage?: string,
   ) {
     super(message)
   }
@@ -60,6 +61,13 @@ export function configurationRequest(
             'failure' in problem &&
             typeof problem.failure === 'string'
             ? problem.failure
+            : undefined,
+          problem &&
+            typeof problem === 'object' &&
+            'eligibilityMessage' in problem &&
+            typeof problem.eligibilityMessage === 'string' &&
+            problem.eligibilityMessage.trim()
+            ? problem.eligibilityMessage
             : undefined,
         )
       }

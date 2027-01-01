@@ -104,6 +104,7 @@ export function quoteHistory(request: ConfigurationRequest, pricingErrors: Recor
         if (error.status === 404)
           throw new ConfigurationFailure(404, 'The quote or a linked customer is unavailable.')
         if (error.status !== 400) throw error
+        if (error.eligibilityMessage) throw new ConfigurationFailure(400, error.eligibilityMessage)
         const code = error.failureCode
         if (code === 'InvalidAction' || code === 'InputsChanged')
           throw new ConfigurationFailure(
