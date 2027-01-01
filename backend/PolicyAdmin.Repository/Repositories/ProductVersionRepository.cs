@@ -21,7 +21,14 @@ internal sealed class ProductVersionRepository(Lazy<NpgsqlDataSource> source) : 
         parameters.Add("Versions", direction: ParameterDirection.Output);
         await db.ExecuteAsync(new CommandDefinition("pas.\"ProductVersion_f\"", parameters, tx,
             commandType: CommandType.StoredProcedure, cancellationToken: token));
-        return parameters.Get<ProductVersion[]>("Versions");
+        var versions = parameters.Get<ProductVersion[]>("Versions");
+        var bands = new DynamicParameters();
+        bands.Add("Bands", direction: ParameterDirection.Output);
+        var results = await db.FetchOutputsAsync(new CommandDefinition("pas.\"CoverBand_f\"", bands, tx,
+            commandType: CommandType.StoredProcedure, cancellationToken: token));
+        var limits = results.Get<CoverBandRow[]>("Bands").ToDictionary(b => b.ProductVersionId);
+        return versions.Select(v => limits.TryGetValue(v.ProductVersionId, out var row)
+            ? v with { BandUpperLimitsGbp = row.UpperLimits } : v).ToArray();
     }
 
     public async Task<ProductVersion?> CreateProductDraftAsync(Func<AccessSnapshot, ProductVersion?> authorize,
@@ -38,6 +45,13 @@ internal sealed class ProductVersionRepository(Lazy<NpgsqlDataSource> source) : 
         parameters.Add("Version", draft, DbType.Object);
         await db.ExecuteAsync(new CommandDefinition("pas.\"ProductVersion_u\"", parameters, tx,
             commandType: CommandType.StoredProcedure, cancellationToken: token));
+        // Thresholds are immutable parts of this draft, so both writes must commit together.
+        if (draft.BandUpperLimitsGbp.Length > 0)
+        {
+            var bands = new { draft.ProductVersionId, UpperLimits = draft.BandUpperLimitsGbp, draft.ChangedBy };
+            await db.ExecuteAsync(new CommandDefinition("pas.\"CoverBand_u\"", bands, tx,
+                commandType: CommandType.StoredProcedure, cancellationToken: token));
+        }
         var rows = await FetchVersionsAsync(db, tx, token);
         var result = rows.Single(row => row.ProductVersionId == draft.ProductVersionId);
         await tx.CommitAsync(token);

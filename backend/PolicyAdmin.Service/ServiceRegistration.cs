@@ -4,6 +4,7 @@ using PolicyAdmin.Service.Interfaces;
 using PolicyAdmin.Service.Policies;
 using PolicyAdmin.Service.Services;
 using PolicyAdmin.Service.Products;
+using PolicyAdmin.Service.Quotations;
 using PolicyAdmin.Service.Publications;
 using PolicyAdmin.Service.Questionnaires;
 using PolicyAdmin.Service.Simulations;
@@ -30,6 +31,7 @@ public static class ServiceRegistration
         services.AddScoped<IPublicationService, PublicationService>();
         services.AddScoped<IRateReviewService, RateReviewService>();
         services.AddScoped<IQuoteConfigurationService, QuoteConfigurationService>();
+        services.AddScoped<IQuoteService, QuoteService>();
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IPersonalRelationshipService, PersonalRelationshipService>();
         services.AddScoped<ICustomerMergeService, CustomerMergeService>();

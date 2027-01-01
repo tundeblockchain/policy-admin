@@ -74,13 +74,18 @@ public sealed class LevelTermService : ILevelTermService
         return (null, new LevelTermBenefits(request.Basis, request.CriticalIllness));
     }
 
-    private static EligibilityFailure? CheckLife(DateOnly birthDate, LevelTermRequest request,
-        LevelTermConfiguration configuration, bool first)
+    internal static int AgeAtLastBirthday(DateOnly birthDate, DateOnly start)
     {
-        var start = request.ProposedStartDate;
         var age = start.Year - birthDate.Year;
         if (birthDate.AddYears(age) > start)
             age--;
+        return age;
+    }
+
+    private static EligibilityFailure? CheckLife(DateOnly birthDate, LevelTermRequest request,
+        LevelTermConfiguration configuration, bool first)
+    {
+        var age = AgeAtLastBirthday(birthDate, request.ProposedStartDate);
         if (age < configuration.MinimumEntryAge || age > configuration.MaximumEntryAge)
             return first ? EligibilityFailure.FirstEntryAge : EligibilityFailure.SecondEntryAge;
         if (request.TermYears > configuration.MaximumExpiryAge - age)

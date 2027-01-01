@@ -29,14 +29,14 @@ public sealed partial class FormulaTests
         const string users = "/api/admin/users";
         var user = (await admin.GetFromJsonAsync<ManagedUser[]>(users))!.Single(u => u.Uid == "pas-admin");
         var role = new RoleChange("Configurator",
-            ["products.manage", "rates.manage"], null);
+            ["products.manage", "rates.manage", "quotes.calculate", "quotes.breakdown", "customers.fetch"], null);
         (await admin.PostAsJsonAsync("/api/admin/roles", role)).EnsureSuccessStatusCode();
         var assignment = new Assignment(user.Uid, [.. user.Roles, role.Name], true, user.Revision);
         (await admin.PutAsJsonAsync(users, assignment)).EnsureSuccessStatusCode();
 
         var draft = ProductDraft.CreateDefaults() with
         {
-            EffectiveFrom = Start, CoverBands = ["A"],
+            EffectiveFrom = Start, CoverBands = ["A", "B"], BandUpperLimitsGbp = [250000m],
             MinimumEntryAge = 36, MaximumEntryAge = 36,
             MinimumTermYears = 25, MaximumTermYears = 25, AllowJointFirstDeath = false, AllowAdditional = false,
             MinimumCriticalIllnessGbp = 1000m, MaximumCriticalIllnessGbp = 50000m
@@ -44,6 +44,7 @@ public sealed partial class FormulaTests
         using var saved = await admin.PostAsJsonAsync("/api/product-versions", draft);
         saved.EnsureSuccessStatusCode();
         var version = (await saved.Content.ReadFromJsonAsync<ProductVersion>())!;
+        Assert.Equal(250000m, Assert.Single(version.BandUpperLimitsGbp));
         var product = version.ProductVersionId;
         var rates = await ImportRatesAsync(admin, product);
         var query = $"?productVersionId={product}";
@@ -109,6 +110,10 @@ public sealed partial class FormulaTests
             Single,36,true,,,25,Life,A,2
             Single,36,false,,,25,CriticalIllnessAccelerated,A,2.4
             Single,36,true,,,25,CriticalIllnessAccelerated,A,4
+            Single,36,false,,,25,Life,B,1
+            Single,36,true,,,25,Life,B,2
+            Single,36,false,,,25,CriticalIllnessAccelerated,B,2.4
+            Single,36,true,,,25,CriticalIllnessAccelerated,B,4
             """;
         using var body = new MultipartFormDataContent
         {
