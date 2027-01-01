@@ -19,35 +19,72 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check changed lines
+      - name: Check changed lines and select relevant suites
+        id: checks
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: git diff --check "$BASE" HEAD
+        run: |
+          git diff --check "$BASE" HEAD
+          node --test scripts/quality-scope.test.mjs
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process'
+          import { appendFileSync } from 'node:fs'
+          import { qualityScope, suites } from './scripts/quality-scope.mjs'
+          // HEAD is GitHub's proposed merge. Include both sides of cross-layer moves.
+          const files = execFileSync('git', [
+            'diff', '--name-only', '--no-renames', '-z', process.env.BASE, 'HEAD', '--',
+          ], { encoding: 'utf8' }).split('\0').filter(Boolean)
+          const scope = qualityScope(process.env.GITHUB_EVENT_NAME, files)
+          for (const [key, value] of Object.entries({ scope, ...suites(scope) }))
+            appendFileSync(process.env.GITHUB_OUTPUT, key + '=' + value + '\n')
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Quality scope: **' + scope + '**\n')
+          NODE
       - name: Validate team configuration and documentation
         run: python3 -I scripts/check_repository.py
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.checks.outputs.frontend == 'true' || steps.checks.outputs.browser == 'true'
         with:
           node-version: '24.14.0'
           package-manager-cache: false
       - name: Install frontend dependencies
+        if: steps.checks.outputs.frontend == 'true' || steps.checks.outputs.browser == 'true'
         working-directory: frontend
         run: npm ci --no-audit --no-fund
       - name: Check formatting, lint, tests and production build
+        if: steps.checks.outputs.frontend == 'true'
         working-directory: frontend
         run: npm run check
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.checks.outputs.dotnet == 'true'
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: '10.0.x'
       - name: Build API and test projects with warnings as errors
+        if: steps.checks.outputs.scope == 'backend' || steps.checks.outputs.scope == 'full'
         run: dotnet build tests/Acceptance.slnx -warnaserror
+      - name: Run backend unit and integration tests without browsers
+        if: steps.checks.outputs.scope == 'backend'
+        run: dotnet test tests/Acceptance.slnx --no-build --filter 'FullyQualifiedName!~PolicyAdmin.AcceptanceTests.BrowserTests.' -- RunConfiguration.TreatNoTestsAsError=true
+      - name: Build only the acceptance harness and its dependencies
+        if: steps.checks.outputs.scope == 'database' || steps.checks.outputs.scope == 'browser' || steps.checks.outputs.scope == 'frontend-browser'
+        run: dotnet build tests/PolicyAdmin.AcceptanceTests.csproj -warnaserror
+      - name: Verify database migrations, concurrency and restore
+        if: steps.checks.outputs.scope == 'database'
+        run: dotnet test tests/PolicyAdmin.AcceptanceTests.csproj --no-build --filter 'FullyQualifiedName~PolicyAdmin.AcceptanceTests.DatabaseTests.' -- RunConfiguration.TreatNoTestsAsError=true
       - name: Install locked Playwright and Chromium with Linux dependencies
+        if: steps.checks.outputs.browser == 'true'
         working-directory: tests
         run: |
           npm ci --no-audit --no-fund
           node node_modules/@playwright/test/cli.js install --with-deps chromium
+      - name: Run only the Playwright journeys
+        if: steps.checks.outputs.scope == 'browser' || steps.checks.outputs.scope == 'frontend-browser'
+        env:
+          PAS_REUSE_NODE_MODULES: '1'
+        run: dotnet test tests/PolicyAdmin.AcceptanceTests.csproj --no-build --filter 'FullyQualifiedName~PolicyAdmin.AcceptanceTests.BrowserTests.' -- RunConfiguration.TreatNoTestsAsError=true
       - name: Run xUnit, Testcontainers and Playwright journeys
+        if: steps.checks.outputs.scope == 'full'
         env:
           PAS_REUSE_NODE_MODULES: '1'
         run: dotnet test tests/Acceptance.slnx --no-build -- RunConfiguration.TreatNoTestsAsError=true
