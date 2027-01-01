@@ -13,7 +13,7 @@ public sealed partial class FormulaTests
     private sealed record RoleList(ManagedRole[] Roles);
     private sealed record Benefit(string BenefitCode, string CoverBand, string AnnualRate);
     private sealed record Breakdown(Benefit[] Benefits);
-    private sealed record PricedQuote(Breakdown Breakdown);
+    private sealed record PricedQuote(string Reference, Breakdown Breakdown);
 
     private static async Task PublishVersionAsync(HttpClient maker, HttpClient checker, string kind,
         Guid versionId, DateOnly? start = null)
@@ -59,6 +59,7 @@ public sealed partial class FormulaTests
         var quote = new QuoteRequest("Quick", successor.AddDays(-1), new(false, Start.AddYears(-36)),
             25, "Monthly", 250000m, CriticalIllness: "CriticalIllnessAccelerated", CriticalIllnessGbp: 50000m);
         Assert.Equal(HttpStatusCode.Forbidden, (await broker.PostAsJsonAsync(Quotes, quote)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await broker.GetAsync(Quotes)).StatusCode);
         using var previous = await staff.PostAsJsonAsync(Quotes, quote);
         previous.EnsureSuccessStatusCode();
         var first = (await previous.Content.ReadFromJsonAsync<QuoteResponse>())!;
@@ -71,6 +72,7 @@ public sealed partial class FormulaTests
         Assert.NotEqual(first.Reference, second.Reference);
         Assert.Equal(360m, second.AnnualGbp);
         Assert.Equal(30m, second.LastInstalmentGbp);
+        await VerifyQuickHistoryAsync(staff, first, second);
         await VerifyLinkedQuoteAsync(admin, staff, broker, quote);
     }
 
@@ -105,5 +107,6 @@ public sealed partial class FormulaTests
         (await admin.PutAsJsonAsync(roles, change)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.OK, (await broker.PostAsJsonAsync(Quotes, quote)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await broker.PostAsJsonAsync(Quotes, full)).StatusCode);
+        await VerifyQuoteRevisionsAsync(admin, broker, full, lower.Reference);
     }
 }
