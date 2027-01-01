@@ -1,7 +1,7 @@
 /*
  * Description: Append an action to the exact saved quotation, including any application handoff.
  * Parameters: QuoteId identifies the revision. Action is service supplied. ApplicationReference is optional.
- *             ChangedBy identifies the authenticated actor.
+ *             ActionName is the enum label for the event log. ChangedBy identifies the authenticated actor.
  * Amendments:
  *   2027-01-01 Use stable integer Action codes documented in QuoteHistory.sql.
  *   2027-01-01 PAS-23 / PAS-25 Initial quote history contract.
@@ -9,6 +9,7 @@
 CREATE PROCEDURE pas."QuoteAction_u"(
     IN "QuoteId" uuid,
     IN "Action" integer,
+    IN "ActionName" text,
     IN "ApplicationReference" text,
     IN "ChangedBy" text
 )
@@ -19,7 +20,7 @@ DECLARE
     record_key text := 'quotation:' || "QuoteId";
 BEGIN
     INSERT INTO pas."Event" ("RequestID", "Actor", "Operation")
-    VALUES (record_key || ':' || "Action", "ChangedBy", 'quotation.' || "Action")
+    VALUES (record_key || ':' || "Action", "ChangedBy", 'quotation.' || "ActionName")
     RETURNING "EventID" INTO event_id;
 
     INSERT INTO pas."QuoteAction" ("QuoteId", "Action", "ApplicationReference", "EventID", "ChangedBy", "DateModified")

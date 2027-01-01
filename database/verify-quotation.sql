@@ -8,6 +8,7 @@ DECLARE
     revision_code CONSTANT integer := 2;
     accepted_code CONSTANT integer := 2;
     converted_code CONSTANT integer := 3;
+    violated_constraint text;
     actor text := 'synthetic-quotation';
     product uuid := gen_random_uuid();
     rate uuid := gen_random_uuid();
@@ -79,18 +80,23 @@ BEGIN
     CALL pas."Quotation_u"(snapshot, covers, benefits);
     CALL pas."QuoteRevision_u"(child_id, id, revision_code, expiry, actor);
     BEGIN
-        CALL pas."QuoteAction_u"(child_id, 0, NULL, actor);
+        CALL pas."QuoteAction_u"(child_id, 0, 'Unknown', NULL, actor);
         RAISE EXCEPTION 'Unknown action code accepted';
     EXCEPTION WHEN check_violation THEN NULL; END;
     CALL pas."ApplicationNumber_f"(app_number);
-    CALL pas."QuoteAction_u"(child_id, accepted_code, NULL, actor);
-    CALL pas."QuoteAction_u"(child_id, converted_code, 'APP-' || app_number, actor);
+    -- Distinct actions and references isolate the one-application index from other unique constraints.
     BEGIN
-        CALL pas."QuoteAction_u"(child_id, accepted_code, 'APP-OTHER', actor);
+        CALL pas."QuoteAction_u"(child_id, accepted_code, 'Accepted', 'APP-OTHER', actor);
+        CALL pas."QuoteAction_u"(child_id, converted_code, 'Converted', 'APP-' || app_number, actor);
         RAISE EXCEPTION 'Duplicate application handoff accepted';
-    EXCEPTION WHEN unique_violation THEN NULL; END;
+    EXCEPTION WHEN unique_violation THEN
+        GET STACKED DIAGNOSTICS violated_constraint = CONSTRAINT_NAME;
+        ASSERT violated_constraint = 'QuoteAction_OneApplication';
+    END;
+    CALL pas."QuoteAction_u"(child_id, accepted_code, 'Accepted', NULL, actor);
+    CALL pas."QuoteAction_u"(child_id, converted_code, 'Converted', 'APP-' || app_number, actor);
     BEGIN
-        CALL pas."QuoteAction_u"(id, converted_code, 'APP-' || app_number, actor);
+        CALL pas."QuoteAction_u"(id, converted_code, 'Converted', 'APP-' || app_number, actor);
         RAISE EXCEPTION 'Reused application reference accepted';
     EXCEPTION WHEN unique_violation THEN NULL; END;
     CALL pas."Quotation_f"(NULL, 'test-subject', history);
