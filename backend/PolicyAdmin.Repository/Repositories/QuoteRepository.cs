@@ -77,23 +77,23 @@ internal sealed class QuoteTransaction(NpgsqlConnection db, NpgsqlTransaction tx
         return result.Get<StoredQuote[]>("Quotes");
     }
 
-    public Task SaveRevisionAsync(Guid quoteId, Guid? parentId, string relation, DateTimeOffset expiresAt,
+    public Task SaveRevisionAsync(Guid quoteId, Guid? parentId, QuoteRelation relation, DateTimeOffset expiresAt,
         string changedBy)
     {
         var args = new DynamicParameters();
         args.Add("QuoteId", quoteId);
         args.Add("ParentId", parentId, DbType.Guid);
-        args.Add("Relation", relation);
+        args.Add("Relation", (int)relation);
         args.Add("ExpiresAt", expiresAt.ToUniversalTime(), DbType.DateTimeOffset);
         args.Add("ChangedBy", changedBy);
         return db.ExecuteAsync(Procedure("pas.\"QuoteRevision_u\"", args));
     }
 
-    public Task SaveActionAsync(Guid quoteId, string action, string? applicationReference, string changedBy)
+    public Task SaveActionAsync(Guid quoteId, QuoteStatus action, string? applicationReference, string changedBy)
     {
         var args = new DynamicParameters();
         args.Add("QuoteId", quoteId);
-        args.Add("Action", action);
+        args.Add("Action", (int)action);
         args.Add("ApplicationReference", applicationReference, DbType.String);
         args.Add("ChangedBy", changedBy);
         return db.ExecuteAsync(Procedure("pas.\"QuoteAction_u\"", args));
