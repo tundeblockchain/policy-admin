@@ -73,6 +73,8 @@ export async function applications(page, step) {
     await expect(submit).toBeDisabled()
     await button(page, 'Enter life 1 disclosures').click()
     await answer(page, /Travel planned/, 'Yes')
+    await expect(page.getByLabel(/has declared/)).toBeDisabled()
+    await expect(page.getByLabel(/has consented/)).toBeDisabled()
     await answer(page, /Extended stay/, 'Yes')
     await confirm(page)
     if (basis === 'Joint') {
@@ -88,6 +90,8 @@ export async function applications(page, step) {
     await page.reload()
     await open(page)
     await button(page, 'Amend life 1 disclosures').click()
+    await page.getByLabel(/has declared/).check()
+    await page.getByLabel(/has consented/).check()
     await answer(page, /Travel planned/, 'No')
     await expect(page.getByLabel(/has consented/)).not.toBeChecked()
     await expect(page.getByLabel(/has declared/)).not.toBeChecked()

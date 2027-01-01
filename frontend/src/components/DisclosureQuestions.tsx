@@ -14,6 +14,8 @@ type Props = {
 }
 export function DisclosureQuestions({ fields, preview, input, change, confirm, needsCheck }: Props) {
   const byCode = new Map(fields.map((field) => [field.code, field]))
+  // Partial answers can be saved, but the applicant cannot confirm an incomplete form.
+  const incomplete = needsCheck || preview.issues.length > 0
   return (
     <>
       {preview.visible.map((key) => {
@@ -56,6 +58,7 @@ export function DisclosureQuestions({ fields, preview, input, change, confirm, n
         <Alert severity="error">Reduce the number of repeated records and update preview.</Alert>
       )}
       <FormControlLabel
+        disabled={incomplete}
         label="The applicant has declared these answers complete and accurate."
         control={
           <Checkbox
@@ -65,6 +68,7 @@ export function DisclosureQuestions({ fields, preview, input, change, confirm, n
         }
       />
       <FormControlLabel
+        disabled={incomplete}
         label="The applicant has consented to the use of these answers for underwriting."
         control={
           <Checkbox

@@ -26,8 +26,8 @@ export const outcomeLabels = {
   Postponed: 'Postponed',
   Decline: 'Decline',
 } as const
-export const outcomes = Object.keys(outcomeLabels).filter(
-  (name): name is keyof typeof outcomeLabels => Object.hasOwn(outcomeLabels, name),
+export const outcomes = Object.keys(outcomeLabels).filter((name): name is keyof typeof outcomeLabels =>
+  Object.hasOwn(outcomeLabels, name),
 )
 export type Field = {
   code: string

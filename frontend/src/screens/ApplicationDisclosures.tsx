@@ -96,6 +96,11 @@ export function ApplicationDisclosures(props: Props) {
                     {life.declared ? 'Declared' : 'Declaration required'} ·{' '}
                     {life.consented ? 'Consented' : 'Consent required'}
                   </Typography>
+                  {life.saved && data.canViewAnswers && life.issues.length > 0 && (
+                    <Typography color="warning.main">
+                      Complete the required answers before submitting.
+                    </Typography>
+                  )}
                   {!expired && (
                     <Button variant="outlined" disabled={busy} onClick={() => begin(startDisclosure(life))}>
                       {life.saved ? (data.canViewAnswers ? 'Amend' : 'Replace') : 'Enter'} life {life.life}{' '}
