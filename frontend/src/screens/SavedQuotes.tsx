@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Alert, Button, Stack, Typography } from '@mui/material'
 import type { CustomerClient } from '../api/customerClient'
 import type { QuoteClient } from '../api/quoteClient'
+import type { ApplicationClient } from '../api/applicationClient'
 import type { Revision } from '../api/quoteHistory'
 import type { SimpleCommand } from '../api/quoteCodes'
 import type { QuoteInput } from '../api/quotes'
@@ -12,8 +13,14 @@ import { useConfiguration } from '../state/useConfiguration'
 import { focusHeading } from '../utils/focusHeading'
 import { Quote360 } from './Quote360'
 
-type Props = { client: QuoteClient; customers?: CustomerClient; breakdown: boolean; reference: string | null }
-export function SavedQuotes({ client, customers, breakdown, reference }: Props) {
+export type QuoteWorkspaceProps = {
+  client: QuoteClient
+  customers?: CustomerClient
+  applications?: ApplicationClient
+  breakdown: boolean
+}
+type Props = QuoteWorkspaceProps & { reference: string | null }
+export function SavedQuotes({ client, customers, applications, breakdown, reference }: Props) {
   const [filters, update] = useState<Filters>({ search: '', selected: [] })
   const [comparison, setComparison] = useState<Revision[]>()
   const navigate = useNavigate()
@@ -70,6 +77,7 @@ export function SavedQuotes({ client, customers, breakdown, reference }: Props) 
             row={selected}
             rows={rows}
             customers={customers}
+            applications={applications}
             breakdown={breakdown}
             busy={busy}
             submit={submit}

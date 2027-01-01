@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { signOut } from './journeys.mjs'
-import { grantConfiguration, saveProduct } from './products.mjs'
+import { grantConfiguration } from './products.mjs'
 import { reviewQuestionnaire } from './questionnaireReview.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -26,10 +26,9 @@ async function simulate(page, name, outcome) {
   await expect(page.getByText('Simulation saved · ' + outcome, { exact: true })).toBeVisible()
 }
 
-export async function questionnaires(page, step) {
-  step('deny broker access and open a separate product as staff')
+export async function questionnaires(page, step, product) {
+  step('deny broker access and open the rated product as staff')
   await grantConfiguration(page, 'products.manage', '/questionnaires', 'approvals.submit')
-  const product = await saveProduct(page, '2032-01-01')
   await page.getByRole('link', { name: 'Questionnaires', exact: true }).click()
   await select(page, 'Product version').selectOption(product)
 

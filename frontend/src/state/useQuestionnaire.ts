@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import type { QuestionnaireClient } from '../api/questionnaireClient'
-import type { Save } from '../api/questionnaires'
+import { outcomeLabels, type Save } from '../api/questionnaires'
 import { useConfiguration } from './useConfiguration'
 
 // Another administrator may have saved a version since this catalogue was loaded.
@@ -43,7 +43,9 @@ export function useQuestionnaire(client: QuestionnaireClient, product: string) {
           announce('Rules saved.')
         } else {
           const result = onlyNew(next.simulations, data?.simulations ?? [], 'simulationId')
-          announce(result ? 'Simulation saved · ' + result.outcome : 'Review simulation history.')
+          announce(
+            result ? 'Simulation saved · ' + outcomeLabels[result.outcome] : 'Review simulation history.',
+          )
         }
       },
     )

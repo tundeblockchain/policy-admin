@@ -16,7 +16,19 @@ export const operators = [
   'GreaterThan',
   'GreaterThanOrEqual',
 ] as const
-export const outcomes = ['Accept', 'Refer', 'Decline'] as const
+// Existing published rules use these wire names, including historical simulations.
+export const outcomeLabels = {
+  Accept: 'Accept',
+  Rated: 'Rated',
+  Excluded: 'Excluded',
+  EvidenceRequired: 'Evidence required',
+  Refer: 'Refer',
+  Postponed: 'Postponed',
+  Decline: 'Decline',
+} as const
+export const outcomes = Object.keys(outcomeLabels).filter(
+  (name): name is keyof typeof outcomeLabels => Object.hasOwn(outcomeLabels, name),
+)
 export type Field = {
   code: string
   label: string

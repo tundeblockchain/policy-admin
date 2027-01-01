@@ -5,6 +5,8 @@ import type { Revision } from '../api/quoteHistory'
 import { QuoteStatus, type SimpleCommand } from '../api/quoteCodes'
 import type { QuoteInput } from '../api/quotes'
 import type { CustomerClient } from '../api/customerClient'
+import type { ApplicationClient } from '../api/applicationClient'
+import { OpenApplication } from '../components/OpenApplication'
 import { expiryTime, revisionHistory } from '../state/savedQuotes'
 import { QuoteActions } from '../components/QuoteActions'
 import { QuoteResult } from '../components/QuoteResult'
@@ -15,11 +17,12 @@ type Props = {
   row: Revision
   rows: Revision[]
   customers?: CustomerClient
+  applications?: ApplicationClient
   breakdown: boolean
   busy: boolean
   submit: (command: SimpleCommand | QuoteInput) => void
 }
-export function Quote360({ row, rows, customers, breakdown, busy, submit }: Props) {
+export function Quote360({ row, rows, customers, applications, breakdown, busy, submit }: Props) {
   const [edit, setEdit] = useState(false)
   const { input, quote, applicationReference, parentReference, revision, status } = row
   const source = rows.find((item) => item.quote.reference === parentReference)
@@ -49,6 +52,11 @@ export function Quote360({ row, rows, customers, breakdown, busy, submit }: Prop
         {applicationReference && (
           <Typography fontWeight={700}>Application · {applicationReference}</Typography>
         )}
+        {applications &&
+          customers &&
+          applicationReference &&
+          status === QuoteStatus.Converted &&
+          input.kind === 'Full' && <OpenApplication client={applications} row={row} busy={busy} />}
         <QuoteActions busy={busy} row={row} submit={submit} edit={() => setEdit(true)} />
       </Stack>
       <QuoteResult input={input} quote={quote} breakdown={breakdown} />
@@ -95,7 +103,7 @@ export function Quote360({ row, rows, customers, breakdown, busy, submit }: Prop
             aria-current={item === row ? 'page' : undefined}
             to={'/quotes?quote=' + item.quote.reference}
           >
-            Revision {item.revision} · {item.quote.reference} · {item.status}
+            Revision {item.revision} · {item.quote.reference} · {QuoteStatus[item.status]}
           </Button>
         ))}
       </Stack>

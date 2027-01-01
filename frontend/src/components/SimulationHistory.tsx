@@ -1,5 +1,5 @@
 import { Box, Chip, Stack, Typography } from '@mui/material'
-import type { Simulation } from '../api/questionnaires'
+import { outcomeLabels, type Simulation } from '../api/questionnaires'
 import { reference } from '../utils/questionnaireReferences'
 export function SimulationHistory({ items }: { items: Simulation[] }) {
   return (
@@ -10,8 +10,8 @@ export function SimulationHistory({ items }: { items: Simulation[] }) {
         <Box key={item.simulationId} component="details">
           <Box component="summary" sx={{ cursor: 'pointer' }}>
             <Chip
-              label={item.outcome}
-              color={item.outcome === 'Accept' ? 'success' : item.outcome === 'Refer' ? 'warning' : 'error'}
+              label={outcomeLabels[item.outcome]}
+              color={item.outcome === 'Accept' ? 'success' : item.outcome === 'Decline' ? 'error' : 'warning'}
             />{' '}
             {item.scenario} · {new Date(item.dateModified).toLocaleString('en-GB')}
           </Box>

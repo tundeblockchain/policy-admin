@@ -12,6 +12,7 @@ import type { ApprovalClient } from '../api/approvalClient'
 import type { AdminClient } from '../api/adminClient'
 import type { Profile } from '../api/profile'
 import type { QuoteClient } from '../api/quoteClient'
+import type { ApplicationClient } from '../api/applicationClient'
 
 export type SignIn = (email: string, password: string) => Promise<void>
 export type Session =
@@ -34,5 +35,6 @@ export type Session =
       approvals?: ApprovalClient
       customers?: CustomerClient
       quotes?: QuoteClient
+      applications?: ApplicationClient
       merges?: MergeClient
     } & Profile)

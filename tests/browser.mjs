@@ -5,6 +5,7 @@ import { accountSwitch, denied, recovery } from './journeys.mjs'
 import { administration } from './administration.mjs'
 import { formulas } from './formulas.mjs'
 import { quotations } from './quotations.mjs'
+import { applications } from './applications.mjs'
 import { questionnaires } from './questionnaires.mjs'
 import { rates } from './rates.mjs'
 import { products } from './products.mjs'
@@ -36,7 +37,8 @@ try {
   await server.listen()
   const baseURL = 'http://127.0.0.1:' + server.httpServer.address().port
   browser = await chromium.launch(process.env.PAS_TEST_EDGE === '1' ? { channel: 'msedge' } : {})
-  for (const journey of [denied, accountSwitch, recovery, approvals, decisions, customers, personalLinks, authority, administration, merges, products, rates, questionnaires, formulas, quotations]) {
+  let ratedProduct
+  for (const journey of [denied, accountSwitch, recovery, approvals, decisions, customers, personalLinks, authority, administration, merges, products, rates, questionnaires, formulas, quotations, applications]) {
     stage = journey.name
     const context = await browser.newContext({ baseURL, serviceWorkers: 'block' })
     try {
@@ -49,9 +51,10 @@ try {
       })
       const page = await context.newPage()
       page.setDefaultTimeout(20000)
-      await journey(page, (step) => {
+      const result = await journey(page, (step) => {
         stage = journey.name + ' / ' + step
-      })
+      }, journey === questionnaires ? ratedProduct : undefined)
+      if (journey === rates) ratedProduct = result
       console.log('Passed', journey.name)
     } finally {
       await context.close()

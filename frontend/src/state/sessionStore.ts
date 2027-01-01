@@ -10,6 +10,7 @@ import { configurationRequest } from '../api/configurationRequest'
 import { mergeClient } from '../api/mergeClient'
 import { customerClient } from '../api/customerClient'
 import { quoteClient } from '../api/quoteClient'
+import { applicationClient } from '../api/applicationClient'
 import { approvalClient } from '../api/approvalClient'
 import type { Session, SignIn } from './session'
 import { adminClient } from '../api/adminClient'
@@ -76,6 +77,10 @@ export function createSessionStore(client: AuthClient, read = readProfile) {
           questionnairePublications: questionnairePublicationClient(requestConfiguration),
           rates: rateClient(requestConfiguration),
           quotes: quoteClient(requestConfiguration),
+          applications: applicationClient(
+            requestConfiguration,
+            profile.brokerageId === null && profile.permissions.includes('medical.fetch'),
+          ),
           formulas: formulaClient(requestConfiguration),
           formulaPublications: formulaPublicationClient(requestConfiguration),
           publications: publicationClient(requestConfiguration),

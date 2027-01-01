@@ -32,6 +32,9 @@ export function configurationRoutes(session: Extract<Session, { status: 'ready' 
         session.quotes && (
           <Quotations
             client={session.quotes}
+            applications={
+              session.permissions.includes('applications.manage') ? session.applications : undefined
+            }
             customers={session.permissions.includes('customers.fetch') ? session.customers : undefined}
             breakdown={session.permissions.includes('quotes.breakdown')}
           />
