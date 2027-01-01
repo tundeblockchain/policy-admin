@@ -47,6 +47,8 @@ it(
     await user.type(screen.getByLabelText(/Maximum illness/), '10000')
     await user.type(screen.getByLabelText(/Cover band codes/), 'A, B')
     const button = screen.getByRole('button', { name: 'Save draft' })
+    expect(button).toBeDisabled()
+    await user.type(screen.getByLabelText(/Upper limit for A/), '250000')
     await user.click(button)
     expect(await screen.findByRole('alert')).toHaveTextContent('Check limits.')
     expect(screen.getByLabelText(/Cover band codes/)).toHaveValue('A, B')
@@ -60,6 +62,7 @@ it(
         minimumCriticalIllnessGbp: 500,
         maximumCriticalIllnessGbp: 10000,
         coverBands: ['A', 'B'],
+        bandUpperLimitsGbp: [250000],
       },
       expect.any(AbortSignal),
     )

@@ -12,7 +12,8 @@ import {
   Typography,
 } from '@mui/material'
 import { limits, illness, options, type Draft, type Settings } from '../api/products'
-import { initialForm, createDraft, validCoverAmounts } from '../utils/productForm'
+import { initialForm, createDraft, validCoverAmounts, bandError } from '../utils/productForm'
+import { BandEditor } from './BandEditor'
 type Props = {
   defaults: Settings
   busy: boolean
@@ -57,7 +58,7 @@ export function ProductEditor({ defaults, busy, failure, save, cancel }: Props) 
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          if (validCoverAmounts(values)) save(createDraft(values))
+          if (validCoverAmounts(values) && !bandError(values)) save(createDraft(values))
         }}
       >
         <Stack component="fieldset" disabled={busy} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }} spacing={3}>
@@ -96,19 +97,17 @@ export function ProductEditor({ defaults, busy, failure, save, cancel }: Props) 
             {numeric('ratePrecision')}
             {option('allowZeroRates')}
           </Box>
-          <TextField
-            required
-            label="Cover band codes"
-            helperText="Separate codes with commas. Use the same spelling and case in rate files."
-            value={values.coverBands}
-            onChange={(e) => setValues({ ...values, coverBands: e.target.value })}
-          />
+          <BandEditor values={values} change={setValues} />
           {!validCoverAmounts(values) && (
             <Typography>Enter positive cover amounts that can be saved exactly to the penny.</Typography>
           )}
           {failure && <Alert severity="error">{failure}</Alert>}
           <Stack direction="row" spacing={2}>
-            <Button variant="contained" type="submit" disabled={busy || !validCoverAmounts(values)}>
+            <Button
+              variant="contained"
+              type="submit"
+              disabled={busy || !validCoverAmounts(values) || !!bandError(values)}
+            >
               {busy ? 'Saving…' : 'Save draft'}
             </Button>
             <Button onClick={cancel} disabled={busy}>

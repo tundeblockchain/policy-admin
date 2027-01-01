@@ -46,6 +46,7 @@ export function App({ session }: { session: Session }) {
             '/questionnaires',
             '/rates',
             '/formulas',
+            '/quotes',
             '/customers/:reference?',
           ].map((path) => <Route key={path} path={path} element={<Workspace session={session} />} />)
         ) : (

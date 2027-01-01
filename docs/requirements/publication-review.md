@@ -1,6 +1,17 @@
 # Reviewing product configuration
 
-This walkthrough uses fictional data and two separate internal accounts. It covers PAS-33, PAS-35 and PAS-37.
+This walkthrough uses fictional data and two separate internal accounts. It covers PAS-33, PAS-35, PAS-37, PAS-64 and PAS-22.
+
+## Publish a formula and check the quotation
+
+1. Use a published product and matching published rate table. For a single band, no threshold is needed. With two bands A and B and an upper limit of £250,000 for A, £250,000 belongs to A and £250,001 to B. Each benefit selects its own band.
+2. As a maker with rate management and approval submission access, save a formula and run a premium comparison. The exact formula must have a successful saved scenario on its side of the comparison. A failed joint-life lookup alone does not qualify.
+3. On the formula card, enter the effective start and optional exclusive end within the product period. Submit for approval. The checker needs rate change authority and must be independent of the author and maker.
+4. Open **Approvals → Formulas** as the checker. Check the formula reference, dates, factors, loadings, fees, minimums and rounding. Approve and verify the published status.
+5. Open **Quotations** with `quotes.calculate`. Use **Quick quote** for anonymous lives or **Full quote** with `customers.fetch` for linked records. Only users with `quotes.breakdown` can inspect the detailed calculation.
+6. For the browser test's 1 January 2031 start, use a single non-smoker born 1 January 1996, a 20-year term and £280,000 of life cover. At £1.25 per £1,000 with a £10 annual policy fee and no other adjustments, expect a QUO reference, £360 annually and £30 per month.
+
+If a published version is missing or ambiguous, review the effective periods before retrying. An unconfigured multi-band product needs a new product version with thresholds.
 
 ## Review a questionnaire and its rules
 
