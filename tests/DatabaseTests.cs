@@ -15,7 +15,7 @@ public class DatabaseTests
         await using var db = await stack.Open();
         const string history = "SELECT id || dateexecuted::text FROM databasechangelog ORDER BY orderexecuted";
         var applied = (await db.QueryAsync<string>(history)).ToArray();
-        const int demoChangesets = 21;
+        const int demoChangesets = 22;
         Assert.Equal(demoChangesets, applied.Length);
         await stack.Migrate("update");
         Assert.Equal(applied, await db.QueryAsync<string>(history));
@@ -27,6 +27,7 @@ public class DatabaseTests
         await stack.Run("psql", "-Xq", "-U", "pas_local", "-d", "policy_admin", "-f", "/tmp/verify-questionnaire-publication.sql");
         await stack.Run("psql", "-Xq", "-U", "pas_local", "-d", "policy_admin", "-f", "/tmp/verify-simulation.sql");
         await stack.Run("psql", "-Xq", "-U", "pas_local", "-d", "policy_admin", "-f", "/tmp/verify-formula-publication.sql");
+        await stack.Run("psql", "-Xq", "-U", "pas_local", "-d", "policy_admin", "-f", "/tmp/verify-quotation.sql");
         await stack.Migrate("rollback-count", $"--count={applied.Length}");
         Assert.True(await db.QuerySingleAsync<bool>("SELECT to_regnamespace('pas') IS NULL"));
         await stack.Migrate("update");
