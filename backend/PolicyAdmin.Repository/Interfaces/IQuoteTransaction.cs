@@ -8,4 +8,8 @@ public interface IQuoteTransaction
     Task<SimulationRate[]> FetchRatesAsync(Guid rateVersionId, SimulationKey[] keys);
     Task<long> AllocateQuotationNumberAsync();
     Task SaveQuoteAsync(QuoteRow quote, CoverRow[] covers, BreakdownRow[] benefits);
+    Task<StoredQuote[]> FetchQuotesAsync(CustomerFilter scope);
+    Task SaveRevisionAsync(Guid quoteId, Guid? parentId, string relation, DateTimeOffset expiresAt, string changedBy);
+    Task SaveActionAsync(Guid quoteId, string action, string? applicationReference, string changedBy);
+    Task<long> AllocateApplicationNumberAsync();
 }

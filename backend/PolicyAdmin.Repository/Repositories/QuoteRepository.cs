@@ -8,13 +8,19 @@ namespace PolicyAdmin.Repository.Repositories;
 
 internal sealed class QuoteRepository(Lazy<NpgsqlDataSource> source) : IQuoteRepository
 {
-    public async Task<T> ExecuteQuoteAsync<T>(Func<PublicationState, IQuoteTransaction, Task<T>> calculate,
-        CancellationToken token)
+    public Task<T> ExecuteQuoteAsync<T>(Func<PublicationState, IQuoteTransaction, Task<T>> calculate,
+        CancellationToken token) => ExecuteAsync(calculate, token, exclusive: false);
+
+    public Task<T> ExecuteQuoteChangeAsync<T>(Func<PublicationState, IQuoteTransaction, Task<T>> change,
+        CancellationToken token) => ExecuteAsync(change, token, exclusive: true);
+
+    private async Task<T> ExecuteAsync<T>(Func<PublicationState, IQuoteTransaction, Task<T>> calculate,
+        CancellationToken token, bool exclusive)
     {
         await using var db = await source.Value.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
         // Publication and permission changes take the exclusive lock. Read only after the lock is held.
-        await db.ExecuteAsync(TransactionLocks.SharedAccess(tx, token));
+        await db.ExecuteAsync(exclusive ? TransactionLocks.Access(tx, token) : TransactionLocks.SharedAccess(tx, token));
         var state = await PublicationRepository.FetchSnapshotAsync(db, tx, token);
         var result = await calculate(state, new QuoteTransaction(db, tx, token));
         await tx.CommitAsync(token);
@@ -59,5 +65,45 @@ internal sealed class QuoteTransaction(NpgsqlConnection db, NpgsqlTransaction tx
         args.Add("Covers", covers);
         args.Add("Benefits", benefits);
         return db.ExecuteAsync(Procedure("pas.\"Quotation_u\"", args));
+    }
+
+    public async Task<StoredQuote[]> FetchQuotesAsync(CustomerFilter scope)
+    {
+        var args = new DynamicParameters();
+        args.Add("BrokerageId", scope.BrokerageId, DbType.String);
+        args.Add("AssignedSubject", scope.AssignedSubject, DbType.String);
+        args.Add("Quotes", direction: ParameterDirection.Output);
+        var result = await db.FetchOutputsAsync(Procedure("pas.\"Quotation_f\"", args));
+        return result.Get<StoredQuote[]>("Quotes");
+    }
+
+    public Task SaveRevisionAsync(Guid quoteId, Guid? parentId, string relation, DateTimeOffset expiresAt,
+        string changedBy)
+    {
+        var args = new DynamicParameters();
+        args.Add("QuoteId", quoteId);
+        args.Add("ParentId", parentId, DbType.Guid);
+        args.Add("Relation", relation);
+        args.Add("ExpiresAt", expiresAt.ToUniversalTime(), DbType.DateTimeOffset);
+        args.Add("ChangedBy", changedBy);
+        return db.ExecuteAsync(Procedure("pas.\"QuoteRevision_u\"", args));
+    }
+
+    public Task SaveActionAsync(Guid quoteId, string action, string? applicationReference, string changedBy)
+    {
+        var args = new DynamicParameters();
+        args.Add("QuoteId", quoteId);
+        args.Add("Action", action);
+        args.Add("ApplicationReference", applicationReference, DbType.String);
+        args.Add("ChangedBy", changedBy);
+        return db.ExecuteAsync(Procedure("pas.\"QuoteAction_u\"", args));
+    }
+
+    public async Task<long> AllocateApplicationNumberAsync()
+    {
+        var args = new DynamicParameters();
+        args.Add("Number", dbType: DbType.Int64, direction: ParameterDirection.Output);
+        var result = await db.FetchOutputsAsync(Procedure("pas.\"ApplicationNumber_f\"", args));
+        return result.Get<long>("Number");
     }
 }
