@@ -8,16 +8,22 @@ namespace PolicyAdmin.Service.Quotations;
 
 internal static class QuoteSnapshot
 {
-    internal static async Task<QuoteResponse> SaveAsync(AccessActor actor, QuoteAccess access, IQuoteTransaction tx,
-        QuoteRequest request, LevelTermRequest lives, PremiumScenario scenario, QuotePricingConfiguration configuration,
-        PremiumBreakdown premium)
+    internal static async Task<string> AllocateReferenceAsync(IQuoteTransaction tx)
     {
         var number = await tx.AllocateQuotationNumberAsync();
-        var reference = "QUO-" + number.ToString("D6", CultureInfo.InvariantCulture);
+        return "QUO-" + number.ToString("D6", CultureInfo.InvariantCulture);
+    }
+
+    internal static async Task<QuoteResponse> SaveAsync(AccessActor actor, QuoteAccess access, IQuoteTransaction tx,
+        QuoteRequest request, LevelTermRequest lives, PremiumScenario scenario, QuotePricingConfiguration configuration,
+        PremiumBreakdown premium, QuoteOrigin origin)
+    {
+        var reference = await AllocateReferenceAsync(tx);
         var id = scenario.ScenarioId;
         var quote = new QuoteRow(id, reference, configuration.Product.ProductVersionId,
             configuration.Rate.RateVersionId, configuration.Formula.FormulaVersionId,
-            actor.Profile.BrokerageId, actor.Subject, request.FirstLife.CustomerReference,
+            origin.Parent is { } parent ? parent.BrokerageId : actor.Profile.BrokerageId,
+            origin.Parent?.AssignedSubject ?? actor.Subject, request.FirstLife.CustomerReference,
             request.SecondLife?.CustomerReference, lives.ProposedStartDate, lives.FirstBirthDate,
             scenario.FirstLife.Smoker, lives.SecondBirthDate, scenario.SecondLife?.Smoker,
             lives.TermYears, scenario.Frequency.ToString(), premium.PolicyMinimumAdjustmentGbp, premium.AnnualGbp,
@@ -27,6 +33,7 @@ internal static class QuoteSnapshot
             b.AnnualRate, b.BaseGbp, b.MedicalLoadingGbp, b.OccupationalLoadingGbp, b.FeeGbp,
             b.MinimumAdjustmentGbp, b.TotalGbp));
         await tx.SaveQuoteAsync(quote, covers.ToArray(), benefits.ToArray());
+        await tx.SaveRevisionAsync(id, origin.Parent?.QuoteId, origin.Relation, origin.ExpiresAt, access.Username);
 
         // Retain the complete calculation even when the caller can see only the payable amounts.
         return new(reference, premium.AnnualGbp, premium.RegularInstalmentGbp, premium.LastInstalmentGbp,

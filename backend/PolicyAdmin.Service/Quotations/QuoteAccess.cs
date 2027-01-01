@@ -3,7 +3,7 @@ using PolicyAdmin.Service.Policies;
 
 namespace PolicyAdmin.Service.Quotations;
 
-internal sealed record QuoteAccess(string Username, CustomerFilter? Scope, bool ShowBreakdown)
+internal sealed record QuoteAccess(string Username, CustomerFilter? Scope, bool ShowBreakdown, CustomerFilter QuoteScope)
 {
     internal static bool CanCalculate(AccessActor actor, bool full)
     {
@@ -28,7 +28,8 @@ internal sealed record QuoteAccess(string Username, CustomerFilter? Scope, bool 
         var current = new AccessActor(actor.Subject, new(user.DisplayName, user.Roles, permissions, user.BrokerageId));
         if (!CanCalculate(current, full))
             return null;
+        var assigned = user.BrokerageId is null || permissions.Contains("brokerage.viewAll") ? null : actor.Subject;
         return new(user.Username, full ? CustomerAccess.Scope(current) : null,
-            permissions.Contains(AccessPolicy.QuotesBreakdown));
+            permissions.Contains(AccessPolicy.QuotesBreakdown), new(user.BrokerageId, assigned));
     }
 }
