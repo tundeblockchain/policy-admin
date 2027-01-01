@@ -29,10 +29,18 @@ internal sealed class PublicationRepository(Lazy<NpgsqlDataSource> source) : IPu
         if (decision.Outcome != AccessOutcome.Allowed)
             return decision.Outcome;
 
-        var write = decision.Write ?? throw new InvalidOperationException("Missing publication write.");
         try
         {
-            await db.ExecuteAsync(BuildPublicationCommand(write, decision.Predecessors ?? [], tx, token));
+            if (decision.Write is { } write)
+                await db.ExecuteAsync(BuildPublicationCommand(write, decision.Predecessors ?? [], tx, token));
+            else if (decision.FormulaWrite is { } formula)
+                await db.ExecuteAsync(FormulaPublicationCommands.BuildWriteCommand(formula, tx, token));
+            else
+                throw new InvalidOperationException("Missing publication write.");
+
+            // A formula cannot outlive the product it prices. Both closures must commit with the successor.
+            if (decision.FormulaClosure is { } closure)
+                await db.ExecuteAsync(FormulaPublicationCommands.BuildWriteCommand(closure, tx, token));
             await tx.CommitAsync(token);
             return AccessOutcome.Allowed;
         }
@@ -43,7 +51,7 @@ internal sealed class PublicationRepository(Lazy<NpgsqlDataSource> source) : IPu
         }
     }
 
-    private static async Task<PublicationState> FetchSnapshotAsync(NpgsqlConnection db, NpgsqlTransaction tx,
+    internal static async Task<PublicationState> FetchSnapshotAsync(NpgsqlConnection db, NpgsqlTransaction tx,
         CancellationToken token)
     {
         var access = await AuthorityRepository.Snapshot(db, tx, token);
@@ -71,7 +79,8 @@ internal sealed class PublicationRepository(Lazy<NpgsqlDataSource> source) : IPu
                 throw new DataException("Missing rate creator.");
             rates[i] = rates[i] with { CreatedBy = creator };
         }
-        return new(access, result.Get<PublicationRow[]>("Rows"), products, rates);
+        var snapshot = new PublicationState(access, result.Get<PublicationRow[]>("Rows"), products, rates);
+        return await FormulaPublicationCommands.FetchFormulaStateAsync(db, tx, snapshot, token);
     }
 
     private static CommandDefinition BuildPublicationCommand(PublicationWrite write, PublicationClosure[] previous,

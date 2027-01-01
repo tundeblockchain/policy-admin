@@ -8,7 +8,7 @@ using PolicyAdmin.Service.Simulations;
 namespace PolicyAdmin.AcceptanceTests;
 
 [Collection("Acceptance")]
-public sealed class FormulaTests
+public sealed partial class FormulaTests
 {
     private const string Formulas = "/api/formulas";
     private const string Simulations = Formulas + "/simulations";
@@ -28,26 +28,34 @@ public sealed class FormulaTests
         using var broker = api.DemoClient("pas-broker");
         const string users = "/api/admin/users";
         var user = (await admin.GetFromJsonAsync<ManagedUser[]>(users))!.Single(u => u.Uid == "pas-admin");
-        var role = new RoleChange("Configurator", ["products.manage", "rates.manage"], null);
+        var role = new RoleChange("Configurator",
+            ["products.manage", "rates.manage"], null);
         (await admin.PostAsJsonAsync("/api/admin/roles", role)).EnsureSuccessStatusCode();
         var assignment = new Assignment(user.Uid, [.. user.Roles, role.Name], true, user.Revision);
         (await admin.PutAsJsonAsync(users, assignment)).EnsureSuccessStatusCode();
 
         var draft = ProductDraft.CreateDefaults() with
         {
-            EffectiveFrom = Start, CoverBands = ["A"], MinimumEntryAge = 36, MaximumEntryAge = 36,
+            EffectiveFrom = Start, CoverBands = ["A"],
+            MinimumEntryAge = 36, MaximumEntryAge = 36,
             MinimumTermYears = 25, MaximumTermYears = 25, AllowJointFirstDeath = false, AllowAdditional = false,
             MinimumCriticalIllnessGbp = 1000m, MaximumCriticalIllnessGbp = 50000m
         };
         using var saved = await admin.PostAsJsonAsync("/api/product-versions", draft);
         saved.EnsureSuccessStatusCode();
-        var product = (await saved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("productVersionId").GetGuid();
+        var version = (await saved.Content.ReadFromJsonAsync<ProductVersion>())!;
+        var product = version.ProductVersionId;
         var rates = await ImportRatesAsync(admin, product);
         var query = $"?productVersionId={product}";
         var defaults = (await admin.GetFromJsonAsync<FormulaRequest>(Formulas + "/defaults" + query))!;
         Assert.Equal(2, defaults.Benefits.Length);
         var current = await SaveFormulaAsync(admin, defaults);
         var proposed = await SaveFormulaAsync(admin, defaults with { PolicyFeeGbp = 10m });
+        using var checker = api.DemoClient("pas-staff");
+        await PublishVersionAsync(admin, checker, "Product", product);
+        await PublishVersionAsync(admin, checker, "Rate", rates);
+        using var noEvidence = await admin.PostAsJsonAsync(FormulaQueue, new { formulaVersionId = current, effectiveFrom = Start });
+        Assert.Equal(HttpStatusCode.Conflict, noEvidence.StatusCode);
         var versions = await admin.GetFromJsonAsync<FormulaVersion[]>(Formulas + query);
         Assert.Equal(2, versions!.Length);
         Assert.Equal(10m, versions.Single(v => v.FormulaVersionId == proposed).PolicyFeeGbp);
@@ -83,6 +91,7 @@ public sealed class FormulaTests
         Assert.Equal(detail.Covers, history.Covers);
         Assert.Equal(detail.Results, history.Results);
         Assert.Equal(detail.Benefits, history.Benefits);
+        await VerifyFormulaPublicationAsync(admin, checker, broker, current, proposed);
     }
 
     private static async Task<Guid> SaveFormulaAsync(HttpClient client, FormulaRequest request)

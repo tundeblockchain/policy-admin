@@ -51,12 +51,17 @@ internal sealed record PublicationTarget(ProductVersion Product, RateVersionSumm
             return new(decision.Outcome);
 
         var publish = write.Status == "Approved";
-        var closures = publish ? PublicationTimeline.PlanClosures(state, this) : [];
+        FormulaPublicationRow? previous = null;
+        var closures = publish ? PublicationTimeline.PlanClosures(state, this, out previous) : [];
         if (closures is null)
             return new(AccessOutcome.Conflict);
 
         return new(AccessOutcome.Allowed, new(write.Id, Product.ProductVersionId, Rate?.RateVersionId,
             publish ? "Published" : write.Status, write.Revision, write.ActorUid, write.ActorName, write.Reason,
-            write.CheckerName, write.CheckerUid, End), closures);
+            write.CheckerName, write.CheckerUid, End), closures)
+        {
+            // Product closure is always first, followed by any rate closure.
+            FormulaClosure = FormulaTimeline.Close(previous, Start, write, productClosureId: closures.FirstOrDefault()?.Id)
+        };
     }
 }
