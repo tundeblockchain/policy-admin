@@ -2,6 +2,8 @@ import { useId, useState } from 'react'
 import { Box, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
 import type { Customer } from '../api/customer'
 import type { CustomerClient } from '../api/customerClient'
+import type { QuoteClient } from '../api/quoteClient'
+import { CustomerQuotes } from '../components/CustomerQuotes'
 import { CustomerOverview, date } from '../components/CustomerOverview'
 import { Relationships } from './Relationships'
 import { focusHeading } from '../utils/focusHeading'
@@ -9,9 +11,9 @@ import { gradients } from '../styles/theme'
 
 const sections = ['Overview', 'Relationships', 'Linked records', 'Notes', 'Attachments'] as const
 type Section = (typeof sections)[number]
-type Props = { customer: Customer; client: CustomerClient; change?: () => void }
+type Props = { customer: Customer; client: CustomerClient; change?: () => void; quotes?: QuoteClient }
 
-export function Customer360({ customer, client, change }: Props) {
+export function Customer360({ customer, client, change, quotes }: Props) {
   const {
     reference,
     details: { personal },
@@ -29,8 +31,12 @@ export function Customer360({ customer, client, change }: Props) {
         <Typography variant="h2" component="h3">
           {section}
         </Typography>
-        <Typography role="status">No {section.toLowerCase()} to show.</Typography>
-        {section === 'Linked records' && (
+        {section === 'Linked records' && quotes ? (
+          <CustomerQuotes client={quotes} reference={reference} />
+        ) : (
+          <Typography role="status">No {section.toLowerCase()} to show.</Typography>
+        )}
+        {section === 'Linked records' && !quotes && (
           <Typography color="text.secondary">
             Quotes, applications, policies, payments, claims and documents will appear here when available.
           </Typography>

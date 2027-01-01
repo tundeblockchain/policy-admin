@@ -41,7 +41,7 @@ function QuoteBreakdown({ data }: { data: Breakdown }) {
     </Stack>
   )
 }
-type Props = { quote: Quote; input: QuoteInput; breakdown: boolean; reset: () => void }
+type Props = { quote: Quote; input: QuoteInput; breakdown: boolean; reset?: () => void }
 export function QuoteResult({ quote, input, breakdown, reset }: Props) {
   return (
     <Stack spacing={2} sx={{ overflowWrap: 'anywhere' }}>
@@ -80,9 +80,11 @@ export function QuoteResult({ quote, input, breakdown, reset }: Props) {
         )}
       </Stack>
       {breakdown && quote.breakdown && <QuoteBreakdown data={quote.breakdown} />}
-      <Button variant="outlined" onClick={reset} sx={{ alignSelf: 'start' }}>
-        New quote
-      </Button>
+      {reset && (
+        <Button variant="outlined" onClick={reset} sx={{ alignSelf: 'start' }}>
+          New quote
+        </Button>
+      )}
     </Stack>
   )
 }

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import type { CustomerClient } from '../api/customerClient'
+import type { QuoteClient } from '../api/quoteClient'
 import { CustomerForm } from '../components/CustomerForm'
 import { Customer360 } from './Customer360'
 import { mergeReviewPath } from '../state/approvalQueues'
@@ -9,8 +10,8 @@ import type { MergeClient } from '../api/mergeClient'
 import { CustomerMerges } from './CustomerMerges'
 import { CustomerRead } from '../components/CustomerRead'
 
-type Props = { merges?: MergeClient; client: CustomerClient; editable: boolean }
-function RecordView({ client, editable, reference }: Props & { reference: string }) {
+type Props = { quotes?: QuoteClient; merges?: MergeClient; client: CustomerClient; editable: boolean }
+function RecordView({ client, editable, reference, quotes }: Props & { reference: string }) {
   const [changing, setChanging] = useState<string>()
   const get = useCallback((signal: AbortSignal) => client.get(reference, signal), [client, reference])
   const close = () => setChanging(undefined)
@@ -25,6 +26,7 @@ function RecordView({ client, editable, reference }: Props & { reference: string
         <CustomerRead read={get}>
           {(customer) => (
             <Customer360
+              quotes={quotes}
               client={client}
               customer={customer}
               change={editable ? () => setChanging(customer.reference) : undefined}
@@ -36,7 +38,7 @@ function RecordView({ client, editable, reference }: Props & { reference: string
   )
 }
 
-export function Customers({ client, editable, merges }: Props) {
+export function Customers({ client, editable, merges, quotes }: Props) {
   const { reference } = useParams()
   const navigate = useNavigate()
   const [proposing, setProposing] = useState(false)
@@ -51,7 +53,13 @@ export function Customers({ client, editable, merges }: Props) {
   return (
     <Stack spacing={2} sx={{ mt: 3 }}>
       {reference ? (
-        <RecordView key={reference} reference={reference} client={client} editable={editable} />
+        <RecordView
+          key={reference}
+          reference={reference}
+          client={client}
+          editable={editable}
+          quotes={quotes}
+        />
       ) : proposing && merges?.propose ? (
         <CustomerMerges client={merges} back={() => setProposing(false)} />
       ) : register && editable ? (
