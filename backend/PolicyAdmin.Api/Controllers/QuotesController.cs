@@ -52,7 +52,7 @@ public sealed class QuotesController(IQuoteService service) : ControllerBase
 
     private ActionResult HistoryFailure(QuoteHistoryResult result) => result.Outcome switch
     {
-        AccessOutcome.Invalid => BadRequest(new { result.Failure }),
+        AccessOutcome.Invalid => BadRequest(new { result.Failure, result.EligibilityMessage }),
         AccessOutcome.Missing => NotFound(),
         AccessOutcome.Unavailable => Problem(statusCode: StatusCodes.Status503ServiceUnavailable),
         _ => Forbid()
@@ -66,7 +66,7 @@ public sealed class QuotesController(IQuoteService service) : ControllerBase
         return result.Outcome switch
         {
             AccessOutcome.Allowed => Ok(result.Data),
-            AccessOutcome.Invalid => BadRequest(new { result.Failure }),
+            AccessOutcome.Invalid => BadRequest(new { result.Failure, result.EligibilityMessage }),
             AccessOutcome.Missing => NotFound(),
             AccessOutcome.Unavailable => Problem(statusCode: StatusCodes.Status503ServiceUnavailable),
             _ => Forbid()

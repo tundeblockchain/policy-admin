@@ -82,9 +82,11 @@ internal sealed partial class QuoteService(IQuoteRepository repository, ILevelTe
             return QuoteResult.Invalid("MissingConfiguration");
 
         var product = configuration.Product;
-        var eligibility = products.EvaluateEligibility(LevelTermConfiguration.FromVersion(product), lives);
+        var limits = LevelTermConfiguration.FromVersion(product);
+        var eligibility = products.EvaluateEligibility(limits, lives);
         if (eligibility.Failure is { } failure)
-            return QuoteResult.Invalid(failure.ToString());
+            return new(AccessOutcome.Invalid, Failure: failure.ToString(),
+                EligibilityMessage: QuoteEligibility.Describe(failure, limits, lives));
         if (!CoverBandSelection.ValidLimits(product.CoverBands, product.BandUpperLimitsGbp))
             return QuoteResult.Invalid("MissingCoverBands");
 
