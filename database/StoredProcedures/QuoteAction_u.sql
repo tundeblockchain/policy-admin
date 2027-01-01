@@ -3,11 +3,12 @@
  * Parameters: QuoteId identifies the revision. Action is service supplied. ApplicationReference is optional.
  *             ChangedBy identifies the authenticated actor.
  * Amendments:
+ *   2027-01-01 Use stable integer Action codes documented in QuoteHistory.sql.
  *   2027-01-01 PAS-23 / PAS-25 Initial quote history contract.
  */
 CREATE PROCEDURE pas."QuoteAction_u"(
     IN "QuoteId" uuid,
-    IN "Action" text,
+    IN "Action" integer,
     IN "ApplicationReference" text,
     IN "ChangedBy" text
 )
@@ -24,7 +25,7 @@ BEGIN
     INSERT INTO pas."QuoteAction" ("QuoteId", "Action", "ApplicationReference", "EventID", "ChangedBy", "DateModified")
     VALUES ("QuoteId", "Action", "ApplicationReference", event_id, "ChangedBy", transaction_timestamp());
 
-    CALL pas."Audit_i"(event_id, record_key, 'Action', NULL, "Action");
+    CALL pas."Audit_i"(event_id, record_key, 'Action', NULL, "Action"::text);
     CALL pas."Audit_i"(event_id, record_key, 'ApplicationReference', NULL, "ApplicationReference");
 END;
 $$;
