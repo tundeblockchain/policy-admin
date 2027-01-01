@@ -1,13 +1,13 @@
-import { FormulaLibrary } from './FormulaLibrary'
+import { FormulaLibrary, type FormulaProps } from './FormulaLibrary'
+import { reference } from '../utils/questionnaireReferences'
 import { useState } from 'react'
 import { Alert, Button, Paper, Stack, Typography } from '@mui/material'
-import type { FormulaClient } from '../api/formulaClient'
+
 import { useConfiguration } from '../state/useConfiguration'
 import { gradients } from '../styles/theme'
 import { formatDate } from '../utils/productForm'
 import { FormulaSelect } from '../components/FormulaFields'
-type Props = { client: FormulaClient }
-export function PremiumFormulas({ client }: Props) {
+export function PremiumFormulas({ client, ...approval }: FormulaProps) {
   const { mount, retry, data, failure, reload } = useConfiguration(client.fetchProducts)
   const [selected, setSelected] = useState('')
   const product = data?.versions.find((v) => v.productVersionId === selected)
@@ -36,12 +36,13 @@ export function PremiumFormulas({ client }: Props) {
             change={setSelected}
             options={data.versions.map((v) => [
               v.productVersionId,
-              formatDate(v.effectiveFrom) + ' · ' + v.status + ' · ' + v.productVersionId,
+              formatDate(v.effectiveFrom) + ' · ' + v.status + ' · ' + reference('PRD', v.productVersionId),
             ])}
           />
           {product && (
             <FormulaLibrary
               key={selected}
+              {...approval}
               client={client}
               product={product}
               rates={data.rates.filter((r) => r.productVersionId === selected)}

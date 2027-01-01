@@ -6,6 +6,7 @@ import { App } from '../app/App'
 import { pending, rate } from '../test/publicationFixture'
 import { ConfigurationFailure } from '../api/configurationRequest'
 import type { Publication } from '../api/publications'
+import { reference } from '../utils/questionnaireReferences'
 
 const button = (name: string) => screen.getByRole('button', { name })
 function setup(row: Publication, permissions = ['approvals.fetch']) {
@@ -38,8 +39,11 @@ it('does not fetch a restricted queue', () => {
 it('identifies the exact version, explains the impact, and refreshes after approval', async () => {
   const { user, list, decide } = setup(pending)
   expect(screen.getByRole('tab', { name: 'Publications' })).toHaveAttribute('aria-selected', 'true')
-  expect(await screen.findByText(new RegExp(pending.versionId))).toBeVisible()
+  const code = reference('PRD', pending.versionId)
+  expect(await screen.findByText('Product version ' + code)).toBeVisible()
   await user.click(button('Approve'))
+  expect(screen.getByRole('dialog')).toHaveTextContent(code)
+  expect(screen.getByRole('dialog')).not.toHaveTextContent(pending.versionId)
   expect(screen.getByText(/Approval publishes this version from 1 January 2030/)).toBeVisible()
   await user.click(button('Confirm approval'))
   expect(decide).toHaveBeenCalledWith(
@@ -67,7 +71,7 @@ it('keeps the rejection reason after a stale decision', async () => {
 it('requires product publication before approving rates', async () => {
   setup({ ...pending, kind: 'Rate', rate, versionId: rate.rateVersionId, canApprove: false })
   expect(await screen.findByText(/Publish the product version before/)).toBeVisible()
-  expect(screen.getByText('Rate version ' + rate.rateVersionId)).toBeVisible()
+  expect(screen.getByText('Rate version ' + reference('RAT', rate.rateVersionId))).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Review rates' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
 })

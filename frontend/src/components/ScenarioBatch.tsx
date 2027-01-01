@@ -8,6 +8,7 @@ import { focusHeading } from '../utils/focusHeading'
 import { newScenario, scenarioInput } from '../state/scenario'
 import { FormulaSelect, fieldGrid } from './FormulaFields'
 import { ScenarioFields } from './ScenarioFields'
+import { reference } from '../utils/questionnaireReferences'
 
 type Props = {
   maxScenarios: number
@@ -28,11 +29,11 @@ export function ScenarioBatch({ product, rates, formulas, busy, compare, maxScen
   const set = (key: keyof typeof pair) => (value: string) => setPair({ ...pair, [key]: value })
   const choices: [string, string][] = formulas.map((f) => [
     f.formulaVersionId,
-    formatDate(f.dateModified) + ' · ' + f.formulaVersionId,
+    formatDate(f.dateModified) + ' · ' + reference('FRM', f.formulaVersionId),
   ])
   const tables: [string, string][] = rates.map((r) => [
     r.rateVersionId,
-    r.status + ' · ' + formatDate(r.effectiveFrom) + ' · ' + r.rateVersionId,
+    r.status + ' · ' + formatDate(r.effectiveFrom) + ' · ' + reference('RAT', r.rateVersionId),
   ])
   return (
     <form

@@ -15,6 +15,7 @@ import { QuestionnaireReferences } from './QuestionnaireReferences'
 import type { Review, Command } from '../api/publications'
 import { formatDate } from '../utils/productForm'
 import type { Decision } from '../api/publicationClient'
+import { reference } from '../utils/questionnaireReferences'
 
 type Props = {
   row: Review
@@ -58,15 +59,23 @@ export function PublicationDecision({ row, action, busy, failure, cancel, save }
               </>
             ) : (
               <Typography>
-                {row.kind} version {row.versionId}
+                {row.kind} version{' '}
+                {reference(
+                  row.kind === 'Formula' ? 'FRM' : row.kind === 'Rate' ? 'RAT' : 'PRD',
+                  row.versionId,
+                )}
               </Typography>
             )}
             {action === 'approve' && row.kind !== 'Questionnaire' && (
               <Alert severity="info">
                 Approval publishes this version from {formatDate(row.effectiveFrom)}. Any preceding open-ended{' '}
-                {row.rate ? 'rate version for this product' : 'product version and its open-ended rates'} will
-                end on that date. Existing valid quotes and issued terms stay unchanged. New quotes require a
-                published product and rates for the proposed start date.
+                {row.kind === 'Formula'
+                  ? 'formula for this product'
+                  : row.rate
+                    ? 'rate version for this product'
+                    : 'product version and its open-ended rates and formulas'}{' '}
+                will end on that date. Existing valid quotes and issued terms stay unchanged. New quotes
+                require a published product, rates and formula for the proposed start date.
               </Alert>
             )}
             <TextField

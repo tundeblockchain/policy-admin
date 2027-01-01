@@ -4,6 +4,7 @@ import { publicationClient } from '../api/publicationClient'
 import { rateReviewClient } from '../api/rateReviewClient'
 import { rateClient } from '../api/rateClient'
 import { formulaClient } from '../api/formulaClient'
+import { formulaPublicationClient } from '../api/formulaPublicationClient'
 import { productClient } from '../api/productClient'
 import { configurationRequest } from '../api/configurationRequest'
 import { mergeClient } from '../api/mergeClient'
@@ -74,6 +75,7 @@ export function createSessionStore(client: AuthClient, read = readProfile) {
           questionnairePublications: questionnairePublicationClient(requestConfiguration),
           rates: rateClient(requestConfiguration),
           formulas: formulaClient(requestConfiguration),
+          formulaPublications: formulaPublicationClient(requestConfiguration),
           publications: publicationClient(requestConfiguration),
           rateReview: rateReviewClient(requestConfiguration),
           approvals,

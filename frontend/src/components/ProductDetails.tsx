@@ -1,5 +1,6 @@
 import { Typography } from '@mui/material'
 import type { Version } from '../api/products'
+import { reference } from '../utils/questionnaireReferences'
 const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
 
 export function ProductDetails({ version: v }: { version: Version }) {
@@ -29,7 +30,7 @@ export function ProductDetails({ version: v }: { version: Version }) {
         {v.allowZeroRates ? 'allowed' : 'blocked'}
       </Typography>
       <Typography color="text.secondary" variant="body2">
-        Product version {v.productVersionId} · {v.changedBy}
+        Product version {reference('PRD', v.productVersionId)}
       </Typography>
     </>
   )

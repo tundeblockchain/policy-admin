@@ -9,6 +9,8 @@ import { labels } from '../api/approvalActions'
 import { useConfiguration } from '../state/useConfiguration'
 import { PublicationDecision } from '../components/PublicationDecision'
 import { PublicationCard } from '../components/PublicationCard'
+import { FormulaReviewCard } from '../components/FormulaReviewCard'
+import type { FormulaPublicationClient } from '../api/formulaPublicationClient'
 import { focusHeading } from '../utils/focusHeading'
 
 type Selection = { row: Review; action: Command }
@@ -17,7 +19,7 @@ export function Publications({
   rateReview,
   title = 'Product and rate versions',
 }: {
-  client: PublicationClient | QuestionnairePublicationClient
+  client: PublicationClient | QuestionnairePublicationClient | FormulaPublicationClient
   title?: string
   rateReview?: RateReviewClient
 }) {
@@ -62,7 +64,9 @@ export function Publications({
         <>
           {!data.length && <Typography>No publication requests yet.</Typography>}
           {data.map((row) =>
-            row.kind === 'Questionnaire' ? (
+            row.kind === 'Formula' ? (
+              <FormulaReviewCard key={row.id} row={row} open={(action) => open(row, action)} />
+            ) : row.kind === 'Questionnaire' ? (
               <QuestionnaireReviewCard key={row.id} row={row} open={(action) => open(row, action)} />
             ) : (
               <PublicationCard
