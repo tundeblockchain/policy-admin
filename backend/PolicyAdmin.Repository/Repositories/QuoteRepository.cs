@@ -94,6 +94,7 @@ internal sealed class QuoteTransaction(NpgsqlConnection db, NpgsqlTransaction tx
         var args = new DynamicParameters();
         args.Add("QuoteId", quoteId);
         args.Add("Action", (int)action);
+        args.Add("ActionName", action.ToString());
         args.Add("ApplicationReference", applicationReference, DbType.String);
         args.Add("ChangedBy", changedBy);
         return db.ExecuteAsync(Procedure("pas.\"QuoteAction_u\"", args));
