@@ -4,6 +4,7 @@ import type { PublicationClient } from '../api/publicationClient'
 import type { RateReviewClient } from '../api/rateReviewClient'
 import type { RateClient } from '../api/rateClient'
 import type { FormulaClient } from '../api/formulaClient'
+import type { FormulaPublicationClient } from '../api/formulaPublicationClient'
 import type { ProductClient } from '../api/productClient'
 import type { MergeClient } from '../api/mergeClient'
 import type { CustomerClient } from '../api/customerClient'
@@ -26,6 +27,7 @@ export type Session =
       questionnairePublications?: QuestionnairePublicationClient
       rates?: RateClient
       formulas?: FormulaClient
+      formulaPublications?: FormulaPublicationClient
       publications?: PublicationClient
       rateReview?: RateReviewClient
       approvals?: ApprovalClient

@@ -21,8 +21,13 @@ export function permittedQueues(session: Extract<Session, { status: 'ready' }>) 
     publications && (permissions.includes('rates.manage') || permissions.includes('approvals.approve'))
       ? session.rateReview
       : undefined
-  if (requests || reviews || publications || questionnaires)
-    return { requests, reviews, publications, rateReview, questionnaires }
+  const formulas =
+    permissions.includes('approvals.fetch') &&
+    (permissions.includes('rates.manage') || permissions.includes('approvals.approve'))
+      ? session.formulaPublications
+      : undefined
+  if (requests || reviews || publications || questionnaires || formulas)
+    return { requests, reviews, publications, rateReview, questionnaires, formulas }
 }
 
 export type ApprovalQueues = NonNullable<ReturnType<typeof permittedQueues>>

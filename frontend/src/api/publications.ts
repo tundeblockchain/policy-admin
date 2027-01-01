@@ -38,7 +38,10 @@ export type QuestionnairePublication = PublicationReview & {
   questionnaire: Questionnaire
   ruleVersion: RuleSet
 }
-export type Review = Publication | QuestionnairePublication
+export type Review =
+  | Publication
+  | QuestionnairePublication
+  | import('./formulaPublicationClient').FormulaPublication
 export function availableActions(row: Review) {
   const allowed: Record<Command, boolean> = {
     approve:

@@ -8,7 +8,7 @@ import { MergeReviews } from './MergeReviews'
 
 type Props = { queues: ApprovalQueues; permissions: string[] }
 export function ApprovalCentre({
-  queues: { requests, reviews, publications, rateReview, questionnaires },
+  queues: { requests, reviews, publications, rateReview, questionnaires, formulas },
   permissions,
 }: Props) {
   const [params, setParams] = useSearchParams()
@@ -18,6 +18,7 @@ export function ApprovalCentre({
     ...(reviews ? [{ value: 'merges', label: 'Customer merges' }] : []),
     ...(publications ? [{ value: 'publications', label: 'Publications' }] : []),
     ...(questionnaires ? [{ value: 'questionnaires', label: 'Questionnaires' }] : []),
+    ...(formulas ? [{ value: 'formulas', label: 'Formulas' }] : []),
   ]
   const selected = params.get('queue') ?? available[0]?.value
   const allowed = available.some(({ value }) => value === selected)
@@ -60,6 +61,9 @@ export function ApprovalCentre({
           )}
           {value === selected && value === 'questionnaires' && questionnaires && (
             <Publications client={questionnaires} title="Questionnaires and underwriting rules" />
+          )}
+          {value === selected && value === 'formulas' && formulas && (
+            <Publications client={formulas} title="Premium formula approvals" />
           )}
         </Box>
       ))}

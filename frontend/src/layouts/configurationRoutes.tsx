@@ -47,7 +47,11 @@ export function configurationRoutes(session: Extract<Session, { status: 'ready' 
       'Premium formulas',
       Calculator,
       internal && session.permissions.includes('rates.manage') && session.formulas && (
-        <PremiumFormulas client={session.formulas} />
+        <PremiumFormulas
+          client={session.formulas}
+          approvals={canFetch ? session.formulaPublications : undefined}
+          canSubmit={canSubmit}
+        />
       ),
     ),
     configuration(

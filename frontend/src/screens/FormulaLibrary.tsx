@@ -9,12 +9,18 @@ import { FormulaEditor } from '../components/FormulaEditor'
 import { ScenarioBatch } from '../components/ScenarioBatch'
 import { PremiumBreakdown } from '../components/PremiumBreakdown'
 import { FormulaHistory } from '../components/FormulaHistory'
-type Props = { client: FormulaClient }
+import type { FormulaPublicationClient } from '../api/formulaPublicationClient'
+export type FormulaProps = {
+  client: FormulaClient
+  approvals?: FormulaPublicationClient
+  canSubmit?: boolean
+}
 export function FormulaLibrary({
   client,
   product,
   rates,
-}: Props & { product: Version; rates: RateSummary[] }) {
+  ...approval
+}: FormulaProps & { product: Version; rates: RateSummary[] }) {
   const id = product.productVersionId
   const load = useCallback((signal: AbortSignal) => client.fetchLibrary(id, signal), [client, id])
   const { mount, retry, data, setData, busy, run, failure, reload, setFailure } = useConfiguration(load)
@@ -102,6 +108,8 @@ export function FormulaLibrary({
                 <Alert severity="info">Import rates for this product to compare premiums.</Alert>
               )}
               <FormulaHistory
+                product={product}
+                {...approval}
                 {...data}
                 busy={busy}
                 open={(batchId) => void run((signal) => client.fetchBatch(id, batchId, signal), setResult)}

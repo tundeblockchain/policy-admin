@@ -5,6 +5,7 @@ import { useState } from 'react'
 import type { RateReviewClient } from '../api/rateReviewClient'
 import { RateReviewDialog } from './RateReviewDialog'
 import { formatDate } from '../utils/productForm'
+import { reference } from '../utils/questionnaireReferences'
 
 type Props = { row: Publication; open: (action: Command) => void; rateReview?: RateReviewClient }
 export function PublicationCard({ row, open, rateReview }: Props) {
@@ -30,7 +31,7 @@ export function PublicationCard({ row, open, rateReview }: Props) {
       {rate && (
         <>
           <Typography fontWeight="bold">{rate.rowCount.toLocaleString('en-GB')} annual rates</Typography>
-          <Typography>Rate version {rate.rateVersionId}</Typography>
+          <Typography>Rate version {reference('RAT', rate.rateVersionId)}</Typography>
           <Typography>Product status · {product.status}</Typography>
           {row.status === 'Pending' && product.status !== 'Published' && (
             <Typography>Publish the product version before approving its rates.</Typography>

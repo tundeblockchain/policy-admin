@@ -20,7 +20,8 @@ async function saveFormula(page, fee) {
   const response = await saved
   expect(response.status()).toBe(201)
   const { formulaVersionId } = await response.json()
-  await expect(page.getByText(formulaVersionId, { exact: true })).toBeVisible()
+  await expect(page.getByRole('article', { name: /^FRM-/ }).first()).toBeVisible()
+  await expect(page.getByText(formulaVersionId, { exact: true })).toHaveCount(0)
   return formulaVersionId
 }
 
@@ -41,7 +42,8 @@ async function fillScenario(group, joint) {
 
 async function verifyComparison(page, batchId) {
   await expect(page.getByRole('heading', { name: 'Saved comparison' })).toBeVisible()
-  await expect(page.getByText(batchId, { exact: false })).toBeVisible()
+  await expect(page.getByText(/CMP-/).first()).toBeVisible()
+  await expect(page.getByText(batchId, { exact: false })).toHaveCount(0)
   await expect(page.getByText('£350.00 annually')).toBeVisible()
   await expect(page.getByText('Regular monthly payment · £29.17')).toBeVisible()
   await expect(page.getByText('Final payment · £29.13')).toBeVisible()
@@ -65,6 +67,7 @@ export async function formulas(page, step) {
   const current = await saveFormula(page, '0')
   const proposed = await saveFormula(page, '10')
   expect(current).not.toBe(proposed)
+  await expect(page.getByText(/Save a successful premium comparison/)).toHaveCount(2)
 
   step('compare the same rate with two fees, including an absent joint key')
   await button(page, 'Compare premiums').click()
@@ -89,5 +92,29 @@ export async function formulas(page, step) {
   await selectPublished(page, /Product version/)
   await button(page, 'View comparison').click()
   await verifyComparison(page, batch.batchId)
+  step('submit the simulated formula with its effective date')
+  await page.reload()
+  await selectPublished(page, /Product version/)
+  const card = page.getByRole('article', { name: /^FRM-/ }).filter({ hasText: '£10.00' }).first()
+  await card.getByLabel('Effective from').fill('2031-01-01')
+  const submitted = page.waitForResponse((r) => r.url().endsWith('/api/formula-publications') && r.request().method() === 'POST')
+  await button(card, 'Submit for approval').click()
+  expect((await submitted).status()).toBe(204)
+  await expect(card.getByText('Pending', { exact: true })).toBeVisible()
+  await page.goto('/approvals?queue=formulas')
+  await expect(page.getByText('Pending', { exact: true })).toBeVisible()
+  await expect(button(page, 'Approve')).toHaveCount(0)
+  await signOut(page)
+
+  step('approve the formula independently and verify publication survives reload')
+  await signIn(page, 'admin', 200)
+  await page.goto('/approvals?queue=formulas')
+  await expect(page.getByText('£10.00', { exact: true }).first()).toBeVisible()
+  await button(page, 'Approve').click()
+  const published = page.waitForResponse('**/api/formula-publications/*/approve')
+  await button(page, 'Confirm approval').click()
+  expect((await published).status()).toBe(204)
+  await page.reload()
+  await expect(page.getByText('Published', { exact: true })).toBeVisible()
   await signOut(page)
 }

@@ -4,6 +4,7 @@ import { groupScenarios, type Detail } from '../api/simulationDetail'
 import { formatDate } from '../utils/productForm'
 import { focusHeading } from '../utils/focusHeading'
 import { fieldGrid } from './FormulaFields'
+import { reference } from '../utils/questionnaireReferences'
 const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
 const life = (age: number, smoker: boolean) => String(age) + (smoker ? ' smoker' : ' non-smoker')
 type Props = { detail: Detail; formulas: Formula[] }
@@ -18,7 +19,7 @@ export function PremiumBreakdown({ detail, formulas }: Props) {
         Saved comparison
       </Typography>
       <Typography>
-        {formatDate(batch.dateModified)} · {batch.changedBy} · {batch.batchId}
+        {formatDate(batch.dateModified)} · {reference('CMP', batch.batchId)}
       </Typography>
       {scenarios.map((s, index) => (
         <Stack key={s.scenarioId} spacing={1}>
@@ -94,9 +95,10 @@ export function PremiumBreakdown({ detail, formulas }: Props) {
                       </Typography>
                     </>
                   )}
-                  <Typography variant="body2">Formula {id}</Typography>
+                  <Typography variant="body2">Formula {reference('FRM', id)}</Typography>
                   <Typography variant="body2">
-                    Rates {proposed ? batch.proposedRateVersionId : batch.currentRateVersionId}
+                    Rates{' '}
+                    {reference('RAT', proposed ? batch.proposedRateVersionId : batch.currentRateVersionId)}
                   </Typography>
                 </Stack>
               )
