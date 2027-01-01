@@ -1,8 +1,21 @@
+using System.Text.Json.Serialization;
 using PolicyAdmin.Repository.Models;
 
 namespace PolicyAdmin.Service.Quotations;
 
-public sealed record QuoteRevision(QuoteRequest Input, QuoteResponse Quote, string Status,
+// Route names stay human readable. Commands are distinct from the status produced by a transition.
+public enum QuoteCommand
+{
+    Duplicate = 1,
+    Accept = 2,
+    Convert = 3,
+    Reprice = 4,
+    Revise = 5
+}
+
+public sealed record QuoteRevision(QuoteRequest Input, QuoteResponse Quote,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<QuoteStatus>))]
+    QuoteStatus Status,
     DateTimeOffset ExpiresAt, string? ParentReference, string? ApplicationReference, int Revision);
 
 public sealed record QuoteHistoryResult(AccessOutcome Outcome, QuoteRevision[]? Data = null, string? Failure = null)
@@ -21,4 +34,4 @@ public sealed class QuoteSettings
     }
 }
 
-internal sealed record QuoteOrigin(DateTimeOffset ExpiresAt, QuoteRow? Parent = null, string Relation = "Root");
+internal sealed record QuoteOrigin(DateTimeOffset ExpiresAt, QuoteRow? Parent = null, QuoteRelation Relation = QuoteRelation.Root);

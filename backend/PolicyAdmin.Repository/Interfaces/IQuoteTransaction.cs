@@ -9,7 +9,7 @@ public interface IQuoteTransaction
     Task<long> AllocateQuotationNumberAsync();
     Task SaveQuoteAsync(QuoteRow quote, CoverRow[] covers, BreakdownRow[] benefits);
     Task<StoredQuote[]> FetchQuotesAsync(CustomerFilter scope);
-    Task SaveRevisionAsync(Guid quoteId, Guid? parentId, string relation, DateTimeOffset expiresAt, string changedBy);
-    Task SaveActionAsync(Guid quoteId, string action, string? applicationReference, string changedBy);
+    Task SaveRevisionAsync(Guid quoteId, Guid? parentId, QuoteRelation relation, DateTimeOffset expiresAt, string changedBy);
+    Task SaveActionAsync(Guid quoteId, QuoteStatus action, string? applicationReference, string changedBy);
     Task<long> AllocateApplicationNumberAsync();
 }

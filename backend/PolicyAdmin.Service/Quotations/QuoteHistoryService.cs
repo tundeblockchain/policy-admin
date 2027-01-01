@@ -26,7 +26,7 @@ internal sealed partial class QuoteService
             return new(AccessOutcome.Allowed, ordered.Select(reference => indexed[reference]).ToArray());
         }, token);
 
-    public Task<QuoteHistoryResult> ChangeQuoteAsync(AccessActor actor, string reference, string action,
+    public Task<QuoteHistoryResult> ChangeQuoteAsync(AccessActor actor, string reference, QuoteCommand action,
         QuoteRequest? request, CancellationToken token) =>
         ExecuteHistoryAsync(actor, true, async (state, tx, access) =>
         {
@@ -40,15 +40,15 @@ internal sealed partial class QuoteService
             token.ThrowIfCancellationRequested();
             return action switch
             {
-                "accept" when full && revision.Status == "Calculated" =>
-                    await RecordActionAsync(tx, source, "Accepted", access.Username),
-                "convert" when full && revision.Status == "Accepted" =>
-                    await RecordActionAsync(tx, source, "Converted", access.Username),
-                "duplicate" => await CreateRevisionAsync(actor, state, tx, access, source, revision.Input, "Duplicate", token),
-                "reprice" when revision.Status == "Expired" =>
-                    await CreateRevisionAsync(actor, state, tx, access, source, revision.Input, "Reprice", token),
-                "revise" when revision.Status == "Calculated" && request is not null =>
-                    await CreateRevisionAsync(actor, state, tx, access, source, request, "Revision", token),
+                QuoteCommand.Accept when full && revision.Status == QuoteStatus.Calculated =>
+                    await RecordActionAsync(tx, source, QuoteStatus.Accepted, access.Username),
+                QuoteCommand.Convert when full && revision.Status == QuoteStatus.Accepted =>
+                    await RecordActionAsync(tx, source, QuoteStatus.Converted, access.Username),
+                QuoteCommand.Duplicate => await CreateRevisionAsync(actor, state, tx, access, source, revision.Input, QuoteRelation.Duplicate, token),
+                QuoteCommand.Reprice when revision.Status == QuoteStatus.Expired =>
+                    await CreateRevisionAsync(actor, state, tx, access, source, revision.Input, QuoteRelation.Reprice, token),
+                QuoteCommand.Revise when revision.Status == QuoteStatus.Calculated && request is not null =>
+                    await CreateRevisionAsync(actor, state, tx, access, source, request, QuoteRelation.Revision, token),
                 _ => QuoteHistoryResult.Invalid("InvalidAction")
             };
         }, token);
