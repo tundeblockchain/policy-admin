@@ -1,8 +1,24 @@
 # Repository and application checks
 
 The **Quality** workflow runs one required job, **Repository quality**, on pull
-requests targeting `main` or `stack/**` and pushes to `main`. Every step must pass. The job
-checks out the proposed merge on a PR and the pushed commit on `main`.
+requests targeting `main` or `stack/**` and pushes to `main`. Every selected step must pass.
+The job compares the proposed merge against the PR's immediate base. Moving a file
+counts both its old and new paths. The job summary records the selected scope.
+
+| Changed paths on a PR | Checks in addition to repository validation |
+| --- | --- |
+| Only docs, root README or AGENTS, or tests README | None |
+| `frontend/` | Frontend checks only |
+| `backend/` or non-browser C# tests | .NET build, unit and integration tests, including database checks |
+| `database/` or DatabaseTests.cs | Database migration, concurrency and restore tests using the .NET harness |
+| Playwright scripts in tests or BrowserTests.cs | Browser journeys using the .NET harness, Vite and Chromium. Include frontend checks if frontend code changed |
+| Frontend or browser plus backend or database, shared tooling, unknown paths or empty diff | Full suite |
+
+Changes to the shared Database.cs fixture also run backend integration tests for API grants.
+Documentation can accompany a layer without widening its scope. Pushes to `main`
+always run the full suite. Separate frontend and backend PRs can therefore reveal
+integration failures after merge. Run the full suite locally before merging contract
+changes. Test the routing rules with `node --test scripts/quality-scope.test.mjs`.
 
 | Step | What blocks the job |
 | --- | --- |
@@ -46,7 +62,7 @@ avoid running those commands twice.
    under `backend/PolicyAdmin.Api.Tests` calling
    `Xunit.Assert.Fail("Intentional PAS-21 probe")`. Open a test PR targeting
    `main`. Never merge the probe.
-2. Verify that the test fails in the final step, **Repository quality** is red
+2. Verify that the test fails in the backend test step, **Repository quality** is red
    and GitHub reports the required check blocking merge. A setup failure
    does not prove propagation of a failing test.
 3. Remove the fact in a second commit on the same branch. Confirm the new
