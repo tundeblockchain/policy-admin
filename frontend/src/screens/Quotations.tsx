@@ -1,7 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
 import { Alert, Button, Paper, Stack, Typography } from '@mui/material'
-import type { CustomerClient } from '../api/customerClient'
-import type { QuoteClient } from '../api/quoteClient'
 import type { Quote, QuoteInput } from '../api/quotes'
 import { ConfigurationFailure } from '../api/configurationRequest'
 import { QuoteFields } from '../components/QuoteFields'
@@ -10,9 +8,8 @@ import { blankLife, blankQuote, quoteInput } from '../state/quoteForm'
 import { gradients } from '../styles/theme'
 import { focusHeading } from '../utils/focusHeading'
 import { Link, useSearchParams } from 'react-router'
-import { SavedQuotes } from './SavedQuotes'
+import { SavedQuotes, type QuoteWorkspaceProps as Props } from './SavedQuotes'
 
-type Props = { client: QuoteClient; customers?: CustomerClient; breakdown: boolean }
 export function Quotations(props: Props) {
   const [params] = useSearchParams()
   if (params.has('quote') || params.get('view') !== 'new')

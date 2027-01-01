@@ -1,3 +1,4 @@
+import { outcomeLabels } from '../api/questionnaires'
 import { useQuestionnaire } from '../state/useQuestionnaire'
 import { questionnaireOption, ruleOption } from '../utils/questionnaireReferences'
 import { Alert, Button, Stack, Paper, Typography } from '@mui/material'
@@ -107,7 +108,8 @@ export function QuestionnaireWorkspace({ client, product, approvals, canSubmit }
                     )}
                     {rules?.rules.map((r) => (
                       <Typography key={r.code}>
-                        {r.code} · {r.fieldCode} {r.operator} {r.operand} → {r.outcome} · {r.reason}
+                        {r.code} · {r.fieldCode} {r.operator} {r.operand} → {outcomeLabels[r.outcome]} ·{' '}
+                        {r.reason}
                       </Typography>
                     ))}
                     {rules && approvals && (

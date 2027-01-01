@@ -1,5 +1,5 @@
 import { TextField, Typography } from '@mui/material'
-import { operators, outcomes, type Field, type Rule } from '../api/questionnaires'
+import { outcomeLabels, operators, outcomes, type Field, type Rule } from '../api/questionnaires'
 import { QuestionSelect, choices } from './QuestionSelect'
 import { OrderedEditor } from './OrderedEditor'
 
@@ -15,7 +15,10 @@ const blank: Rule = {
 export function RuleEditor({ fields, save }: { fields: Field[]; save: (rules: Rule[]) => void }) {
   return (
     <>
-      <Typography>Decline takes priority over Refer, then Accept. No matches result in referral.</Typography>
+      <Typography>
+        Decline takes priority, followed by Refer. Conflicting remaining outcomes or no matches require manual
+        review.
+      </Typography>
       <OrderedEditor
         label="Rule"
         blank={blank}
@@ -69,7 +72,7 @@ export function RuleEditor({ fields, save }: { fields: Field[]; save: (rules: Ru
               <QuestionSelect
                 label="Outcome"
                 required
-                options={outcomes}
+                options={outcomes.map((value) => ({ value, label: outcomeLabels[value] }))}
                 value={rule.outcome}
                 change={(value) => {
                   const outcome = outcomes.find((k) => k === value)

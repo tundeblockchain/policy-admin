@@ -31,12 +31,12 @@ async function address(page, line, start) {
   await page.getByLabel(/Effective from/).fill(start)
 }
 
-export async function registerCustomer(page, givenName, contactEmail) {
+export async function registerCustomer(page, givenName, contactEmail, birth = '1985-03-01') {
   await button(page, 'Register customer').click()
   await page.getByLabel(/Title/).selectOption('Dr')
   await page.getByLabel(/Given names/).fill(givenName)
   await page.getByLabel(/Surname/).fill('Exampleton')
-  await page.getByLabel(/Date of birth/).fill('1985-03-01')
+  await page.getByLabel(/Date of birth/).fill(birth)
   await page.getByLabel(/Nationality/).fill('British')
   await page.getByLabel(/Country of birth/).selectOption('United Kingdom')
   await page.getByLabel(/Country of residence/).selectOption('United Kingdom')

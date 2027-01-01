@@ -1,3 +1,4 @@
+import { outcomeLabels } from '../api/questionnaires'
 import { Button, Chip, Paper, Stack, Typography } from '@mui/material'
 import { useId } from 'react'
 import { QuestionnaireReferences } from './QuestionnaireReferences'
@@ -72,7 +73,7 @@ export function QuestionnaireReviewCard({ row, open }: Props) {
         {ruleVersion.rules.map((rule) => (
           <Stack key={rule.code}>
             <Typography fontWeight={600}>
-              {rule.position}. {rule.code} · {rule.outcome}
+              {rule.position}. {rule.code} · {outcomeLabels[rule.outcome]}
             </Typography>
             <Typography variant="body2">
               {rule.fieldCode} {rule.operator} {JSON.stringify(rule.operand)}

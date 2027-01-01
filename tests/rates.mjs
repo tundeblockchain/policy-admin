@@ -52,4 +52,5 @@ export async function rates(page, step) {
   await expect(page.getByText('Product version ' + product, { exact: true })).toBeVisible()
   await expect(page.getByText('Rate version ' + rateVersionId, { exact: true })).toBeVisible()
   await reviewDrafts(page, step, product)
+  return product
 }
