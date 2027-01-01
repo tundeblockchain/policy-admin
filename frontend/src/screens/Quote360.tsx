@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button, Chip, Paper, Stack, Typography } from '@mui/material'
-import type { Revision, QuoteCommand } from '../api/quoteHistory'
+import type { Revision } from '../api/quoteHistory'
+import { QuoteStatus, type SimpleCommand } from '../api/quoteCodes'
 import type { QuoteInput } from '../api/quotes'
 import type { CustomerClient } from '../api/customerClient'
 import { expiryTime, revisionHistory } from '../state/savedQuotes'
@@ -16,7 +17,7 @@ type Props = {
   customers?: CustomerClient
   breakdown: boolean
   busy: boolean
-  submit: (command: QuoteCommand | QuoteInput) => void
+  submit: (command: SimpleCommand | QuoteInput) => void
 }
 export function Quote360({ row, rows, customers, breakdown, busy, submit }: Props) {
   const [edit, setEdit] = useState(false)
@@ -37,7 +38,11 @@ export function Quote360({ row, rows, customers, breakdown, busy, submit }: Prop
       <Stack component={Paper} spacing={1} sx={{ p: 2 }}>
         <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" spacing={1}>
           <Typography variant="h2">Quote 360°</Typography>
-          <Chip label={status} color={status === 'Expired' ? 'warning' : 'primary'} size="small" />
+          <Chip
+            label={QuoteStatus[status]}
+            color={status === QuoteStatus.Expired ? 'warning' : 'primary'}
+            size="small"
+          />
           <Typography>Revision {revision}</Typography>
         </Stack>
         <Typography>Expiry · {expiryTime(new Date(row.expiresAt))} UK time</Typography>

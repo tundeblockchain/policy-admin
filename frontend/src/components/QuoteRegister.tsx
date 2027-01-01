@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Button, Checkbox, Chip, Paper, Stack, TextField, Typography } from '@mui/material'
-import { statuses, type Revision } from '../api/quoteHistory'
+import type { Revision } from '../api/quoteHistory'
+import { QuoteStatus, statuses } from '../api/quoteCodes'
 import { customerReferences, expiryTime, pounds } from '../state/savedQuotes'
 import { gradients } from '../styles/theme'
 import { focusHeading } from '../utils/focusHeading'
@@ -8,7 +9,7 @@ import { FormulaSelect } from './FormulaFields'
 
 const minScenarios = 2
 const maxScenarios = 4
-export type Filters = { search: string; status: string; selected: string[] }
+export type Filters = { search: string; status?: QuoteStatus; selected: string[] }
 type Props = {
   rows: Revision[]
   filters: Filters
@@ -21,7 +22,7 @@ export function QuoteRegister({ rows, filters, update, compare, busy }: Props) {
   const { search, status, selected } = filters
   const results = rows.filter(
     (row) =>
-      (status === 'All' || status === row.status) &&
+      (status === undefined || status === row.status) &&
       [row.quote.reference, row.input.kind, ...customerReferences(row.input)].some((text) =>
         text.toLowerCase().includes(search.trim().toLowerCase()),
       ),
@@ -44,9 +45,11 @@ export function QuoteRegister({ rows, filters, update, compare, busy }: Props) {
           />
           <FormulaSelect
             label="Status"
-            value={status}
-            options={['All', ...statuses].map((value) => [value, value])}
-            change={(status) => update({ ...filters, status })}
+            value={status === undefined ? 'All' : QuoteStatus[status]}
+            options={['All', ...statuses.map((code) => QuoteStatus[code])].map((value) => [value, value])}
+            change={(name) =>
+              update({ ...filters, status: statuses.find((code) => QuoteStatus[code] === name) })
+            }
           />
         </Stack>
         <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" spacing={1}>
@@ -95,8 +98,8 @@ export function QuoteRegister({ rows, filters, update, compare, busy }: Props) {
                     {ref}
                   </Button>
                   <Chip
-                    label={status}
-                    color={status === 'Expired' ? 'warning' : 'primary'}
+                    label={QuoteStatus[status]}
+                    color={status === QuoteStatus.Expired ? 'warning' : 'primary'}
                     variant="outlined"
                     size="small"
                   />

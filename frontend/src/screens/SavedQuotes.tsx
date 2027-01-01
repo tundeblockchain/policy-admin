@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { Alert, Button, Stack, Typography } from '@mui/material'
 import type { CustomerClient } from '../api/customerClient'
 import type { QuoteClient } from '../api/quoteClient'
-import type { QuoteCommand, Revision } from '../api/quoteHistory'
+import type { Revision } from '../api/quoteHistory'
+import type { SimpleCommand } from '../api/quoteCodes'
 import type { QuoteInput } from '../api/quotes'
 import { QuoteRegister, type Filters } from '../components/QuoteRegister'
 import { QuoteComparison } from '../components/QuoteComparison'
@@ -13,7 +14,7 @@ import { Quote360 } from './Quote360'
 
 type Props = { client: QuoteClient; customers?: CustomerClient; breakdown: boolean; reference: string | null }
 export function SavedQuotes({ client, customers, breakdown, reference }: Props) {
-  const [filters, update] = useState<Filters>({ search: '', status: 'All', selected: [] })
+  const [filters, update] = useState<Filters>({ search: '', selected: [] })
   const [comparison, setComparison] = useState<Revision[]>()
   const navigate = useNavigate()
   const { mount, retry, data, failure, reload, run, busy, setFailure } = useConfiguration(
@@ -21,7 +22,7 @@ export function SavedQuotes({ client, customers, breakdown, reference }: Props) 
   )
   const rows = data?.filter((row) => row.input.kind === 'Quick' || customers)
   const selected = rows?.find((row) => row.quote.reference === reference)
-  function submit(command: QuoteCommand | QuoteInput) {
+  function submit(command: SimpleCommand | QuoteInput) {
     if (!selected) return
     void run(
       (signal) => client.update(selected.quote.reference, command, signal),

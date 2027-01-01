@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { QuoteStatus } from '../api/quoteCodes'
 import { useCallback } from 'react'
 import { Alert, Button, Stack, Typography } from '@mui/material'
 import type { QuoteClient } from '../api/quoteClient'
@@ -34,7 +35,8 @@ export function CustomerQuotes({ client, reference }: { client: QuoteClient; ref
             to={'/quotes?quote=' + quote.reference}
             sx={{ justifyContent: 'start' }}
           >
-            {quote.reference} · Revision {revision} · {status} · {pounds(quote.annualGbp)} annually
+            {quote.reference} · Revision {revision} · {QuoteStatus[status]} · {pounds(quote.annualGbp)}{' '}
+            annually
             {applicationReference ? ' · ' + applicationReference : ''}
           </Button>
         ))

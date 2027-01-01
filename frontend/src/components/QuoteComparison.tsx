@@ -10,12 +10,13 @@ import {
 } from '@mui/material'
 import { benefitNames } from '../api/formulas'
 import type { Revision } from '../api/quoteHistory'
+import { QuoteStatus } from '../api/quoteCodes'
 import { customerReferences, expiryTime, pounds } from '../state/savedQuotes'
 import { focusHeading } from '../utils/focusHeading'
 import { formatDate } from '../utils/productForm'
 
 const fields: [string, (row: Revision) => string][] = [
-  ['Status', (row) => row.status],
+  ['Status', (row) => QuoteStatus[row.status]],
   ['Type', (row) => row.input.kind + ' · Revision ' + row.revision],
   ['Life basis', (row) => (row.input.secondLife ? 'Joint' : 'Single')],
   ['Customers', (row) => customerReferences(row.input).join(' / ') || 'Anonymous'],
