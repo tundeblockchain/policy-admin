@@ -72,6 +72,8 @@ public static class RepositoryRegistration
         builder.MapComposite<ProductVersion>("pas.product_version_result", names);
         builder.MapComposite<CoverBandRow>("pas.cover_band_result", names);
         builder.MapComposite<QuoteRow>("pas.quote_input", names);
+        builder.MapComposite<QuoteActionRow>("pas.quote_action_result", names);
+        builder.MapComposite<StoredQuote>("pas.stored_quote_result", names);
         builder.MapComposite<QuestionFieldRow>("pas.questionnaire_field", names);
         builder.MapComposite<QuestionnaireRow>("pas.questionnaire_version_result", names);
         builder.MapComposite<RuleRow>("pas.underwriting_rule", names);
