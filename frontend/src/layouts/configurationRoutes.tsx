@@ -4,7 +4,8 @@ import { RateImports } from '../screens/RateImports'
 import { PremiumFormulas } from '../screens/PremiumFormulas'
 import { Calculator } from 'lucide-react'
 import { TableProperties } from 'lucide-react'
-import { Layers } from 'lucide-react'
+import { Layers, FileText } from 'lucide-react'
+import { Quotations } from '../screens/Quotations'
 import type { Session } from '../state/session'
 import { ProductVersions } from '../screens/ProductVersions'
 import type { ReactNode } from 'react'
@@ -22,6 +23,20 @@ export function configurationRoutes(session: Extract<Session, { status: 'ready' 
   const canSubmit = session.permissions.includes('approvals.submit')
   const publications = canFetch && canSubmit ? session.publications : undefined
   return [
+    configuration(
+      '/quotes',
+      'Quotations',
+      FileText,
+      !session.roles.some((role) => role.trim().toLowerCase() === 'broker read-only') &&
+        session.permissions.includes('quotes.calculate') &&
+        session.quotes && (
+          <Quotations
+            client={session.quotes}
+            customers={session.permissions.includes('customers.fetch') ? session.customers : undefined}
+            breakdown={session.permissions.includes('quotes.breakdown')}
+          />
+        ),
+    ),
     configuration(
       '/questionnaires',
       'Questionnaires',

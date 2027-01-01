@@ -5,6 +5,7 @@ export class ConfigurationFailure extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly failureCode?: string,
   ) {
     super(message)
   }
@@ -54,6 +55,12 @@ export function configurationRequest(
           problem && typeof problem === 'object' && 'title' in problem && typeof problem.title === 'string'
             ? problem.title
             : 'Check the entered values and try again.',
+          problem &&
+            typeof problem === 'object' &&
+            'failure' in problem &&
+            typeof problem.failure === 'string'
+            ? problem.failure
+            : undefined,
         )
       }
       if (!response.ok)

@@ -29,6 +29,20 @@ export function ProductDetails({ version: v }: { version: Version }) {
         Cover bands {v.coverBands.join(', ')} · {v.ratePrecision} decimal places · Zero rates{' '}
         {v.allowZeroRates ? 'allowed' : 'blocked'}
       </Typography>
+      {v.coverBands.length > 1 &&
+        (v.bandUpperLimitsGbp?.length ? (
+          <Typography>
+            Inclusive upper limits ·{' '}
+            {v.bandUpperLimitsGbp
+              .map((amount, i) => v.coverBands[i] + ' up to ' + gbp.format(amount))
+              .join(' · ')}{' '}
+            · {v.coverBands.at(-1)} above the last limit
+          </Typography>
+        ) : (
+          <Typography color="warning.main">
+            Cover band thresholds missing. This version cannot be used for new quotes.
+          </Typography>
+        ))}
       <Typography color="text.secondary" variant="body2">
         Product version {reference('PRD', v.productVersionId)}
       </Typography>

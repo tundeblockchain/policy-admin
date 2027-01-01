@@ -21,7 +21,7 @@ export const illness = {
 }
 export type Settings = Record<keyof typeof limits, number> &
   Record<keyof typeof options, boolean> &
-  Record<keyof typeof illness, number | null> & { coverBands: string[] }
+  Record<keyof typeof illness, number | null> & { coverBands: string[]; bandUpperLimitsGbp?: number[] }
 export type Draft = Settings & { effectiveFrom: string; effectiveTo: string | null }
 export type Version = Draft & {
   productVersionId: string
@@ -44,7 +44,17 @@ function settings(x: unknown): x is Settings {
     Object.keys(options).every((k) => typeof x[k] === 'boolean') &&
     Object.keys(illness).every((k) => x[k] === null || Number.isFinite(x[k])) &&
     Array.isArray(x.coverBands) &&
-    x.coverBands.every(text)
+    x.coverBands.every(text) &&
+    (x.bandUpperLimitsGbp === undefined ||
+      (Array.isArray(x.bandUpperLimitsGbp) &&
+        (!x.bandUpperLimitsGbp.length || x.bandUpperLimitsGbp.length === x.coverBands.length - 1) &&
+        x.bandUpperLimitsGbp.every(
+          (bound, index, all) =>
+            typeof bound === 'number' &&
+            Number.isFinite(bound) &&
+            bound > 0 &&
+            (!index || Number(all[index - 1]) < bound),
+        )))
   )
 }
 export function date(x: unknown): x is string {
