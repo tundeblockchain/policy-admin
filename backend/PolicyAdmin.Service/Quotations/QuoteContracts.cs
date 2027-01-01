@@ -23,7 +23,8 @@ public sealed record QuoteResponse(string Reference, decimal AnnualGbp, decimal 
     decimal LastInstalmentGbp, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     QuoteBreakdown? Breakdown);
 
-public sealed record QuoteResult(AccessOutcome Outcome, QuoteResponse? Data = null, string? Failure = null)
+public sealed record QuoteResult(AccessOutcome Outcome, QuoteResponse? Data = null, string? Failure = null,
+    string? EligibilityMessage = null)
 {
     internal static QuoteResult Invalid(string failure) => new(AccessOutcome.Invalid, Failure: failure);
 }

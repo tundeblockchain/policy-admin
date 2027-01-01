@@ -46,7 +46,7 @@ internal sealed partial class QuoteService
             var result = await CalculateLockedAsync(actor, request, state, tx, token,
                 new(expires, source.Saved.Quote, relation));
             if (result.Data is null)
-                return new(result.Outcome, Failure: result.Failure);
+                return new(result.Outcome, Failure: result.Failure, EligibilityMessage: result.EligibilityMessage);
 
             price = result.Data;
         }

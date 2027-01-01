@@ -18,7 +18,8 @@ public sealed record QuoteRevision(QuoteRequest Input, QuoteResponse Quote,
     QuoteStatus Status,
     DateTimeOffset ExpiresAt, string? ParentReference, string? ApplicationReference, int Revision);
 
-public sealed record QuoteHistoryResult(AccessOutcome Outcome, QuoteRevision[]? Data = null, string? Failure = null)
+public sealed record QuoteHistoryResult(AccessOutcome Outcome, QuoteRevision[]? Data = null, string? Failure = null,
+    string? EligibilityMessage = null)
 {
     internal static QuoteHistoryResult Invalid(string failure) => new(AccessOutcome.Invalid, Failure: failure);
 }
