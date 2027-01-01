@@ -29,13 +29,20 @@ public sealed class QuotesController(IQuoteService service) : ControllerBase
 
     [HttpPost("{reference}/revise")]
     public Task<ActionResult<QuoteRevision>> ReviseQuote(string reference, QuoteRequest request, CancellationToken token) =>
-        ChangeQuoteAsync(reference, "revise", request, token);
+        ChangeQuoteAsync(reference, QuoteCommand.Revise, request, token);
 
     [HttpPost("{reference}/{operation}")]
-    public Task<ActionResult<QuoteRevision>> ApplyQuoteAction(string reference, string operation, CancellationToken token) =>
-        ChangeQuoteAsync(reference, operation, null, token);
+    public async Task<ActionResult<QuoteRevision>> ApplyQuoteAction(string reference, string operation, CancellationToken token)
+    {
+        // Reject integers, comma-separated combinations and unrecognised route names.
+        if (!Enum.TryParse<QuoteCommand>(operation, true, out var command) ||
+            !Enum.IsDefined(command) || operation != command.ToString().ToLowerInvariant())
+            return BadRequest(new { Failure = "InvalidAction" });
 
-    private async Task<ActionResult<QuoteRevision>> ChangeQuoteAsync(string reference, string operation,
+        return await ChangeQuoteAsync(reference, command, null, token);
+    }
+
+    private async Task<ActionResult<QuoteRevision>> ChangeQuoteAsync(string reference, QuoteCommand operation,
         QuoteRequest? request, CancellationToken token)
     {
         var actor = HttpContext.Features.GetRequiredFeature<AccessActor>();

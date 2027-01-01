@@ -7,10 +7,10 @@ namespace PolicyAdmin.Service.Quotations;
 internal sealed partial class QuoteService
 {
     private async Task<QuoteHistoryResult> RecordActionAsync(IQuoteTransaction tx, VisibleQuote source,
-        string status, string username)
+        QuoteStatus status, string username)
     {
         string? application = null;
-        if (status == "Converted")
+        if (status == QuoteStatus.Converted)
         {
             var number = await tx.AllocateApplicationNumberAsync();
             application = "APP-" + number.ToString("D6", CultureInfo.InvariantCulture);
@@ -25,7 +25,7 @@ internal sealed partial class QuoteService
     }
 
     private async Task<QuoteHistoryResult> CreateRevisionAsync(AccessActor actor, PublicationState state,
-        IQuoteTransaction tx, QuoteAccess access, VisibleQuote source, QuoteRequest request, string relation,
+        IQuoteTransaction tx, QuoteAccess access, VisibleQuote source, QuoteRequest request, QuoteRelation relation,
         CancellationToken token)
     {
         if (!ValidRequest(request))
@@ -51,8 +51,8 @@ internal sealed partial class QuoteService
             price = result.Data;
         }
 
-        var revision = relation == "Duplicate" ? 1 : previous.Revision + 1;
-        return new(AccessOutcome.Allowed, [new(request, price, "Calculated", expires, previous.Quote.Reference,
+        var revision = relation == QuoteRelation.Duplicate ? 1 : previous.Revision + 1;
+        return new(AccessOutcome.Allowed, [new(request, price, QuoteStatus.Calculated, expires, previous.Quote.Reference,
             null, revision)]);
     }
 }

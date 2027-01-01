@@ -3,17 +3,16 @@ import { validQuote, type Quote, type QuoteInput } from './quotes'
 import { amount } from './formulas'
 import { ConfigurationFailure, type ConfigurationRequest } from './configurationRequest'
 
-export const statuses = ['Calculated', 'Expired', 'Accepted', 'Converted', 'Superseded'] as const
+import { QuoteCommand, QuoteStatus, commandRoute, statuses, type SimpleCommand } from './quoteCodes'
 export type Revision = {
   input: QuoteInput
   quote: Quote
-  status: (typeof statuses)[number]
+  status: QuoteStatus
   revision: number
   expiresAt: string
   applicationReference?: string | null
   parentReference?: string | null
 }
-export type QuoteCommand = 'duplicate' | 'accept' | 'convert' | 'reprice'
 function validLife(life: unknown, full: boolean) {
   if (!record(life) || typeof life.smoker !== 'boolean') return false
   return full
@@ -58,8 +57,8 @@ function parseRevision(value: unknown): Revision {
     !(value.applicationReference == null || text(value.applicationReference))
   )
     throw new ConfigurationFailure(502, 'Unable to verify saved quotes.')
-  const status = statuses.find((item) => item === value.status)
-  if (!status) throw new ConfigurationFailure(502, 'Unknown quote status.')
+  const status = statuses.find((item) => QuoteStatus[item] === value.status)
+  if (status === undefined) throw new ConfigurationFailure(502, 'Unknown quote status.')
   const input = value.input
   return {
     quote: value.quote,
@@ -93,9 +92,9 @@ export function quoteHistory(request: ConfigurationRequest, pricingErrors: Recor
         throw new ConfigurationFailure(502, 'Unable to verify comparison order.')
       return rows
     },
-    async update(reference: string, command: QuoteCommand | QuoteInput, signal: AbortSignal) {
-      const action = typeof command === 'string' ? command : 'revise'
-      const body = typeof command === 'string' ? '{}' : JSON.stringify(command)
+    async update(reference: string, command: SimpleCommand | QuoteInput, signal: AbortSignal) {
+      const action = commandRoute(typeof command === 'number' ? command : QuoteCommand.Revise)
+      const body = typeof command === 'number' ? '{}' : JSON.stringify(command)
       const path = 'quotes/' + encodeURIComponent(reference) + '/' + action
       try {
         return parseRevision(await request(path, signal, body))

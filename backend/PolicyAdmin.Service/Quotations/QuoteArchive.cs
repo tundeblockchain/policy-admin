@@ -40,7 +40,7 @@ internal static class QuoteArchive
     }
 
     internal static async Task<QuoteResponse> CopyPriceAsync(StoredQuote source, QuoteRevision revision,
-        string username, Repository.Interfaces.IQuoteTransaction tx, string relation)
+        string username, Repository.Interfaces.IQuoteTransaction tx, QuoteRelation relation)
     {
         var id = Guid.NewGuid();
         var reference = await QuoteSnapshot.AllocateReferenceAsync(tx);
