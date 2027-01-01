@@ -30,7 +30,8 @@ public sealed partial class FormulaTests
         Assert.Equal(first.AnnualGbp, history.Single(r => r.Quote.Reference == first.Reference).Quote.AnnualGbp);
         Assert.Equal(second.AnnualGbp, history.Single(r => r.Quote.Reference == second.Reference).Quote.AnnualGbp);
         Assert.All(history, r => Assert.Null(r.Quote.Breakdown));
-        foreach (var action in new[] { "accept", "convert" })
+        // Numeric codes and combined enum names must never be accepted as action routes.
+        foreach (var action in new[] { "accept", "convert", "1", "accept,convert", "unknown" })
         {
             using var denied = await staff.PostAsync($"{Quotes}/{first.Reference}/{action}", null);
             Assert.Equal(HttpStatusCode.BadRequest, denied.StatusCode);
