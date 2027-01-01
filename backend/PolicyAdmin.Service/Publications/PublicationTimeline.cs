@@ -9,8 +9,13 @@ internal static class PublicationTimeline
         (target.Product.EffectiveTo is null || target.End <= target.Product.EffectiveTo);
 
     // The repository supplies one locked state. Null means the proposed timeline is ambiguous or invalid.
-    public static PublicationClosure[]? PlanClosures(PublicationState state, PublicationTarget target)
+    public static PublicationClosure[]? PlanClosures(PublicationState state, PublicationTarget target) =>
+        PlanClosures(state, target, out _);
+
+    public static PublicationClosure[]? PlanClosures(PublicationState state, PublicationTarget target,
+        out FormulaPublicationRow? previousFormula)
     {
+        previousFormula = null;
         if (target.End <= target.Start)
             return null;
         if (target.Rate is not null && (target.Product.Status != "Published" || !IsWithinProduct(target)))
@@ -40,6 +45,11 @@ internal static class PublicationTimeline
 
         if (previous.Rate is null)
         {
+            // Replacing a product also limits every dependent publication for that product version.
+            if (!FormulaTimeline.TryFindPredecessor(state, previous.Product.ProductVersionId, target.Start,
+                null, out previousFormula))
+                return null;
+
             var rates = state.Rates.Where(rate => rate.ProductVersionId == previous.Product.ProductVersionId &&
                 rate.Status == "Published" && !(rate.EffectiveTo <= target.Start)).ToArray();
             if (rates.Length > 1)
