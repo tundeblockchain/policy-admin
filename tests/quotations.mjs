@@ -22,5 +22,35 @@ export async function quotations(page, step) {
   await expect(page.getByText('£360.00 annually')).toBeVisible()
   await expect(page.getByText('Final payment · £30.00')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Premium breakdown' })).toBeVisible()
+  const source = await page.getByRole('heading', { name: /^QUO-\d+$/ }).innerText()
+  await savedQuotes(page, step, source)
   await signOut(page)
+}
+
+async function savedQuotes(page, step, source) {
+  const link = (name) => page.getByRole('link', { name, exact: true })
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  step('reopen a saved quick quote and duplicate without converting it')
+  await link('Saved quotes').first().click()
+  await link(source).click()
+  await expect(page.getByRole('heading', { name: 'Quote 360°' })).toBeVisible()
+  await expect(button('Convert to application')).toHaveCount(0)
+  await button('Duplicate').click()
+  const duplicated = page.waitForResponse('**/api/quotes/' + source + '/duplicate')
+  await button('Confirm duplicate').click()
+  const response = await duplicated
+  expect(response.ok()).toBe(true)
+  const { quote } = await response.json()
+  expect(quote.reference).not.toBe(source)
+  expect(quote.annualGbp).toBe(360)
+  await expect(page.getByRole('heading', { name: quote.reference, exact: true })).toBeVisible()
+  step('compare both independent records after reload')
+  await link('Back to saved quotes').click()
+  await expect(link(source)).toBeVisible()
+  await page.reload()
+  for (const reference of [source, quote.reference]) {
+    await page.getByRole('checkbox', { name: 'Compare ' + reference, exact: true }).check()
+  }
+  await button('Compare selected').click()
+  await expect(page.getByRole('heading', { name: 'Compare quotes' })).toBeVisible()
 }

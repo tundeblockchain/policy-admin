@@ -119,6 +119,7 @@ export function Workspace({ session }: { session: Extract<Session, { status: 're
           ) : directory ? (
             customers ? (
               <Customers
+                quotes={routes.find((route) => route.path === '/quotes')?.link ? session.quotes : undefined}
                 client={customers}
                 merges={session.merges}
                 editable={session.brokerageId === null && session.permissions.includes('customers.edit')}

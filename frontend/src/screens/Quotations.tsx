@@ -9,9 +9,17 @@ import { QuoteResult } from '../components/QuoteResult'
 import { blankLife, blankQuote, quoteInput } from '../state/quoteForm'
 import { gradients } from '../styles/theme'
 import { focusHeading } from '../utils/focusHeading'
+import { Link, useSearchParams } from 'react-router'
+import { SavedQuotes } from './SavedQuotes'
 
 type Props = { client: QuoteClient; customers?: CustomerClient; breakdown: boolean }
-export function Quotations({ client, customers, breakdown }: Props) {
+export function Quotations(props: Props) {
+  const [params] = useSearchParams()
+  if (params.has('quote') || params.get('view') === 'saved')
+    return <SavedQuotes {...props} reference={params.get('quote')} />
+  return <QuoteCalculator {...props} />
+}
+function QuoteCalculator({ client, customers, breakdown }: Props) {
   const [kind, choose] = useState<QuoteInput['kind']>('Quick')
   const [values, setValues] = useState(blankQuote)
   const [result, setResult] = useState<{ quote: Quote; input: QuoteInput }>()
@@ -46,6 +54,16 @@ export function Quotations({ client, customers, breakdown }: Props) {
   }
   return (
     <Stack spacing={3} ref={mount} sx={{ mt: 3 }}>
+      <Stack direction="row" spacing={1}>
+        <Button component={Link} variant="outlined" to="/quotes?view=saved">
+          Saved quotes
+        </Button>
+        {result && (
+          <Button component={Link} to={'/quotes?quote=' + result.quote.reference}>
+            Open Quote 360°
+          </Button>
+        )}
+      </Stack>
       {result ? (
         <QuoteResult
           {...result}
