@@ -29,7 +29,7 @@ function row(reference: string, full = false) {
 }
 const first = 'QUO-000001'
 const second = 'QUO-000002'
-function start(initial = '/quotes?view=saved') {
+function start(initial = '/quotes') {
   const request = vi.fn()
   const customers = customerClient({ getIdToken: vi.fn() }, new AbortController().signal, vi.fn(), vi.fn())
   const user = userEvent.setup()
@@ -89,7 +89,7 @@ it('retains the chosen filter and shows both revisions after saving', { timeout 
     .mockResolvedValueOnce([{ ...original, status: 'Superseded' }, updated])
   show()
   await user.type(await screen.findByLabelText(/Search by quote/), 'Quick')
-  await user.click(screen.getByRole('link', { name: first }))
+  await user.click(within(screen.getByRole('link', { name: first })).getByText(/life cover/))
   expect(screen.queryByRole('button', { name: 'Accept quote' })).toBeNull()
   await user.click(button('Revise quote'))
   const cover = screen.getByLabelText(/Life cover/)

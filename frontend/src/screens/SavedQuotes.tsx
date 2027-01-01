@@ -40,18 +40,13 @@ export function SavedQuotes({ client, customers, breakdown, reference }: Props) 
     <Stack spacing={2} ref={mount} key={retry} sx={{ mt: 3 }}>
       <Stack direction="row" spacing={1}>
         {reference !== null ? (
-          <Button
-            component={Link}
-            disabled={busy}
-            to="/quotes?view=saved"
-            onClick={() => setFailure(undefined)}
-          >
+          <Button component={Link} disabled={busy} to="/quotes" onClick={() => setFailure(undefined)}>
             Back to saved quotes
           </Button>
         ) : (
           comparison && <Button onClick={() => setComparison(undefined)}>Back to saved quotes</Button>
         )}
-        <Button variant="outlined" disabled={busy} component={Link} to="/quotes">
+        <Button variant="contained" disabled={busy} component={Link} to="/quotes?view=new">
           New quote
         </Button>
       </Stack>
