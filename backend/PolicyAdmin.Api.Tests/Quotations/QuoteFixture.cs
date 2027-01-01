@@ -50,7 +50,7 @@ internal sealed class QuoteFixture
             .Returns((Func<PublicationState, IQuoteTransaction, Task<QuoteResult>> run, CancellationToken _) =>
                 run(Snapshot, Transaction.Object));
         Transaction.Setup(t => t.AllocateQuotationNumberAsync()).ReturnsAsync(1L);
-        Transaction.Setup(t => t.SaveRevisionAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<string>(),
+        Transaction.Setup(t => t.SaveRevisionAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<QuoteRelation>(),
             It.IsAny<DateTimeOffset>(), It.IsAny<string>())).Returns(Task.CompletedTask);
         Transaction.Setup(t => t.SaveQuoteAsync(It.IsAny<QuoteRow>(), It.IsAny<CoverRow[]>(), It.IsAny<BreakdownRow[]>()))
             .Callback<QuoteRow, CoverRow[], BreakdownRow[]>((row, covers, lines) => (Saved, Covers, Lines) = (row, covers, lines))

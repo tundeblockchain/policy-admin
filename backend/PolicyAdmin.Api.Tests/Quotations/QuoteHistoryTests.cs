@@ -39,13 +39,13 @@ public sealed class QuoteHistoryTests
         fixture.AllowCustomer(Staff, Customer, 35);
         await service.CalculateQuoteAsync(fixture.Actor, request, default);
         fixture.Transaction.Setup(t => t.AllocateQuotationNumberAsync()).ReturnsAsync(2L);
-        return new(fixture.Saved!, fixture.Covers, fixture.Lines, Now.AddDays(-6), Now.AddDays(1), null, "Root", []);
+        return new(fixture.Saved!, fixture.Covers, fixture.Lines, Now.AddDays(-6), Now.AddDays(1), null, (int)QuoteRelation.Root, []);
     }
 
     [Theory]
-    [InlineData("duplicate", 1)]
-    [InlineData("revise", 2)]
-    public async Task UnchangedInputsKeepThePriceAndOriginalExpiry(string action, int number)
+    [InlineData(QuoteCommand.Duplicate, 1)]
+    [InlineData(QuoteCommand.Revise, 2)]
+    public async Task UnchangedInputsKeepThePriceAndOriginalExpiry(QuoteCommand action, int number)
     {
         var source = await SeedAsync(Quick);
         fixture.Transaction.Setup(t => t.FetchQuotesAsync(Staff)).ReturnsAsync([source]);
@@ -58,20 +58,20 @@ public sealed class QuoteHistoryTests
         Assert.Equal(source.Quote.AnnualGbp, revision.Quote.AnnualGbp);
         Assert.Equal(source.ExpiresAt, revision.ExpiresAt);
         fixture.Transaction.Verify(t => t.SaveRevisionAsync(fixture.Saved.QuoteId, source.Quote.QuoteId,
-            It.IsAny<string>(), Now.AddDays(1), source.Quote.ChangedBy), Times.Once);
+            It.IsAny<QuoteRelation>(), Now.AddDays(1), source.Quote.ChangedBy), Times.Once);
     }
 
     [Fact]
     public async Task ChangedBirthDateBlocksConversionAndRequiresNewTerms()
     {
         var source = await SeedAsync(Full);
-        var accepted = new QuoteActionRow(source.Quote.QuoteId, "Accepted", null, Now, "Staff");
+        var accepted = new QuoteActionRow(source.Quote.QuoteId, (int)QuoteStatus.Accepted, null, Now, "Staff");
         fixture.Transaction.Setup(t => t.FetchQuotesAsync(Staff)).ReturnsAsync([source with { Actions = [accepted] }]);
         fixture.AllowCustomer(Staff, Customer, 36);
-        var result = await service.ChangeQuoteAsync(fixture.Actor, source.Quote.Reference, "convert", null, default);
+        var result = await service.ChangeQuoteAsync(fixture.Actor, source.Quote.Reference, QuoteCommand.Convert, null, default);
         Assert.Equal("InvalidAction", result.Failure);
         var register = await service.FetchQuotesAsync(fixture.Actor, null, default);
-        Assert.Equal("Expired", Assert.Single(register.Data!).Status);
+        Assert.Equal(QuoteStatus.Expired, Assert.Single(register.Data!).Status);
         fixture.Transaction.Verify(t => t.AllocateApplicationNumberAsync(), Times.Never);
     }
 
@@ -105,7 +105,7 @@ public sealed class QuoteHistoryTests
         fixture.Transaction.Setup(t => t.FetchCustomerAsync(new CustomerFilter(brokerage, owner.AssignedSubject), Customer))
             .ReturnsAsync((CustomerRecord?)null);
 
-        var result = await service.ChangeQuoteAsync(viewer.Actor, owner.Reference, "revise", Full, default);
+        var result = await service.ChangeQuoteAsync(viewer.Actor, owner.Reference, QuoteCommand.Revise, Full, default);
         Assert.Equal(AccessOutcome.Missing, result.Outcome);
         fixture.Transaction.Verify(t => t.AllocateQuotationNumberAsync(), Times.Once);
     }
@@ -133,11 +133,11 @@ public sealed class QuoteHistoryTests
         var source = await SeedAsync(Quick);
         fixture.Transaction.Setup(t => t.FetchQuotesAsync(Staff)).ReturnsAsync([source with { ExpiresAt = Now }]);
         fixture.ReturnRates(2m);
-        var result = await service.ChangeQuoteAsync(fixture.Actor, source.Quote.Reference, "reprice", null, default);
+        var result = await service.ChangeQuoteAsync(fixture.Actor, source.Quote.Reference, QuoteCommand.Reprice, null, default);
         var revision = Assert.Single(result.Data!);
         Assert.Equal(500m, revision.Quote.AnnualGbp);
         Assert.Equal(Now.AddDays(7), revision.ExpiresAt);
         Assert.Equal(2, revision.Revision);
-        Assert.Equal("Calculated", revision.Status);
+        Assert.Equal(QuoteStatus.Calculated, revision.Status);
     }
 }

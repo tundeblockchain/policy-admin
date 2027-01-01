@@ -35,7 +35,7 @@ internal static class QuoteRegister
 
         var visible = matching.Where(s => CanRead(s.Quote, customers)).ToDictionary(s => s.Quote.QuoteId);
         var lineage = saved.ToDictionary(s => s.Quote.QuoteId);
-        var replaced = saved.Where(s => s.Relation is "Revision" or "Reprice").Select(s => s.ParentId).ToHashSet();
+        var replaced = saved.Where(s => s.ReadRelation() is QuoteRelation.Revision or QuoteRelation.Reprice).Select(s => s.ParentId).ToHashSet();
         var now = time.GetUtcNow();
 
         return visible.Values.Select(s =>
@@ -45,7 +45,7 @@ internal static class QuoteRegister
             var unchanged = (row.FirstCustomerReference is not { } first || customers[first] == row.FirstBirthDate) &&
                 (row.SecondCustomerReference is not { } second || customers[second] == row.SecondBirthDate);
             var status = Status(s, expires, now, replaced.Contains(row.QuoteId), unchanged);
-            var application = s.Actions.SingleOrDefault(a => a.Action == "Converted")?.ApplicationReference;
+            var application = s.Actions.SingleOrDefault(a => a.ReadAction() == QuoteStatus.Converted)?.ApplicationReference;
             var parent = s.ParentId is { } id ? visible.GetValueOrDefault(id)?.Quote.Reference : null;
             var revision = new QuoteRevision(QuoteArchive.ReadInput(s),
                 QuoteArchive.ReadPrice(s, access.ShowBreakdown, state), status, expires, parent, application,
@@ -66,7 +66,7 @@ internal static class QuoteRegister
     private static int RevisionNumber(StoredQuote saved, Dictionary<Guid, StoredQuote> visible)
     {
         var revision = 1;
-        while (saved.Relation is "Revision" or "Reprice" && saved.ParentId is { } id &&
+        while (saved.ReadRelation() is QuoteRelation.Revision or QuoteRelation.Reprice && saved.ParentId is { } id &&
             visible.TryGetValue(id, out var parent))
         {
             saved = parent;
@@ -75,20 +75,20 @@ internal static class QuoteRegister
         return revision;
     }
 
-    private static string Status(StoredQuote saved, DateTimeOffset expires, DateTimeOffset now, bool replaced,
+    private static QuoteStatus Status(StoredQuote saved, DateTimeOffset expires, DateTimeOffset now, bool replaced,
         bool unchanged)
     {
-        if (saved.Actions.Any(a => a.Action == "Converted"))
-            return "Converted";
+        if (saved.Actions.Any(a => a.ReadAction() == QuoteStatus.Converted))
+            return QuoteStatus.Converted;
         if (replaced)
-            return "Superseded";
+            return QuoteStatus.Superseded;
 
         var row = saved.Quote;
-        var accepted = saved.Actions.Any(a => a.Action == "Accepted");
+        var accepted = saved.Actions.Any(a => a.ReadAction() == QuoteStatus.Accepted);
         var validity = QuoteValidity.EvaluateRevision(expires, now, unchanged, row.FirstCustomerReference != null, accepted);
         if (validity.RequiresRepricing)
-            return "Expired";
+            return QuoteStatus.Expired;
 
-        return validity.EligibleForConversion ? "Accepted" : "Calculated";
+        return validity.EligibleForConversion ? QuoteStatus.Accepted : QuoteStatus.Calculated;
     }
 }
