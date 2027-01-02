@@ -5,7 +5,7 @@ import { ConfigurationFailure, type ConfigurationRequest } from '../api/configur
 import { disclosureClient } from '../api/disclosureClient'
 import { ApplicationDisclosures } from './ApplicationDisclosures'
 
-import { summary } from '../test/underwritingFixture'
+import { summary } from '../test/applicationSummary'
 const first = { fieldCode: 'A', occurrence: 0 }
 const second = { fieldCode: 'B', occurrence: 0 }
 const field = {
