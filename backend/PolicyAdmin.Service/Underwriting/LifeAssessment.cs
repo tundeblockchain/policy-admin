@@ -5,7 +5,7 @@ namespace PolicyAdmin.Service.Underwriting;
 internal enum LifePosition { First = 1, Second = 2 }
 
 // Stable application outcome codes are independent of the original simulator's enum ordinals.
-internal enum AssessmentOutcome
+public enum AssessmentOutcome
 {
     Standard = 1,
     Rated = 2,
