@@ -144,4 +144,5 @@
   <include file="quote-history.xml" relativeToChangelogFile="true"/>
   <include file="application-draft.xml" relativeToChangelogFile="true"/>
   <include file="application-revision.xml" relativeToChangelogFile="true"/>
+  <include file="underwriting-action.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

@@ -1,5 +1,7 @@
 # Application draft headers
 
+See [underwriting history](underwriting-action.md) for actions taken after submission.
+
 PAS-29 adds immutable draft headers without changing or backfilling existing quotation handoffs.
 Apply the migration before opening applications. Foreign key creation can briefly block writes
 to Quotation, QuoteAction, QuestionnaireVersion and Event.
