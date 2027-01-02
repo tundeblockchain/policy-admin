@@ -19,4 +19,7 @@ public interface IQuoteTransaction
     Task<ApplicationRevisionRow[]> FetchApplicationRevisionsAsync(Guid quoteId);
     Task SaveApplicationRevisionAsync(Guid quoteId, int expectedRevision, Guid? submissionId,
         ApplicationLifeRow[] lives, string changedBy);
+    Task<UnderwritingActionRow[]> FetchUnderwritingActionsAsync(Guid quoteId);
+    Task<byte[]?> FetchEvidenceContentAsync(Guid quoteId, int revision);
+    Task SaveUnderwritingActionAsync(Guid quoteId, int expectedRevision, UnderwritingActionRow action);
 }
