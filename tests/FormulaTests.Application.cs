@@ -26,8 +26,9 @@ public sealed partial class FormulaTests
         {
             var role = directory.Roles.Single(r => r.Name == name);
             var change = new RoleChange(name, name == "Configurator"
-                ? [.. role.Permissions, "applications.manage", "medical.fetch"]
-                : [.. role.Permissions, "applications.manage"], role.Revision);
+                ? [.. role.Permissions, "applications.manage", "medical.fetch", "underwriting.manage", "offers.accept",
+                    "approvals.submit", "approvals.fetch", "approvals.approve"]
+                : [.. role.Permissions, "applications.manage", "offers.accept"], role.Revision);
             (await admin.PutAsJsonAsync(roles, change)).EnsureSuccessStatusCode();
         }
         Assert.Equal(HttpStatusCode.NotFound, (await broker.PostAsync(path, null)).StatusCode);
@@ -79,9 +80,11 @@ public sealed partial class FormulaTests
         var questionnaireVersionId = existing ?? Assert.Single(forms!.Questionnaires).QuestionnaireVersionId;
         var rules = await SaveAsync("/rules", new RulesInput(questionnaireVersionId, [
             new("review", 1, "choice", "Equal", existing.HasValue ? "A" : "B",
-                existing.HasValue ? "Postponed" : "Rated", "Fictional review")
+                existing.HasValue ? "Postponed" : "Rated", "Fictional review"),
+            new("standard", 2, "flag", "Equal", "No", "Accept", "Fictional standard case")
         ]));
-        var ruleVersionId = rules.Rules.Single(r => r.Rules.Single().Outcome == (existing.HasValue ? "Postponed" : "Rated")).RuleVersionId;
+        var ruleVersionId = rules.Rules.Single(r => r.Rules.Single(rule => rule.Code == "review").Outcome ==
+            (existing.HasValue ? "Postponed" : "Rated")).RuleVersionId;
         await SaveAsync("/simulations", new SimulationInput(questionnaireVersionId, ruleVersionId,
             "Synthetic", [new("flag", 0, ["No"])]));
         const string queue = "/api/questionnaire-publications";
