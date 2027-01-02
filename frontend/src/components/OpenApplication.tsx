@@ -1,16 +1,31 @@
 import { useCallback, useId, useRef, useState } from 'react'
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Typography,
+  Stack,
+} from '@mui/material'
 import type { ApplicationClient, ApplicationSummary } from '../api/applicationClient'
 import { ConfigurationFailure } from '../api/configurationRequest'
 import type { Revision } from '../api/quoteHistory'
 import { ApplicationDetails } from './ApplicationDetails'
 import { ApplicationDisclosures } from '../screens/ApplicationDisclosures'
+import { UnderwritingWorkbench } from '../screens/UnderwritingWorkbench'
+
+enum Section {
+  Disclosures = 1,
+  Underwriting = 2,
+}
 
 type Props = { row: Revision; client: ApplicationClient; busy: boolean }
 
 export function OpenApplication({ client, row, busy }: Props) {
   const [open, setOpen] = useState(false)
-  const [disclosures, showDisclosures] = useState(false)
+  const [section, select] = useState<Section>()
   const [editing, lock] = useState(false)
   const [summary, setSummary] = useState<ApplicationSummary>()
   const [failure, setFailure] = useState<string>()
@@ -23,7 +38,7 @@ export function OpenApplication({ client, row, busy }: Props) {
     active.current?.abort()
     active.current = null
     setOpen(false)
-    showDisclosures(false)
+    select(undefined)
   }
 
   async function openDraft() {
@@ -57,7 +72,13 @@ export function OpenApplication({ client, row, busy }: Props) {
       >
         Open application
       </Button>
-      <Dialog open={open} onClose={close} aria-labelledby={heading} fullWidth maxWidth="sm">
+      <Dialog
+        open={open}
+        onClose={close}
+        aria-labelledby={heading}
+        fullWidth
+        maxWidth={section === Section.Underwriting ? 'md' : 'sm'}
+      >
         <DialogTitle id={heading}>Application {row.applicationReference}</DialogTitle>
         <DialogContent>
           {failure ? (
@@ -65,12 +86,36 @@ export function OpenApplication({ client, row, busy }: Props) {
           ) : summary ? (
             <>
               <ApplicationDetails summary={summary} />
-              {disclosures ? (
-                <ApplicationDisclosures client={client.disclosures} summary={summary} lock={lock} />
-              ) : (
-                <Button variant="contained" sx={{ mt: 2 }} onClick={() => showDisclosures(true)}>
+              <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1} sx={{ mt: 2 }}>
+                <Button
+                  variant={section === Section.Underwriting ? 'outlined' : 'contained'}
+                  disabled={editing}
+                  aria-pressed={section === Section.Disclosures}
+                  onClick={() => select(Section.Disclosures)}
+                >
                   Review disclosures
                 </Button>
+                {client.underwriting && (
+                  <Button
+                    disabled={editing}
+                    aria-pressed={section === Section.Underwriting}
+                    variant={section === Section.Underwriting ? 'contained' : 'outlined'}
+                    onClick={() => select(Section.Underwriting)}
+                  >
+                    {client.underwriting.manage ? 'Underwriting' : 'Review offer'}
+                  </Button>
+                )}
+              </Stack>
+              {section === Section.Disclosures && (
+                <ApplicationDisclosures client={client.disclosures} summary={summary} lock={lock} />
+              )}
+              {section === Section.Underwriting && client.underwriting && (
+                <UnderwritingWorkbench
+                  client={client.underwriting}
+                  summary={summary}
+                  lock={lock}
+                  illness={row.input.criticalIllness}
+                />
               )}
             </>
           ) : (

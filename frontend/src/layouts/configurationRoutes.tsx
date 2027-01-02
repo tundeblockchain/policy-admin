@@ -6,6 +6,8 @@ import { Calculator } from 'lucide-react'
 import { TableProperties } from 'lucide-react'
 import { Layers, FileText } from 'lucide-react'
 import { Quotations } from '../screens/Quotations'
+import { UnderwritingQueue } from '../screens/UnderwritingQueue'
+import { ClipboardCheck } from 'lucide-react'
 import type { Session } from '../state/session'
 import { ProductVersions } from '../screens/ProductVersions'
 import type { ReactNode } from 'react'
@@ -22,6 +24,7 @@ export function configurationRoutes(session: Extract<Session, { status: 'ready' 
   const canFetch = session.permissions.includes('approvals.fetch')
   const canSubmit = session.permissions.includes('approvals.submit')
   const publications = canFetch && canSubmit ? session.publications : undefined
+  const queue = session.applications?.underwriting?.queue
   return [
     configuration(
       '/quotes',
@@ -38,6 +41,23 @@ export function configurationRoutes(session: Extract<Session, { status: 'ready' 
             customers={session.permissions.includes('customers.fetch') ? session.customers : undefined}
             breakdown={session.permissions.includes('quotes.breakdown')}
           />
+        ),
+    ),
+    configuration(
+      '/underwriting',
+      'Underwriting',
+      ClipboardCheck,
+      internal &&
+        queue &&
+        [
+          'applications.manage',
+          'underwriting.manage',
+          'medical.fetch',
+          'quotes.calculate',
+          'customers.fetch',
+        ].every((p) => session.permissions.includes(p)) &&
+        !session.roles.some((role) => role.trim().toLowerCase() === 'broker read-only') && (
+          <UnderwritingQueue client={queue} />
         ),
     ),
     configuration(

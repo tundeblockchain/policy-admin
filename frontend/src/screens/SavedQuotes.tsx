@@ -45,7 +45,7 @@ export function SavedQuotes({ client, customers, applications, breakdown, refere
   }
   return (
     <Stack spacing={2} ref={mount} key={retry} sx={{ mt: 3 }}>
-      <Stack direction="row" spacing={1}>
+      <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
         {reference !== null ? (
           <Button component={Link} disabled={busy} to="/quotes" onClick={() => setFailure(undefined)}>
             Back to saved quotes
@@ -56,6 +56,11 @@ export function SavedQuotes({ client, customers, applications, breakdown, refere
         <Button variant="contained" disabled={busy} component={Link} to="/quotes?view=new">
           New quote
         </Button>
+        {applications?.underwriting?.queue && customers && (
+          <Button variant="outlined" component={Link} to="/underwriting" disabled={busy}>
+            Underwriting queue
+          </Button>
+        )}
       </Stack>
       {failure && (
         <Alert
