@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { registerCustomer } from './customers.mjs'
+import { verifyUnderwriting } from './underwriting.mjs'
 import { signIn, signOut } from './journeys.mjs'
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -54,7 +55,8 @@ export async function applications(page, step) {
   await signIn(page, 'admin', 200)
   await link(page, 'Roles').click()
   await button(page, 'Edit Staff').click()
-  for (const name of ['applications.manage', 'medical.fetch'])
+  for (const name of ['applications.manage', 'medical.fetch', 'underwriting.manage', 'offers.accept',
+    'approvals.fetch', 'approvals.submit'])
     await page.getByRole('checkbox', { name, exact: true }).check()
   await button(page, 'Save changes').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -101,7 +103,12 @@ export async function applications(page, step) {
     await expect(page.getByText(/Life 1 · Standard/)).toBeVisible()
     await expect(page.getByText(/Manual review required .*Declined/)).toBeVisible()
     if (basis === 'Joint') await expect(page.getByText(/Life 2 · Standard/)).toHaveCount(2)
+    await verifyUnderwriting(page, step, basis)
     await button(page, 'Close').click()
   }
+  step('find both accepted applications through the completed work queue')
+  await page.goto('/underwriting')
+  await page.getByLabel(/Filter cases/).selectOption({ label: 'Completed' })
+  await expect(page.getByRole('link', { name: /APP-.*Offer accepted/ })).toHaveCount(2)
   await signOut(page)
 }

@@ -62,7 +62,7 @@ try {
   }
 } catch (error) {
   // Playwright call logs can contain form input, headers or page content.
-  const location = error.stack?.match(/(?:applications|quotations|formulas|questionnaireReview|questionnaires|publications|rates|products|personalLinks|merges|authority|administration|journeys|browser|decisions|approvals|customers)\.mjs:\d+:\d+/)?.[0]
+  const location = error.stack?.match(/(?:underwriting|applications|quotations|formulas|questionnaireReview|questionnaires|publications|rates|products|personalLinks|merges|authority|administration|journeys|browser|decisions|approvals|customers)\.mjs:\d+:\d+/)?.[0]
   console.error('Journey failed at', stage, error.name, location ?? 'unknown step')
   process.exitCode = 1
 } finally {
