@@ -32,6 +32,11 @@ internal sealed class DisclosureWorkflow(IQuestionnaireService engine, TimeProvi
         var history = await tx.FetchApplicationRevisionsAsync(quote.QuoteId);
         var current = history.FirstOrDefault();
         var revision = current?.Revision ?? 0;
+        // A concurrent acceptance and amendment share the application write lock.
+        var accepted = current?.SubmissionId is Guid id && (await tx.FetchUnderwritingActionsAsync(quote.QuoteId))
+            .Any(a => a.SubmissionId == id && a.Kind == (int)UnderwritingOperation.Accept);
+        if (accepted && operation != DisclosureOperation.Fetch)
+            return new(AccessOutcome.Conflict);
         if (operation is DisclosureOperation.Preview or DisclosureOperation.Save &&
             (request.Life is not int position || !positions.Contains(position)))
             return new(AccessOutcome.Invalid);
@@ -39,8 +44,8 @@ internal sealed class DisclosureWorkflow(IQuestionnaireService engine, TimeProvi
         {
             // Expiry closes edits without concealing submission history.
             var summary = disclosure.Render(history, access.CanViewMedical, null);
-            return new(AccessOutcome.Allowed, time.GetUtcNow() >= draft.ExpiresAt
-                ? summary with { CanSubmit = false } : summary);
+            return new(AccessOutcome.Allowed, accepted || time.GetUtcNow() >= draft.ExpiresAt
+                ? summary with { CanSubmit = false, ReadOnly = true } : summary);
         }
         if (operation == DisclosureOperation.Preview)
             return new(AccessOutcome.Allowed, disclosure.Render(history, access.CanViewMedical, request));

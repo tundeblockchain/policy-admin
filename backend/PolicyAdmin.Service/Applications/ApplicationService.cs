@@ -9,24 +9,30 @@ using PolicyAdmin.Service.Questionnaires;
 
 namespace PolicyAdmin.Service.Applications;
 
-internal sealed class ApplicationService(IQuoteRepository repository, ApplicationSettings settings,
-    TimeProvider? clock = null, IQuestionnaireService? engine = null) : IApplicationService
+internal sealed partial class ApplicationService(IQuoteRepository repository, ApplicationSettings settings,
+    TimeProvider? clock = null, IQuestionnaireService? engine = null, DemoApprovals? approvals = null) : IApplicationService
 {
     private const string Prefix = "APP-";
     private readonly TimeProvider time = clock ?? TimeProvider.System;
 
     public Task<AccessResult<ApplicationSummary>> OpenApplicationAsync(AccessActor actor, string reference,
         CancellationToken token) => ExecuteScopedAsync<ApplicationSummary>(actor, reference, token,
-            (tx, access, source) => OpenLockedAsync(reference, tx, access, source, token));
+            (tx, access, source, _) => OpenLockedAsync(reference, tx, access, source, token));
+
+    public Task<AccessResult<UnderwritingSummary>> ProcessUnderwritingAsync(AccessActor actor, string reference,
+        UnderwritingOperation operation, UnderwritingRequest request, CancellationToken token) =>
+        ExecuteScopedAsync<UnderwritingSummary>(actor, reference, token, (tx, access, source, state) =>
+            new UnderwritingWorkflow(time, settings, approvals ?? new()).ProcessAsync(tx, access, actor,
+                state, source, reference, operation, request, token));
 
     public Task<AccessResult<DisclosureSummary>> ProcessDisclosureAsync(AccessActor actor, string reference,
         DisclosureOperation operation, DisclosureRequest request, CancellationToken token) =>
-        ExecuteScopedAsync<DisclosureSummary>(actor, reference, token, (tx, access, source) =>
+        ExecuteScopedAsync<DisclosureSummary>(actor, reference, token, (tx, access, source, _) =>
             new DisclosureWorkflow(engine ?? new QuestionnaireService(), time, settings)
                 .ProcessAsync(tx, access, source.Saved.Quote, reference, operation, request, token));
 
     private async Task<AccessResult<T>> ExecuteScopedAsync<T>(AccessActor actor, string reference,
-        CancellationToken token, Func<IQuoteTransaction, QuoteAccess, VisibleQuote, Task<AccessResult<T>>> run)
+        CancellationToken token, Func<IQuoteTransaction, QuoteAccess, VisibleQuote, PublicationState, Task<AccessResult<T>>> run)
         where T : class
     {
         token.ThrowIfCancellationRequested();
@@ -50,7 +56,7 @@ internal sealed class ApplicationService(IQuoteRepository repository, Applicatio
 
     private async Task<AccessResult<T>> ExecuteLockedAsync<T>(AccessActor actor, string reference,
         PublicationState state, IQuoteTransaction tx, Func<IQuoteTransaction, QuoteAccess, VisibleQuote,
-            Task<AccessResult<T>>> run) where T : class
+        PublicationState, Task<AccessResult<T>>> run) where T : class
     {
         var access = QuoteAccess.Resolve(state.Access, actor, true, AccessPolicy.ApplicationsManage);
         if (access is null)
@@ -63,7 +69,7 @@ internal sealed class ApplicationService(IQuoteRepository repository, Applicatio
             source.Saved.Quote.FirstCustomerReference is null)
             return new(AccessOutcome.Missing);
 
-        return await run(tx, access, source);
+        return await run(tx, access, source, state);
     }
 
     private async Task<AccessResult<ApplicationSummary>> OpenLockedAsync(string reference, IQuoteTransaction tx,

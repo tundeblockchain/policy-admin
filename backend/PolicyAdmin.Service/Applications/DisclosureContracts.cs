@@ -11,7 +11,7 @@ public sealed record DisclosureRequest(int? Revision = null, int? Life = null, Q
     bool Declared = false, bool Consented = false);
 
 public sealed record DisclosureSummary(int Revision, bool CanViewAnswers, bool CanSubmit,
-    QuestionFieldRow[] Fields, LifeDisclosure[] Lives, DisclosureSubmission[] Submissions);
+    QuestionFieldRow[] Fields, LifeDisclosure[] Lives, DisclosureSubmission[] Submissions, bool ReadOnly = false);
 
 public sealed record LifeDisclosure(int Life, IReadOnlyList<QuestionAnswer> Answers,
     IReadOnlyList<VisibleQuestion> Visible, IReadOnlyList<QuestionnaireIssue> Issues,

@@ -49,10 +49,27 @@ public sealed class DisclosureWorkflowTests
         fixture.Transaction.Setup(t => t.FetchQuestionnairePublicationsAsync())
             .ReturnsAsync(new QuestionnairePublicationState(fixture.Snapshot.Access, [], [form], []));
         fixture.Transaction.Setup(t => t.FetchApplicationRevisionsAsync(row.QuoteId)).ReturnsAsync(() => history);
+        fixture.Transaction.Setup(t => t.FetchUnderwritingActionsAsync(row.QuoteId)).ReturnsAsync([]);
     }
 
     private Task<AccessResult<DisclosureSummary>> RunAsync(DisclosureOperation operation, DisclosureRequest request) =>
         workflow.ProcessAsync(fixture.Transaction.Object, access, fixture.Saved!, Reference, operation, request, default);
+
+    [Fact]
+    public async Task CannotAmendAnAcceptedSubmission()
+    {
+        await SeedAsync();
+        var submissionId = Guid.NewGuid();
+        history = [history[0] with { SubmissionId = submissionId }];
+        var acceptance = new UnderwritingActionRow(1, submissionId, (int)UnderwritingOperation.Accept, null,
+            null, null, null, null, null, null, null, "Synthetic", expiry, []);
+        fixture.Transaction.Setup(t => t.FetchUnderwritingActionsAsync(fixture.Saved!.QuoteId))
+            .ReturnsAsync([acceptance]);
+        var request = new DisclosureRequest(1, First, [new("note", 0, ["Replacement"])]);
+        Assert.True((await RunAsync(DisclosureOperation.Fetch, new())).Data!.ReadOnly);
+        Assert.Equal(AccessOutcome.Conflict, (await RunAsync(DisclosureOperation.Preview, request)).Outcome);
+        Assert.Equal(AccessOutcome.Conflict, (await RunAsync(DisclosureOperation.Save, request)).Outcome);
+    }
 
     [Fact]
     public async Task BrokerWithMedicalGrantCanReplaceOneLifeWithoutReadingEither()

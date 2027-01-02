@@ -6,7 +6,7 @@ namespace PolicyAdmin.AcceptanceTests;
 
 public sealed partial class FormulaTests
 {
-    private sealed record Snapshot(int Revision, bool CanViewAnswers, bool CanSubmit,
+    private sealed record Snapshot(int Revision, bool CanViewAnswers, bool CanSubmit, bool ReadOnly,
         LifeAnswers[] Lives, Submission[] Submissions);
     private sealed record LifeAnswers(SimulationAnswerRow[] Answers, object[] Visible);
     private sealed record Submission(int Number, Assessment[] Assessments);
@@ -46,6 +46,8 @@ public sealed partial class FormulaTests
         Assert.True(ready.CanSubmit);
         var submitted = await SendAsync("submit", new { ready.Revision });
         Assert.Equal("Rated", Assert.Single(Assert.Single(submitted.Submissions).Assessments).Outcome);
+        var work = new Workbench(admin, reference);
+        await work.RequestEvidenceAsync(broker);
 
         // The amendment uses newly published rules without rewriting the original decision.
         await PublishApplicationFormAsync(admin, checker, product, form);
@@ -53,6 +55,17 @@ public sealed partial class FormulaTests
         var final = await SendAsync("submit", new { amended.Revision });
         Assert.Equal(["Rated", "Postponed"], final.Submissions.OrderBy(s => s.Number)
             .Select(s => Assert.Single(s.Assessments).Outcome).ToArray());
+        await work.ReviewEvidenceAsync();
+        await work.VerifyOverrideAsync(checker);
+
+        // A subsequent standard case can be offered, but only explicit consent can accept it.
+        var standard = await SendAsync("save", new
+        {
+            final.Revision, life = 1, declared = true, consented = true,
+            answers = new[] { new SimulationAnswerRow("flag", 0, ["No"]) }
+        });
+        await SendAsync("submit", new { standard.Revision });
+        await work.PresentOfferAsync(checker);
 
         const string roles = "/api/admin/roles";
         var role = (await admin.GetFromJsonAsync<RoleList>(roles))!.Roles.Single(r => r.Name == "Configurator");
@@ -63,5 +76,10 @@ public sealed partial class FormulaTests
         Assert.Empty(Assert.Single(masked.Lives).Answers);
         Assert.Single(Assert.Single(masked.Lives).Visible);
         Assert.All(masked.Submissions, item => Assert.Empty(item.Assessments));
+        await work.AcceptOfferAsync();
+        var accepted = await SendAsync("fetch", new { });
+        Assert.True(accepted.ReadOnly);
+        using var altered = await admin.PostAsJsonAsync(route + "save", Complete(accepted.Revision, flag, "B", true));
+        Assert.Equal(HttpStatusCode.Conflict, altered.StatusCode);
     }
 }
