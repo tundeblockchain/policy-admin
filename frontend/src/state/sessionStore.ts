@@ -80,6 +80,7 @@ export function createSessionStore(client: AuthClient, read = readProfile) {
           applications: applicationClient(
             requestConfiguration,
             profile.brokerageId === null && profile.permissions.includes('medical.fetch'),
+            profile.permissions,
           ),
           formulas: formulaClient(requestConfiguration),
           formulaPublications: formulaPublicationClient(requestConfiguration),

@@ -23,7 +23,7 @@ export function ApplicationDisclosures(props: Props) {
     begin,
     perform,
   } = useDisclosures(props)
-  const expired = Date.parse(summary.expiresAt) <= Date.now()
+  const readOnly = data?.readOnly || Date.parse(summary.expiresAt) <= Date.now()
   return (
     <Stack spacing={2} ref={mount} key={retry} sx={{ mt: 2 }}>
       <Typography variant="h3" ref={focusHeading} tabIndex={-1}>
@@ -47,7 +47,8 @@ export function ApplicationDisclosures(props: Props) {
       {((!data && !failure) || busy) && <Typography role="status">Checking disclosures…</Typography>}
       {data && (
         <>
-          {!data.canViewAnswers && (
+          {readOnly && <Alert severity="info">Disclosures are read-only.</Alert>}
+          {!data.canViewAnswers && !readOnly && (
             <Alert severity="info">
               Saved answers are restricted. Replacing a life requires all its answers again.
             </Alert>
@@ -101,7 +102,7 @@ export function ApplicationDisclosures(props: Props) {
                       Complete the required answers before submitting.
                     </Typography>
                   )}
-                  {!expired && (
+                  {!readOnly && (
                     <Button variant="outlined" disabled={busy} onClick={() => begin(startDisclosure(life))}>
                       {life.saved ? (data.canViewAnswers ? 'Amend' : 'Replace') : 'Enter'} life {life.life}{' '}
                       disclosures
@@ -109,7 +110,7 @@ export function ApplicationDisclosures(props: Props) {
                   )}
                 </Stack>
               ))}
-              {!expired && (
+              {!readOnly && (
                 <Button
                   variant="contained"
                   disabled={busy || !data.canSubmit}

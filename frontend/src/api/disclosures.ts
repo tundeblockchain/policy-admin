@@ -27,6 +27,7 @@ export type Submission = { number: number; submittedAt: string; assessments: Ass
 export type Disclosures = {
   revision: number
   canSubmit: boolean
+  readOnly: boolean
   canViewAnswers: boolean
   fields: Field[]
   lives: DisclosureLife[]
@@ -104,6 +105,7 @@ export function readDisclosures(
     value.revision < 0 ||
     typeof value.canViewAnswers !== 'boolean' ||
     typeof value.canSubmit !== 'boolean' ||
+    typeof value.readOnly !== 'boolean' ||
     !Array.isArray(value.fields) ||
     !value.fields.every(field) ||
     !Array.isArray(value.lives) ||
@@ -124,6 +126,7 @@ export function readDisclosures(
   return {
     revision: value.revision,
     canSubmit: value.canSubmit,
+    readOnly: value.readOnly,
     canViewAnswers,
     fields,
     // Even visibility can reveal a stored answer. A blind replacement starts with root fields only.

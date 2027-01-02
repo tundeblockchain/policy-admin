@@ -3,6 +3,7 @@ import { record, text } from './products'
 import type { Revision } from './quoteHistory'
 import { QuoteStatus } from './quoteCodes'
 import { disclosureClient } from './disclosureClient'
+import { underwritingClient } from './underwritingClient'
 
 export type ApplicationSummary = {
   applicationReference: string
@@ -54,9 +55,16 @@ function parseSummary(data: unknown, source: Revision): ApplicationSummary {
   }
 }
 
-export function applicationClient(request: ConfigurationRequest, medical = false) {
+export function applicationClient(
+  request: ConfigurationRequest,
+  medical = false,
+  permissions: readonly string[] = [],
+) {
+  const manage = medical && permissions.includes('underwriting.manage')
+  const accept = permissions.includes('offers.accept')
   return {
     disclosures: disclosureClient(request, medical),
+    underwriting: manage || accept ? underwritingClient(request, manage, accept) : undefined,
     async open(source: Revision, signal: AbortSignal) {
       const ref = source.applicationReference
       if (

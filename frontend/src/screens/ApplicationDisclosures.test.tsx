@@ -5,17 +5,7 @@ import { ConfigurationFailure, type ConfigurationRequest } from '../api/configur
 import { disclosureClient } from '../api/disclosureClient'
 import { ApplicationDisclosures } from './ApplicationDisclosures'
 
-const summary = {
-  customerReferences: ['CUS-000001'],
-  applicationReference: 'APP-000001',
-  quoteReference: 'QUO-000001',
-  expiresAt: '2099-01-01T00:00:00Z',
-  proposedStartDate: '2031-01-01',
-  termYears: 20,
-  annualGbp: 400,
-  lifeCoverGbp: 200000,
-  frequency: 'Annual' as const,
-}
+import { summary } from '../test/applicationSummary'
 const first = { fieldCode: 'A', occurrence: 0 }
 const second = { fieldCode: 'B', occurrence: 0 }
 const field = {
@@ -37,6 +27,7 @@ const life = {
 }
 const draft = {
   revision: 0,
+  readOnly: false,
   canViewAnswers: true,
   canSubmit: false,
   submissions: [],
@@ -120,6 +111,11 @@ it('previews a conditional question, saves, submits once and resets confirmation
   for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked()
 })
 
+it('hides edits after acceptance even before application expiry', async () => {
+  setup(vi.fn<ConfigurationRequest>().mockResolvedValue({ ...submitted, readOnly: true }))
+  expect(await screen.findByText('Disclosures are read-only.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Amend|Submit/ })).toBeNull()
+})
 it('does not display stored answers or assessments without medical access', async () => {
   const { click } = setup(vi.fn<ConfigurationRequest>().mockResolvedValue(submitted), false)
   await click('Replace life 1 disclosures')

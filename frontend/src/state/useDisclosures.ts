@@ -54,6 +54,11 @@ export function useDisclosures({ client, summary, lock }: Props) {
         }
       },
       (next) => {
+        if (next.readOnly) {
+          begin()
+          setData(next)
+          return
+        }
         if (operation === Operation.Preview && input) {
           const result = next.lives.find((item) => item.life === input.life)
           if (!result) return
