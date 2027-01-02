@@ -9,6 +9,7 @@ DO $$ BEGIN
           'pas.quote_input'::regtype, 'pas.cover_band_result[]'::regtype,
           'pas.stored_quote_result[]'::regtype, 'timestamptz'::regtype,
           'pas.application_life[]'::regtype, 'pas.application_revision[]'::regtype,
+          'pas.underwriting_action'::regtype, 'pas.underwriting_action[]'::regtype, 'bytea'::regtype,
           'pas.product_version_result'::regtype, 'pas.product_version_result[]'::regtype,
           'pas.publication_result[]'::regtype, 'pas.publication_rate_result[]'::regtype, 'integer'::regtype,
           'pas.questionnaire_field[]'::regtype, 'pas.questionnaire_version_result[]'::regtype,

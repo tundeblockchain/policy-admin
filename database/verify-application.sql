@@ -21,6 +21,10 @@ DECLARE
     converted CONSTANT integer := 3;
     referred CONSTANT integer := 5;
     manual CONSTANT integer := 2;
+    actions pas.underwriting_action[];
+    item pas.underwriting_action;
+    evidence CONSTANT integer := 2;
+    offer CONSTANT integer := 5;
 BEGIN
     BEGIN
         PERFORM 1 FROM pas."ApplicationAnswer";
@@ -76,7 +80,45 @@ BEGIN
         ]::pas.application_match[]),
         ROW(2,ARRAY[ROW('Seen',0,ARRAY['No'])]::pas.simulation_answer[],true,true,rule_id,referred,manual,none)
     ]::pas.application_life[],actor);
+    -- Check the new action contract through the restricted role, including failed child writes.
+    CALL pas."UnderwritingAction_f"(id,actions);
+    ASSERT cardinality(actions) = 0;
+    item := ROW(NULL, submission, evidence, 1, NULL, 1, starts, NULL, 'Synthetic', NULL, NULL,
+                actor, NULL, '{}', 'demo-actor', NULL, '{}', NULL, NULL, NULL)::pas.underwriting_action;
+    CALL pas."UnderwritingAction_u"(id,0,item);
+    BEGIN
+        CALL pas."UnderwritingAction_u"(id,0,item);
+        RAISE EXCEPTION 'Stale action accepted';
+    EXCEPTION WHEN serialization_failure THEN NULL; END;
+    item."Kind" := 0;
+    BEGIN
+        CALL pas."UnderwritingAction_u"(id,1,item);
+        RAISE EXCEPTION 'Invalid kind accepted';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    item := ROW(NULL, submission, offer, NULL, 1, NULL, NULL, NULL, NULL, 123.45, now(),
+                actor, NULL, ARRAY[ROW(1,1,1,0.0000001)]::pas.underwriting_loading[], 'demo-actor',
+                NULL, '{}', NULL, NULL, NULL);
+    BEGIN
+        CALL pas."UnderwritingAction_u"(id,1,item);
+        RAISE EXCEPTION 'Invalid loading precision accepted';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    item."Loadings" := ARRAY[ROW(2,1,1,0.000001),ROW(1,1,2,10)]::pas.underwriting_loading[];
+    CALL pas."UnderwritingAction_u"(id,1,item);
+    CALL pas."UnderwritingAction_f"(id,actions);
+    ASSERT cardinality(actions) = 2 AND actions[1]."Revision" = 2;
+    ASSERT actions[1]."Loadings"[1]."Life" = 2 AND actions[1]."Loadings"[2]."Amount" = 10;
+    ASSERT actions[1]."RelatedRevision" = 1 AND actions[1]."AnnualGbp" = 123.45;
+    ASSERT actions[2]."ActorUid" = 'demo-actor' AND actions[2]."ChangedBy" = actor;
+    ASSERT actions[2]."DueDate" = starts AND cardinality(actions[2]."Loadings") = 0;
     CALL pas."ApplicationRevision_u"(id,2,NULL,lives,actor);
+    BEGIN
+        CALL pas."UnderwritingAction_u"(id,2,item);
+        RAISE EXCEPTION 'Action on superseded submission accepted';
+    EXCEPTION WHEN serialization_failure THEN NULL; END;
+    BEGIN
+        PERFORM 1 FROM pas."UnderwritingAction";
+        RAISE EXCEPTION 'Unexpected direct action access';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     CALL pas."ApplicationRevision_f"(id,history);
     ASSERT cardinality(history) = 3 AND history[1]."Revision" = 3;
     ASSERT history[2]."SubmissionId" = submission AND history[2]."ChangedBy" = actor;
@@ -86,5 +128,14 @@ BEGIN
     ASSERT history[2]."Lives"[2]."Disposition" = manual;
     ASSERT cardinality(history[2]."Lives"[2]."Matches") = 0;
     ASSERT NOT history[3]."Lives"[1]."Consent" AND cardinality(history[3]."Lives") = 1;
+    -- Number actions across all submissions. The caller explicitly relates any carried work.
+    item."SubmissionId" := gen_random_uuid();
+    CALL pas."ApplicationRevision_u"(id,3,item."SubmissionId",history[2]."Lives",actor);
+    CALL pas."UnderwritingAction_u"(id,2,item);
+    CALL pas."UnderwritingAction_f"(id,actions);
+    ASSERT cardinality(actions) = 3 AND actions[1]."Revision" = 3;
+    ASSERT actions[1]."SubmissionId" = item."SubmissionId" AND actions[2]."SubmissionId" = submission;
+    PERFORM set_config('verify.quote_id', id::text, true);
 END $$;
+\ir verify-underwriting.sql
 ROLLBACK;

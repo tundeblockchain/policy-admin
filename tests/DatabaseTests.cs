@@ -15,7 +15,7 @@ public class DatabaseTests
         await using var db = await stack.Open();
         const string history = "SELECT id || dateexecuted::text FROM databasechangelog ORDER BY orderexecuted";
         var applied = (await db.QueryAsync<string>(history)).ToArray();
-        const int demoChangesets = 25;
+        const int demoChangesets = 26;
         Assert.Equal(demoChangesets, applied.Length);
         await stack.Migrate("update");
         Assert.Equal(applied, await db.QueryAsync<string>(history));
@@ -76,7 +76,8 @@ public class DatabaseTests
             "Approval", "Approval_A", "AuthorityLimit", "AuthorityLimit_A", "Customer", "CustomerAddress",
             "Customer_A", "CustomerAddress_A", "CustomerRelationship", "CustomerRelationship_A",
             "PersonalRelationship", "PersonalRelationship_A",
-            "CustomerMerge", "CustomerMerge_A", "CustomerAlias", "CustomerAlias_A" })
+            "CustomerMerge", "CustomerMerge_A", "CustomerAlias", "CustomerAlias_A",
+            "UnderwritingAction", "UnderwritingLoading", "UnderwritingTerm", "EvidenceContent" })
         {
             var query = $"SELECT t::text FROM pas.\"{table}\" t ORDER BY 1";
             Assert.Equal(await db.QueryAsync<string>(query), await restored.QueryAsync<string>(query));
