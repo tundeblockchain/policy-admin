@@ -7,10 +7,17 @@ public sealed record ApplicationSummary(string ApplicationReference, string Quot
 public sealed class ApplicationSettings
 {
     private const int DefaultValidityDays = 90;
+    private const int DefaultOfferValidityDays = 30;
+    public int OfferValidityDays { get; init; } = DefaultOfferValidityDays;
     public int ValidityDays { get; init; } = DefaultValidityDays;
     public bool AutomaticDecline { get; init; }
 
-    public void Validate(DateTimeOffset now) => _ = CalculateExpiry(now);
+    public void Validate(DateTimeOffset now)
+    {
+        _ = CalculateExpiry(now);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(OfferValidityDays);
+        _ = now.AddDays(OfferValidityDays);
+    }
 
     internal DateTimeOffset CalculateExpiry(DateTimeOffset openedAt)
     {
